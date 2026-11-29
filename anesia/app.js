@@ -1055,6 +1055,7 @@
     if (m > -1) return { cls: 'due', txt: 'Due now', aria: 'Redose due now' };
     return { cls: 'late', txt: -m + ' min late', aria: 'Redose ' + (-m) + ' minutes late' };
   }
+  /* PVX-N456 · HIG Text fields: names and anatomical words are left as typed (no autocorrect or spelling underline) */
   /* PVX-N454 · HIG Combo boxes: a text field that offers the likely values and still takes anything typed (<input list> + <datalist>) */
   var SITES = { iv: ['Left cephalic', 'Right cephalic', 'Left lateral saphenous', 'Right lateral saphenous', 'Left medial saphenous', 'Right medial saphenous', 'Left jugular', 'Right jugular'],
     art: ['Left dorsal pedal', 'Right dorsal pedal', 'Coccygeal', 'Left femoral', 'Right femoral', 'Left auricular', 'Right auricular'] };
@@ -1083,9 +1084,9 @@
       ready: function (w) { var vt = $('[data-atab=vent]', w); return vt && vt.getAttribute('aria-checked') === 'true' ? !!val(w, 'mode') : !!val(w, 'kind'); },
       body: '<div class="an-seg an-atabs" role="radiogroup" aria-label="What to chart" data-rove="radio"><button type="button" role="radio" data-atab="dev" aria-checked="' + !isV + '">Airway &amp; lines</button><button type="button" role="radio" data-atab="vent" aria-checked="' + isV + '">Ventilation</button></div>' +
         '<div data-pane="dev"' + (isV ? ' hidden' : '') + '><div class="an-f"><span class="lab">What</span>' + chips('kind', DK, '') + '</div>' +
-        '<div class="an-two"><div class="an-f"><label for="dvS">Size</label><input class="an-in" id="dvS" name="size" maxlength="30" autocomplete="off"><span class="hint" data-shint>For example 7.5 mm, 20 G or 8 Fr.</span></div>' +
+        '<div class="an-two"><div class="an-f"><label for="dvS">Size</label><input class="an-in" id="dvS" name="size" maxlength="30" autocomplete="off" autocorrect="off" spellcheck="false"><span class="hint" data-shint>For example 7.5 mm, 20 G or 8 Fr.</span></div>' +
         '<div class="an-f" data-cuffbox hidden><span class="lab">Cuff</span>' + chips('cuff', [['cuffed', 'Cuffed'], ['uncuffed', 'Uncuffed']], '') + '</div>' +
-        '<div class="an-f" data-sitebox><label for="dvP">Site</label><input class="an-in" id="dvP" name="site" maxlength="60" autocomplete="off" placeholder="Left cephalic">' + dlist('anSiteIv', SITES.iv) + dlist('anSiteArt', SITES.art) + '</div></div>' +
+        '<div class="an-f" data-sitebox><label for="dvP">Site</label><input class="an-in" id="dvP" name="site" maxlength="60" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Left cephalic">' + dlist('anSiteIv', SITES.iv) + dlist('anSiteArt', SITES.art) + '</div></div>' +
         '<div class="an-f"><label for="dvN">Note</label><input class="an-in" id="dvN" name="note" maxlength="200" autocomplete="off"></div></div>' +
         '<div data-pane="vent"' + (isV ? '' : ' hidden') + '><div class="an-f"><span class="lab">Mode</span>' + chips('mode', Object.keys(A.VENT).map(function (k) { return [k, A.VENT[k]]; }), '') + '</div>' +
         '<div class="an-vgrid an-vset" data-vset hidden>' + [['tv', 'Tidal volume', 'mL'], ['rate', 'Rate', 'br/min'], ['peep', 'PEEP', 'cmH₂O'], ['pip', 'Peak', 'cmH₂O']].map(function (f) { return '<label class="an-vf" for="vs_' + f[0] + '"><span>' + f[1] + ' <i>' + f[2] + '</i></span><input class="an-in an-tnum" id="vs_' + f[0] + '" name="' + f[0] + '" inputmode="decimal" autocomplete="off" value="' + (vn[f[0]] !== undefined ? sig(vn[f[0]]) : '') + '"></label>'; }).join('') + '</div>' +
@@ -1160,7 +1161,7 @@
       st.map(function (x) { return '<li class="' + (x.to ? 'gone' : '') + '"><span><b>' + esc(x.name) + '</b><small>' + esc(A.ROLES[x.role]) + ' · ' + esc(fmtTime(x.from)) + (x.to ? '–' + esc(fmtTime(x.to)) : ' – now') + '</small></span>' + (!x.to && !ro ? '<button type="button" class="an-btn plain sm" data-hand="' + x.id + '">Hand off</button>' : '') + '</li>'; }).join('') + '</ul>';
     openSheet({
       title: 'Team', primary: ro ? null : 'Add', quiet: true,
-      body: list + (ro ? '' : '<div class="an-f"><span class="lab">Add someone</span><div class="an-two"><div class="an-f"><label for="tmN">Name</label><input class="an-in" id="tmN" name="name" maxlength="80" autocomplete="off" value="' + (meIn ? '' : esc(S.me)) + '" list="anPeople">' + dlist('anPeople', peopleFor(r)) + '</div>' +
+      body: list + (ro ? '' : '<div class="an-f"><span class="lab">Add someone</span><div class="an-two"><div class="an-f"><label for="tmN">Name</label><input class="an-in" id="tmN" name="name" maxlength="80" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" value="' + (meIn ? '' : esc(S.me)) + '" list="anPeople">' + dlist('anPeople', peopleFor(r)) + '</div>' +
         '<div class="an-f"><span class="lab">Role</span>' + chips('role', Object.keys(A.ROLES).map(function (k) { return [k, A.ROLES[k]]; }), meIn ? '' : 'resident') + '</div></div></div>' + timeField(t, 'Joined')),
       init: function (w) { bindTime(w); bindChips(w); $$('[data-hand]', w).forEach(function (b) { b.onclick = function () { var x = st.filter(function (y) { return y.id === b.getAttribute('data-hand'); })[0]; leaveTo(w, function () { handoffSheet(r, x); }); }; }); },
       submit: function (w) { if (!val(w, 'name').trim()) bad('Enter the name.', 'name'); if (!val(w, 'role')) bad('Choose the role.'); change(r.id, { type: 'staff', name: val(w, 'name'), role: val(w, 'role'), at: readTime(w, r), eid: A.uid('s') }); }
@@ -1170,7 +1171,7 @@
   function handoffSheet(r, x) {
     openSheet({
       title: 'Hand off ' + x.name, primary: 'Hand off',
-      body: '<div class="an-f"><label for="hoN">Taking over</label><input class="an-in" id="hoN" name="name" maxlength="80" autocomplete="off" placeholder="Name" list="anPeople">' + dlist('anPeople', peopleFor(r, x.name)) + '<span class="hint">Same role (' + esc(A.ROLES[x.role].toLowerCase()) + '). Leave empty if nobody takes over.</span></div>' + timeField(now()),
+      body: '<div class="an-f"><label for="hoN">Taking over</label><input class="an-in" id="hoN" name="name" maxlength="80" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" placeholder="Name" list="anPeople">' + dlist('anPeople', peopleFor(r, x.name)) + '<span class="hint">Same role (' + esc(A.ROLES[x.role].toLowerCase()) + '). Leave empty if nobody takes over.</span></div>' + timeField(now()),
       init: bindTime,
       submit: function (w) { change(r.id, { type: 'handoff', staffId: x.id, name: val(w, 'name'), at: readTime(w, r) }); }
     });
@@ -1230,7 +1231,7 @@
       focus: '.an-chip', init: function (w) { bindTime(w); bindChips(w); },
       submit: function (w) {
         if (!val(w, 'kind')) bad('Choose what was measured.');
-        var ml = num(val(w, 'mL')); if (ml === null || ml <= 0) bad('Enter the volume in mL.', 'mL');
+        var ml = num(val(w, 'mL')); if (ml === null || ml <= 0) bad(val(w, 'mL').trim() && ml === null ? 'Enter the volume as a number.' : 'Enter the volume in mL.', 'mL');   /* PVX-N456 */
         change(r.id, { type: 'output', kind: val(w, 'kind'), mL: ml, note: val(w, 'note'), at: readTime(w, r), eid: A.uid('o') });
       }
     });
@@ -2123,7 +2124,7 @@
       title: edit ? 'Patient details' : fromSheet ? 'Start anesthesia record' : 'New training record', primary: edit ? 'Done' : 'Create', quiet: edit,
       body: (isCase ? '<div class="an-banner info" style="margin:0"><span><b>From the treatment sheet.</b> Name, weight, code status and allergies were filled in from ' + esc(p.name || 'the sheet') + '’s treatment sheet. Check them before you start.</span></div>'
         : '<div class="an-banner info" style="margin:0"><span><b>Training record.</b> Use the case’s training name. This record is not part of the medical record.</span></div>') +
-        '<div class="an-f"><label for="pN">Patient name</label><input class="an-in" id="pN" name="name" maxlength="80" autocomplete="off" autocapitalize="words" required value="' + esc(p.name || '') + '" placeholder="For example, Training dog 4"></div>' +
+        '<div class="an-f"><label for="pN">Patient name</label><input class="an-in" id="pN" name="name" maxlength="80" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" required value="' + esc(p.name || '') + '" placeholder="For example, Training dog 4"></div>' +
         '<div class="an-f"><span class="lab" id="pSpL">Species</span>' + chips('species', [['dog', 'Dog'], ['cat', 'Cat'], ['other', 'Other']], p.species || 'dog') + '</div>' +
         '<div class="an-three"><div class="an-f"><label for="pB">Breed</label><input class="an-in" id="pB" name="breed" maxlength="60" value="' + esc(p.breed || '') + '"></div>' +
         '<div class="an-f"><label for="pS">Sex</label><select class="an-sel" id="pS" name="sex">' + ['', 'Male', 'Male neutered', 'Female', 'Female spayed'].map(function (x) { return '<option' + (x === (p.sex || '') ? ' selected' : '') + ' value="' + x + '">' + (x || '—') + '</option>'; }).join('') + '</select></div>' +
@@ -2482,9 +2483,13 @@
         '<div class="an-f"><label for="gV">Setting</label><div class="an-unit"><button type="button" class="an-btn icon" data-step="-1" aria-label="Decrease">−</button><input class="an-in an-tnum" id="gV" name="value" inputmode="decimal" autocomplete="off" style="text-align:center"><button type="button" class="an-btn icon" data-step="1" aria-label="Increase">+</button><span class="u" data-gu></span></div><span class="hint" data-gnow></span></div>' + timeField(t),
       init: function (w) {
         bindTime(w);
-        var sync = function () { var ag = val(w, 'agent'), cur = A.gasAt(r, ag, now()); $('[data-step="-1"]', w).setAttribute('aria-label', 'Decrease ' + AGENT[ag].name.toLowerCase()); $('[data-step="1"]', w).setAttribute('aria-label', 'Increase ' + AGENT[ag].name.toLowerCase()); $('[data-gu]', w).textContent = AGENT[ag].unit; $('[data-gnow]', w).textContent = cur === null ? 'Not set yet. Set 0 to turn it off.' : 'Now ' + sig(cur) + ' ' + AGENT[ag].unit + '. Set 0 to turn it off.'; $('[name=value]', w).value = cur === null ? '' : cur; };
+        var sync = function () { var ag = val(w, 'agent'), cur = A.gasAt(r, ag, now()); $('[data-step="-1"]', w).setAttribute('aria-label', 'Decrease ' + AGENT[ag].name.toLowerCase()); $('[data-step="1"]', w).setAttribute('aria-label', 'Increase ' + AGENT[ag].name.toLowerCase()); $('[data-gu]', w).textContent = AGENT[ag].unit; $('[data-gnow]', w).textContent = (cur === null ? 'Not set yet.' : 'Now ' + sig(cur) + ' ' + AGENT[ag].unit + '.') + ' Up to ' + sig(A.GASLIM[ag][1]) + ' ' + AGENT[ag].unit + '; set 0 to turn it off.'; $('[name=value]', w).value = cur === null ? '' : cur; ends(); };
+        /* PVX-N456 · HIG Steppers: − and + stay within what the record accepts (0 to the agent's top), and say so by being unavailable at the ends */
+        var ends = function () { var ag = val(w, 'agent'), lim = A.GASLIM[ag], v = num($('[name=value]', w).value);
+          $('[data-step="-1"]', w).disabled = v !== null && v <= lim[0]; $('[data-step="1"]', w).disabled = v !== null && v >= lim[1]; };
+        $('[name=value]', w).addEventListener('input', function () { ends(); });
         bindChips(w, sync); sync();
-        $$('[data-step]', w).forEach(function (b) { b.onclick = function () { var ag = val(w, 'agent'), v = num($('[name=value]', w).value) || 0; v = Math.max(0, Math.round((v + (+b.getAttribute('data-step')) * AGENT[ag].step) * 100) / 100); $('[name=value]', w).value = v; }; });
+        $$('[data-step]', w).forEach(function (b) { b.onclick = function () { var ag = val(w, 'agent'), v = num($('[name=value]', w).value) || 0; v = Math.min(A.GASLIM[ag][1], Math.max(A.GASLIM[ag][0], Math.round((v + (+b.getAttribute('data-step')) * AGENT[ag].step) * 100) / 100)); $('[name=value]', w).value = v; ends(); if (b.disabled) $('[name=value]', w).focus(); }; });   /* PVX-N456 */
       },
       submit: function (w) { try { change(r.id, { type: 'gas', agent: val(w, 'agent'), value: val(w, 'value'), at: readTime(w, r), eid: A.uid('g') }); } catch (e) { e.field = 'value'; throw e; } }
     });

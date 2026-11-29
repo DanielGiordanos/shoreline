@@ -18,6 +18,9 @@
   var MIN = 60000, HOUR = 3600000, UNDO_MS = 2 * 60000;
 
   /* ---------- numbers ---------- */
+  /* PVX-N456 · HIG Text fields: what a gas setting may be (unchanged), and "as a number" when a field has stray text */
+  var GASLIM = { iso: [0, 5], sevo: [0, 8], o2: [0, 15] };
+  function needNum(v, what) { return v !== null && v !== undefined && String(v).trim() !== '' && num(v) === null ? 'Enter the ' + what + ' as a number.' : 'Enter the ' + what + '.'; }
   function num(v) {
     if (v === null || v === undefined || v === '') return null;
     if (typeof v === 'number') return isFinite(v) ? v : null;
@@ -381,7 +384,7 @@
           if (mgGiven === null || mgGiven <= 0) fail('No weight on file. Type the dose actually given, in mg.', 'needs-weight');
           if (!op.confirmNoWeight) fail('Confirm the dose given — there is no weight on file.', 'confirm');
           entry = { mg: mgGiven, mL: d.conc ? mgGiven / d.conc : null, noWeight: true };
-        } else fail(b.error === 'dose' ? 'Enter the dose.' : 'Choose a unit.', b.error);
+        } else fail(b.error === 'dose' ? needNum(op.dose, 'dose') : 'Choose a unit.', b.error);
         var x = { id: (op.eid || uid('b')), drugId: d.id, at: t, dose: num(op.dose), unit: op.unit, route: op.route || d.route || '', mg: entry.mg, mL: entry.mL, weightKg: w, by: by, ca: at };
         if (entry.noWeight) { x.noWeight = true; x.dose = entry.mg; x.unit = 'mg'; }
         rec.doses.push(x);
@@ -390,14 +393,14 @@
       case 'infusion': {
         var di = drug(rec, op.drugId); if (!di) fail('Choose a drug or fluid.', 'drug');
         var r0 = rate({ rate: op.rate, unit: op.unit, weightKg: weightAt(rec, t), conc: di.conc });
-        if (!r0.ok) fail(r0.error === 'needs-weight' ? 'Add a weight before starting a per-kg infusion.' : r0.error === 'rate' ? 'Enter the rate.' : 'Choose a unit.', r0.error);
+        if (!r0.ok) fail(r0.error === 'needs-weight' ? 'Add a weight before starting a per-kg infusion.' : r0.error === 'rate' ? needNum(op.rate, 'rate') : 'Choose a unit.', r0.error);
         rec.infusions.push({ id: (op.eid || uid('i')), drugId: di.id, unit: op.unit, rate: num(op.rate), start: t, end: null, changes: [], by: by, ca: at });
         detail = di.name + ' started at ' + sig(num(op.rate)) + ' ' + op.unit; break;
       }
       case 'rate': {
         var inf = find(rec.infusions, op.infusionId); if (!inf || inf.void) fail('That infusion is not on this record.', 'missing');
         if (inf.end) fail('That infusion has stopped. Start a new one to continue.', 'stopped');
-        var rn = num(op.rate); if (rn === null || rn < 0) fail('Enter the rate.', 'rate');
+        var rn = num(op.rate); if (rn === null || rn < 0) fail(needNum(op.rate, 'rate'), 'rate');
         if (t < inf.start) fail('A rate change can’t be before the infusion started.', 'time');
         inf.changes.push({ id: (op.eid || uid('c')), at: t, rate: rn, by: by, ca: at });
         detail = (drug(rec, inf.drugId) || {}).name + ' → ' + sig(rn) + ' ' + inf.unit; break;
@@ -409,7 +412,7 @@
         inf2.end = t; inf2.endBy = by; inf2.endCa = at; detail = (drug(rec, inf2.drugId) || {}).name + ' stopped'; break;
       }
       case 'gas': {
-        var GAS = { iso: [0, 5], sevo: [0, 8], o2: [0, 15] }, lim = GAS[op.agent];
+        var lim = GASLIM[op.agent];   /* PVX-N456: the same limits, now shared with the sheet's stepper */
         if (!lim) fail('Choose the agent.', 'agent');
         var gv = num(op.value); if (gv === null || gv < lim[0] || gv > lim[1]) fail('Enter ' + lim[0] + '–' + lim[1] + (op.agent === 'o2' ? ' L/min' : ' %') + '.', 'value');
         rec.gases.push({ id: (op.eid || uid('g')), agent: op.agent, at: t, value: gv, by: by, ca: at });
@@ -579,7 +582,7 @@
     num: num, sig: sig, BOLUS_UNITS: BOLUS_UNITS, RATE_UNITS: RATE_UNITS, perKg: perKg,
     bolus: bolus, rate: rate, newRecord: newRecord, weightAt: weightAt, drug: drug, segments: segments, rateAt: rateAt,
     infused: infused, pumpNow: pumpNow, totals: totals, gasAt: gasAt, VITALS: VITALS, checkVitals: checkVitals,
-    EVENTS: EVENTS, OUTPUTS: OUTPUTS, RMARKS: RMARKS, MENTATION: MENTATION, RDEST: RDEST, inRecovery: inRecovery, ECG: ECG, isAbx: isAbx, abxStatus: abxStatus, DEVICES: DEVICES, VENT: VENT, ventAt: ventAt, TIMEOUT: TIMEOUT, timeoutStatus: timeoutStatus, ROLES: ROLES, staffOn: staffOn, balance: balance, isConfirmed: isConfirmed, UNDO_MS: UNDO_MS, apply: apply, weightImpact: weightImpact, span: span, uid: uid, MIN: MIN, HOUR: HOUR
+    EVENTS: EVENTS, OUTPUTS: OUTPUTS, RMARKS: RMARKS, MENTATION: MENTATION, RDEST: RDEST, inRecovery: inRecovery, ECG: ECG, isAbx: isAbx, abxStatus: abxStatus, DEVICES: DEVICES, VENT: VENT, ventAt: ventAt, TIMEOUT: TIMEOUT, timeoutStatus: timeoutStatus, ROLES: ROLES, staffOn: staffOn, balance: balance, isConfirmed: isConfirmed, UNDO_MS: UNDO_MS, apply: apply, weightImpact: weightImpact, span: span, uid: uid, MIN: MIN, HOUR: HOUR, GASLIM: GASLIM, needNum: needNum
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Anesia = api;
 })(typeof window !== 'undefined' ? window : this);
