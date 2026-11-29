@@ -1894,3 +1894,6 @@ textarea.an-ta{min-height:5.5rem}
 /* PVX-N451 · HIG Alerts: "Discard your changes?" is modal; the sheet behind it dims */
 .an-asking .an-sheet > [inert]{opacity:.4;transition:opacity .15s}
 @media (prefers-reduced-motion:reduce){.an-asking .an-sheet > [inert]{transition:none}}
+/* PVX-N453 · HIG Sheets and Scroll views: the page behind a sheet or popover stays still; the sheet's scroll stays in the sheet */
+html.an-lock{overflow:hidden;overscroll-behavior:none}
+.an-scrim .an-sb{overscroll-behavior:contain}
