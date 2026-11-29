@@ -1055,6 +1055,13 @@
     if (m > -1) return { cls: 'due', txt: 'Due now', aria: 'Redose due now' };
     return { cls: 'late', txt: -m + ' min late', aria: 'Redose ' + (-m) + ' minutes late' };
   }
+  /* PVX-N454 · HIG Combo boxes: a text field that offers the likely values and still takes anything typed (<input list> + <datalist>) */
+  var SITES = { iv: ['Left cephalic', 'Right cephalic', 'Left lateral saphenous', 'Right lateral saphenous', 'Left medial saphenous', 'Right medial saphenous', 'Left jugular', 'Right jugular'],
+    art: ['Left dorsal pedal', 'Right dorsal pedal', 'Coccygeal', 'Left femoral', 'Right femoral', 'Left auricular', 'Right auricular'] };
+  var VOIDWHY = ['Charted on the wrong case', 'Charted twice', 'Wrong time', 'Wrong amount'];
+  function dlist(id, items) { return '<datalist id="' + id + '">' + items.map(function (v) { return '<option value="' + esc(v) + '"></option>'; }).join('') + '</datalist>'; }
+  function peopleFor(r, not) { var n = [], add = function (v) { v = String(v || '').trim(); if (v && v !== not && n.indexOf(v) < 0) n.push(v); };
+    add(S.me); add(r.team && r.team.resident); add(r.team && r.team.supervisor); (r.staff || []).forEach(function (x) { if (!x.void) add(x.name); }); return n; }
   function teamNames(r, t) { var n = [r.team.resident, r.team.supervisor].filter(Boolean); A.staffOn(r, t).forEach(function (x) { if (n.indexOf(x.name) < 0) n.push(x.name); }); return n; }
   function abxSheet(r, drugId) {
     var d = A.drug(r, drugId) || {}, a = A.abxStatus(r, now()).filter(function (x) { return x.drugId === drugId; })[0];
@@ -1074,11 +1081,11 @@
     openSheet({
       title: 'Airway & lines', primary: 'Add', quiet: true,
       ready: function (w) { var vt = $('[data-atab=vent]', w); return vt && vt.getAttribute('aria-checked') === 'true' ? !!val(w, 'mode') : !!val(w, 'kind'); },
-      body: '<div class="an-seg an-atabs" role="radiogroup" aria-label="Record" data-rove="radio"><button type="button" role="radio" data-atab="dev" aria-checked="' + !isV + '">Airway &amp; lines</button><button type="button" role="radio" data-atab="vent" aria-checked="' + isV + '">Ventilation</button></div>' +
+      body: '<div class="an-seg an-atabs" role="radiogroup" aria-label="What to chart" data-rove="radio"><button type="button" role="radio" data-atab="dev" aria-checked="' + !isV + '">Airway &amp; lines</button><button type="button" role="radio" data-atab="vent" aria-checked="' + isV + '">Ventilation</button></div>' +
         '<div data-pane="dev"' + (isV ? ' hidden' : '') + '><div class="an-f"><span class="lab">What</span>' + chips('kind', DK, '') + '</div>' +
         '<div class="an-two"><div class="an-f"><label for="dvS">Size</label><input class="an-in" id="dvS" name="size" maxlength="30" autocomplete="off"><span class="hint" data-shint>For example 7.5 mm, 20 G or 8 Fr.</span></div>' +
         '<div class="an-f" data-cuffbox hidden><span class="lab">Cuff</span>' + chips('cuff', [['cuffed', 'Cuffed'], ['uncuffed', 'Uncuffed']], '') + '</div>' +
-        '<div class="an-f" data-sitebox><label for="dvP">Site</label><input class="an-in" id="dvP" name="site" maxlength="60" autocomplete="off" placeholder="Left cephalic"></div></div>' +
+        '<div class="an-f" data-sitebox><label for="dvP">Site</label><input class="an-in" id="dvP" name="site" maxlength="60" autocomplete="off" placeholder="Left cephalic">' + dlist('anSiteIv', SITES.iv) + dlist('anSiteArt', SITES.art) + '</div></div>' +
         '<div class="an-f"><label for="dvN">Note</label><input class="an-in" id="dvN" name="note" maxlength="200" autocomplete="off"></div></div>' +
         '<div data-pane="vent"' + (isV ? '' : ' hidden') + '><div class="an-f"><span class="lab">Mode</span>' + chips('mode', Object.keys(A.VENT).map(function (k) { return [k, A.VENT[k]]; }), '') + '</div>' +
         '<div class="an-vgrid an-vset" data-vset hidden>' + [['tv', 'Tidal volume', 'mL'], ['rate', 'Rate', 'br/min'], ['peep', 'PEEP', 'cmH₂O'], ['pip', 'Peak', 'cmH₂O']].map(function (f) { return '<label class="an-vf" for="vs_' + f[0] + '"><span>' + f[1] + ' <i>' + f[2] + '</i></span><input class="an-in an-tnum" id="vs_' + f[0] + '" name="' + f[0] + '" inputmode="decimal" autocomplete="off" value="' + (vn[f[0]] !== undefined ? sig(vn[f[0]]) : '') + '"></label>'; }).join('') + '</div>' +
@@ -1087,6 +1094,8 @@
       init: function (w) {
         bindTime(w);
         bindChips(w, function (name, v) {
+          if (name === 'kind') { var sf = $('#dvP', w), sl = v === 'iv' ? 'anSiteIv' : v === 'art' ? 'anSiteArt' : '';   /* PVX-N454: the site's choices and example follow the kind */
+            if (sl) sf.setAttribute('list', sl); else sf.removeAttribute('list'); sf.placeholder = v === 'art' ? SITES.art[0] : v === 'iv' ? SITES.iv[0] : ''; }
           if (name === 'kind') { var air = v === 'ett' || v === 'sga'; $('[data-cuffbox]', w).hidden = !air; $('[data-sitebox]', w).hidden = air || v === 'mask'; $('[data-shint]', w).textContent = air ? 'Inner diameter, for example 7.5 mm.' : v === 'iv' || v === 'art' ? 'Gauge, for example 20 G.' : v === 'urinary' ? 'French size, for example 8 Fr.' : 'Optional.'; }
           if (name === 'mode') $('[data-vset]', w).hidden = v === 'spont';
         });
@@ -1151,7 +1160,7 @@
       st.map(function (x) { return '<li class="' + (x.to ? 'gone' : '') + '"><span><b>' + esc(x.name) + '</b><small>' + esc(A.ROLES[x.role]) + ' · ' + esc(fmtTime(x.from)) + (x.to ? '–' + esc(fmtTime(x.to)) : ' – now') + '</small></span>' + (!x.to && !ro ? '<button type="button" class="an-btn plain sm" data-hand="' + x.id + '">Hand off</button>' : '') + '</li>'; }).join('') + '</ul>';
     openSheet({
       title: 'Team', primary: ro ? null : 'Add', quiet: true,
-      body: list + (ro ? '' : '<div class="an-f"><span class="lab">Add someone</span><div class="an-two"><div class="an-f"><label for="tmN">Name</label><input class="an-in" id="tmN" name="name" maxlength="80" autocomplete="off" value="' + (meIn ? '' : esc(S.me)) + '"></div>' +
+      body: list + (ro ? '' : '<div class="an-f"><span class="lab">Add someone</span><div class="an-two"><div class="an-f"><label for="tmN">Name</label><input class="an-in" id="tmN" name="name" maxlength="80" autocomplete="off" value="' + (meIn ? '' : esc(S.me)) + '" list="anPeople">' + dlist('anPeople', peopleFor(r)) + '</div>' +
         '<div class="an-f"><span class="lab">Role</span>' + chips('role', Object.keys(A.ROLES).map(function (k) { return [k, A.ROLES[k]]; }), meIn ? '' : 'resident') + '</div></div></div>' + timeField(t, 'Joined')),
       init: function (w) { bindTime(w); bindChips(w); $$('[data-hand]', w).forEach(function (b) { b.onclick = function () { var x = st.filter(function (y) { return y.id === b.getAttribute('data-hand'); })[0]; leaveTo(w, function () { handoffSheet(r, x); }); }; }); },
       submit: function (w) { if (!val(w, 'name').trim()) bad('Enter the name.', 'name'); if (!val(w, 'role')) bad('Choose the role.'); change(r.id, { type: 'staff', name: val(w, 'name'), role: val(w, 'role'), at: readTime(w, r), eid: A.uid('s') }); }
@@ -1161,7 +1170,7 @@
   function handoffSheet(r, x) {
     openSheet({
       title: 'Hand off ' + x.name, primary: 'Hand off',
-      body: '<div class="an-f"><label for="hoN">Taking over</label><input class="an-in" id="hoN" name="name" maxlength="80" autocomplete="off" placeholder="Name"><span class="hint">Same role (' + esc(A.ROLES[x.role].toLowerCase()) + '). Leave empty if nobody takes over.</span></div>' + timeField(now()),
+      body: '<div class="an-f"><label for="hoN">Taking over</label><input class="an-in" id="hoN" name="name" maxlength="80" autocomplete="off" placeholder="Name" list="anPeople">' + dlist('anPeople', peopleFor(r, x.name)) + '<span class="hint">Same role (' + esc(A.ROLES[x.role].toLowerCase()) + '). Leave empty if nobody takes over.</span></div>' + timeField(now()),
       init: bindTime,
       submit: function (w) { change(r.id, { type: 'handoff', staffId: x.id, name: val(w, 'name'), at: readTime(w, r) }); }
     });
@@ -1768,7 +1777,7 @@
     $$('[data-rove="toolbar"]').forEach(function (tb) { var bs = roveItems(tb); bs.forEach(function (b, i) { b.tabIndex = i === 0 ? 0 : -1; }); });
   }
   document.addEventListener('keydown', function (e) {
-    var b = document.activeElement; if (!b || b.tagName !== 'BUTTON' || $('#anSheet')) return;
+    var b = document.activeElement; if (!b || b.tagName !== 'BUTTON' || ($('#anSheet') && !b.closest('#anSheet'))) return;   /* PVX-N455: a sheet's own segmented control moves with the arrow keys too */
     var k = e.key; if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].indexOf(k) < 0) return;
     var trk = b.closest('.an-chart .an-trk'), grp = b.closest('[data-rove]');
     if (trk) {
@@ -1906,6 +1915,12 @@
     document.body.appendChild(wrap);
     $$('textarea.an-ta', wrap).forEach(function (t) { if (t.value) taGrow(t); });   /* PVX-N441 */
     $$('.an,#pvxTopnav,#anToast').forEach(function (el) { el.setAttribute('inert', ''); });
+    pageLock(true);   /* PVX-N453 */
+    /* PVX-N455 · HIG Segmented controls: a sheet's segmented control is one Tab stop, on the chosen segment */
+    $$('[data-rove="radio"]', wrap).forEach(function (g) {
+      var sync = function () { roveItems(g).forEach(function (x) { x.tabIndex = x.getAttribute('aria-checked') === 'true' ? 0 : -1; }); };
+      sync(); g.addEventListener('click', function () { setTimeout(sync, 0); });
+    });
     if (pop) { var ar = o.anchor.getBoundingClientRect(), sh = $('.an-sheet', wrap), sw = Math.min(400, window.innerWidth - 32), sx = Math.min(Math.max(16, ar.left + ar.width / 2 - sw / 2), window.innerWidth - sw - 16);
       sh.style.width = sw + 'px'; sh.style.left = sx + 'px';
       /* PVX-N452 · HIG Popovers: never over what was clicked - below if it fits, above if it fits, else beside it; else the larger side, scrolling inside */
@@ -1998,7 +2013,7 @@
     wrap.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { e.preventDefault(); if (!disc.hidden) { $('[data-keep]', wrap).click(); } else requestClose(); }
       if (e.key === 'Tab') {
-        var f = $$('button:not([disabled]):not([hidden]),input:not([disabled]),select,textarea,a[href]', wrap).filter(function (x) { return x.offsetParent !== null && !x.closest('[inert]'); });   /* PVX-N451 */
+        var f = $$('button:not([disabled]):not([hidden]),input:not([disabled]),select,textarea,a[href]', wrap).filter(function (x) { return x.offsetParent !== null && !x.closest('[inert]') && x.tabIndex >= 0; });   /* PVX-N451; PVX-N455: not the segments that aren't chosen */
         if (!f.length) return; var i = f.indexOf(document.activeElement);
         if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
       }
@@ -2031,6 +2046,13 @@
   }
   var RM = function () { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
   function leaveTo(w, next, label) { if (w && w.leave) w.leave(next, label); else { closeSheet(true); next(); } }   /* PVX-N437 */
+  /* PVX-N453 · HIG Sheets and Scroll views: while a sheet or popover is open, the page behind it stays still (its place kept);
+     the sheet scrolls on its own. The scroll bar's width is kept as padding so nothing behind shifts. */
+  function pageLock(on) {
+    var r = document.documentElement;
+    if (on) { if (r.classList.contains('an-lock')) return; var g = window.innerWidth - r.clientWidth; if (g > 0) r.style.paddingRight = g + 'px'; r.classList.add('an-lock'); }
+    else if (r.classList.contains('an-lock')) { r.classList.remove('an-lock'); r.style.paddingRight = ''; }
+  }
   function closeSheet(silent) {
     $$('.an-scrim.out').forEach(function (x) { x.remove(); });
     var w = $('#anSheet'); if (!w) return;
@@ -2043,6 +2065,7 @@
       setTimeout(function () { w.remove(); }, phone ? 250 : 180);
     } else { w.classList.add('out'); setTimeout(function () { w.remove(); }, RM() ? 130 : 180); }   /* Reduce Motion fades instead of sliding */
     $$('[inert]').forEach(function (el) { el.removeAttribute('inert'); });
+    pageLock(false);   /* PVX-N453 */
     if (silent) return;
     var back = sheetPrev && document.body.contains(sheetPrev) ? sheetPrev : sheetKey ? $(sheetKey) : null;
     if (!back && /^#an(Start|End|REnd|Sign)$/.test(sheetKey || '')) back = $('#anREnd') || $('#anSign') || $('#anEnd') || $('#anAdd');   /* n180 */
@@ -2518,7 +2541,7 @@
   function voidSheet(r, list, id, what) {
     openSheet({
       title: 'Strike through', primary: 'Strike through', danger: true,
-      body: '<p style="margin:0">' + esc(what) + ' stays on the record, struck through, with your name and reason. It no longer counts in the totals. A strike-through can’t be undone.</p><div class="an-f"><label for="vR">Reason</label><input class="an-in" id="vR" name="reason" maxlength="200" autocomplete="off" placeholder="For example, charted on the wrong case"></div>',
+      body: '<p style="margin:0">' + esc(what) + ' stays on the record, struck through, with your name and reason. It no longer counts in the totals. A strike-through can’t be undone.</p><div class="an-f"><label for="vR">Reason</label><input class="an-in" id="vR" name="reason" maxlength="200" autocomplete="off" placeholder="For example, charted on the wrong case" list="anVoidWhy">' + dlist('anVoidWhy', VOIDWHY) + '</div>',
       submit: function (w) { try { change(r.id, { type: 'void', list: list, id: id, reason: val(w, 'reason') }); } catch (e) { e.field = 'reason'; throw e; } }
     });
   }
