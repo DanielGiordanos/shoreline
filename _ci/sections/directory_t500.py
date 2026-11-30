@@ -24,6 +24,8 @@ async def s_t500(br):
     # 1 · light: the Departments and Languages menus are readable
     ctx, pg, errs = await dir500(br, dark=False)
     await pg.evaluate("document.querySelector('details.dept-menu summary').click()"); await pg.wait_for_timeout(350)
+    # the chips change colour over 0.3 s (a transition on .chip): measure once it has finished, as the eye sees it
+    await pg.evaluate("Promise.race([Promise.all([...document.querySelectorAll('details.dept-menu[open] .chip')].flatMap(e=>e.getAnimations()).map(a=>a.finished.catch(()=>0))),new Promise(r=>setTimeout(r,3000))])")
     cr = await pg.evaluate(CR500, 'details.dept-menu[open] .dept-menu-popover .chip')
     ok('n500: light, the Departments menu reads at 4.5 : 1 or more (its items were dark grey plates, 2.3 : 1)', len(cr) >= 9 and min(c[1] for c in cr) >= 4.5, cr)
     await pg.screenshot(path=os.path.join(SHOTS, 't500-departments-light.png'))
