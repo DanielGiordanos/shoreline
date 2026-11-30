@@ -1207,7 +1207,7 @@ async def s_n207(br):
     a4 = await pg.evaluate("!!document.querySelector('.pvx-ks')")
     ok('n207: ✕ Close closes the sheet (n211)', not a4, a4)
     mf2 = await pg.evaluate("fetch('/anesia/manifest.webmanifest').then(r=>r.json())")
-    ok('n207: Anesia manifest — name ≤ 16, id /anesia/, shortcuts New training record / All records', len(mf2['name']) <= 16 and mf2['id'] == '/anesia/' and [x['url'] for x in mf2['shortcuts']] == ['/anesia/#new', '/anesia/'], mf2.get('shortcuts'))
+    ok('n207: Anesia manifest — name ≤ 16, id /anesia/, shortcuts New training record / All records (#records since n459)', len(mf2['name']) <= 16 and mf2['id'] == '/anesia/' and [x['url'] for x in mf2['shortcuts']] == ['/anesia/#new', '/anesia/#records'], mf2.get('shortcuts'))
     ok('no new page errors (n207 Anesia)', not errs, errs)
     await ctx.close()
     ctx, pg, errs = await new_page(br)
