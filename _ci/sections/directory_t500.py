@@ -13,7 +13,7 @@ CR500 = r"""(sel)=>{const P=s=>{const m=s.match(/[\d.]+/g).map(Number);if(m.leng
 async def dir500(br, vp=(1440, 900), touch=False, dark=True):
     ctx, pg, errs = await new_page(br, user=DU500, vp=vp, touch=touch, dark=dark)
     await pg.goto(f'http://127.0.0.1:{PORT}/directory/')
-    await until(pg, "document.querySelectorAll('.emp-card[data-id]').length>10", 8000)
+    await until(pg, "document.readyState==='complete'&&document.querySelectorAll('.emp-card[data-id]').length>10", 10000)
     await pg.wait_for_timeout(400)
     return ctx, pg, errs
 
@@ -40,7 +40,7 @@ async def s_t500(br):
     ok('n500: the favorite star is named “Favorite: <name>” and says whether it is on (it had only a tooltip)',
        st['a'] == ['Favorite: ' + st['name'], 'false'] and st['b'] == ['Favorite: ' + st['name'], 'true'], st)
     # 4 · messages: a confirmation is a polite status, waits while pointed at, then goes
-    await pg.evaluate("showToast('Profile link copied')"); await pg.wait_for_timeout(300)
+    await pg.evaluate("showToast('Profile link copied')"); await until(pg, "document.getElementById('toast').classList.contains('show')", 2000)
     m1 = await pg.evaluate("(()=>{const t=document.getElementById('toast');return {role:t.getAttribute('role'),live:t.getAttribute('aria-live'),txt:t.textContent.trim(),show:t.classList.contains('show')}})()")
     ok('n500: a confirmation is said politely (role=status); it had no role, so VoiceOver never heard it', m1['role'] == 'status' and m1['live'] == 'polite' and m1['txt'] == 'Profile link copied' and m1['show'], m1)
     cr = await pg.evaluate(CR500, '#toast .dir-toast-msg')
@@ -58,7 +58,7 @@ async def s_t500(br):
     f['after'] = await pg.evaluate("document.getElementById('dirAlert').classList.contains('show')")
     ok('n500: “Not saved: …” is read at once (role=alert), is still there after 6.8 s, and Dismiss closes it (it went after 3 s)',
        f['role'] == 'alert' and f['show'] and f['txt'] == 'Not saved: The directory could not be reached.' and f['btn'] == 'Dismiss' and not f['after'], f)
-    await pg.evaluate("showToast('⚠ Please enter a name')"); await pg.wait_for_timeout(300)
+    await pg.evaluate("showToast('⚠ Please enter a name')"); await until(pg, "!!document.querySelector('#toast .dir-toast-msg')", 2000)
     w = await pg.evaluate("(()=>{const t=document.getElementById('toast');return {txt:t.querySelector('.dir-toast-msg').textContent,btn:!!t.querySelector('.dir-toast-x'),ic:t.querySelector('.dir-toast-ic').className}})()")
     ok('n500: a warning shows its symbol instead of the “⚠” character, with Dismiss', w['txt'] == 'Please enter a name' and w['btn'] and 'warn' in w['ic'], w)
     ok('n500: Directory (light) has no page errors', not errs, errs[:3])
@@ -90,14 +90,16 @@ async def s_t500(br):
     ok('n500: “Open … in Flow” opens Flow at / with the person, period and role (it pointed at Flow.integrated.html, which the site doesn’t have)',
        'Flow.integrated.html' not in src and 'href="/?${params}"' in src and 'No encounters match this period and role.' in src)
     man = json.load(open(os.path.join(BUILD, 'directory', 'manifest.webmanifest'), encoding='utf-8'))
-    from PIL import Image
-    ic = {i.get('purpose', 'any') + ':' + i['src']: Image.open(os.path.join(BUILD, 'directory', i['src'])).size for i in man['icons']}
-    mk = Image.open(os.path.join(BUILD, 'directory', 'icon-maskable-512.png')).convert('RGB'); bg = mk.getpixel((4, 4)); far = 0
-    for y in range(0, 512, 4):
-        for x in range(0, 512, 4):
-            p = mk.getpixel((x, y))
-            if sum(abs(p[k] - bg[k]) for k in range(3)) > 60: far = max(far, ((x - 256) ** 2 + (y - 256) ** 2) ** .5 / 512)
+    ctx, pg, errs = await new_page(br, user=DU500)
+    await pg.goto(f'http://127.0.0.1:{PORT}/directory/manifest.webmanifest')
+    im = await pg.evaluate("""async(srcs)=>{const out={};for(const s of srcs){const i=new Image();i.src='/directory/'+s;await i.decode();out[s]=[i.naturalWidth,i.naturalHeight];
+        if(s==='icon-maskable-512.png'){const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.drawImage(i,0,0);const d=g.getImageData(0,0,512,512).data;
+          const bg=[d[0],d[1],d[2]];let far=0;for(let y=0;y<512;y+=4)for(let x=0;x<512;x+=4){const k=(y*512+x)*4;if(Math.abs(d[k]-bg[0])+Math.abs(d[k+1]-bg[1])+Math.abs(d[k+2]-bg[2])>60)far=Math.max(far,Math.hypot(x-256,y-256)/512)}
+          out.bg=bg;out.far=+far.toFixed(3)}}return out}""", ['icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'])
+    await ctx.close()
+    ic = {i.get('purpose', 'any') + ':' + i['src']: tuple(im[i['src']]) for i in man['icons']}
+    bg, far = tuple(im['bg']), im['far']
     heads = all(s in src for s in ('rel="apple-touch-icon" href="icon-180.png"', 'rel="manifest" href="manifest.webmanifest"', 'name="apple-mobile-web-app-title" content="Directory"'))
     ok('n500: Directory has its own icon (180, 192, 512 and a maskable 512 with the symbol within 40 % of the centre) and a Home Screen manifest; it had none',
        heads and man['start_url'] == '/directory/' and ic.get('any:icon-192.png') == (192, 192) and ic.get('any:icon-512.png') == (512, 512) and ic.get('maskable:icon-maskable-512.png') == (512, 512)
-       and Image.open(os.path.join(BUILD, 'directory', 'icon-180.png')).size == (180, 180) and bg == (10, 18, 34) and 0.2 < far <= 0.40, (heads, ic, bg, round(far, 3)))
+       and tuple(im['icon-180.png']) == (180, 180) and bg == (10, 18, 34) and 0.2 < far <= 0.40, (heads, ic, bg, round(far, 3)))

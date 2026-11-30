@@ -9012,15 +9012,15 @@ body.dir-alert-on #toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
     var text=clean(msg), kind=kindOf(String(msg||'').trim());
     if(kind==='fail'){
       hide(alertEl); document.body.classList.add('dir-alert-on');
-      /* an alert is read when its content arrives: fill it on the next frame so a repeat is read again */
-      requestAnimationFrame(function(){ paint(alertEl,'fail',text,true); slots[alertEl.id]={left:Infinity}; });
+      /* an alert is read when its content arrives: fill it a moment later so a repeat is read again */
+      setTimeout(function(){ paint(alertEl,'fail',text,true); slots[alertEl.id]={left:Infinity}; },40);
       return;
     }
     hide(status);
-    requestAnimationFrame(function(){
+    setTimeout(function(){
       paint(status,kind,text,kind==='warn');
       run(status, kind==='warn'?Math.max(6000,1200+60*text.length):Math.min(12000,Math.max(4000,1200+60*text.length)));
-    });
+    },40);
   };
   try{ showToast=window.showToast; }catch(e){}
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&alertEl.classList.contains('show')&&alertEl.contains(document.activeElement)){ hide(alertEl); } });
