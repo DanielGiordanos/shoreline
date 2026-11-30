@@ -45,7 +45,7 @@
       "name": "All records",
       "short_name": "Records",
       "description": "Show anesthesia records",
-      "url": "/anesia/",
+      "url": "/anesia/#records",
       "icons": [
         {
           "src": "/assets/img/sc-flow-patients.png",

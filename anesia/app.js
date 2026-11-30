@@ -646,7 +646,9 @@
         if (!d.exists) return; SH = d.data(); PRE = preFromSheet(SH); S.dirtyUi = true; softRender();
       }, function (e) { console.warn('[Anesia ← sheet]', e); });
       S.unsubList = S.db.collection(COL).where('tenant_id', '==', TENANT).onSnapshot(function (q) {
+        var pw = S.loaded && S.cur ? stWord(recOf(S.cur)) : '';   /* PVX-N462 */
         var m = {}; q.forEach(function (d) { m[d.id] = d.data(); }); S.server = m; S.loaded = true;
+        if (pw) { var nr = recOf(S.cur), nw = stWord(nr); if (nw && nw !== pw) srSay('This record is now ' + nw + (nw === 'signed' && nr.signed && nr.signed.by ? ', by ' + nr.signed.by : '') + '.'); }
         localIndex().forEach(function (k) { var c = lsGet('rec:' + k); if (m[k] && !(c && c.pending && c.pending.length) && (!c || !c.at || Date.now() - c.at > 12 * 3600000 || m[k].status === 'signed')) { lsDel('rec:' + k); lsSet('index', localIndex().filter(function (x) { return x !== k; })); } });   /* PVX-N434 · Privacy: a saved copy is kept for the case only (signed, or 12 h since it was last changed here, and it goes); copies left by earlier versions go */
         softRender();
       }, function (e) { if (e && e.code === 'permission-denied') { S.denied = true; render(); } });   /* PVX-N436: say so, instead of loading for ever */
@@ -654,10 +656,15 @@
       flush(); route();
     });
   }
+  /* PVX-N462 · HIG VoiceOver: a record's status in words, to say when another computer changes it */
+  function stWord(r) { if (!r) return ''; if (r.status === 'signed') return 'signed'; if (A.inRecovery(r)) return 'in recovery'; if (r.status === 'ended') return 'ended and not signed'; if (r.status === 'active') return 'under anesthesia'; return 'planned'; }
   /* n197: a polite announcement (VoiceOver), once */
   function srSay(t) { var el = document.getElementById('anSr'); if (!el) { el = document.createElement('div'); el.id = 'anSr'; el.className = 'an-vh'; el.setAttribute('aria-live', 'polite'); document.body.appendChild(el); }
     el.textContent = ''; setTimeout(function () { el.textContent = t; }, 60); }
   window.anesiaSay = srSay;
+  /* PVX-N459 · HIG Notifications: a reminder is said once when it falls due, not each time its minutes change */
+  var SAID = {};
+  function dueSay(k, t) { if (!SAID[k]) { SAID[k] = 1; srSay(t); } return ''; }
   /* PVX-N442 · HIG Collections: a record that arrives while the list is open shows itself */
   function listArrive() {
     var cards = $$('.an-list .an-card[data-open]'), ids = cards.map(function (a) { return a.getAttribute('data-open'); }), key = S.filter + '|' + String(S.find || '').trim().toLowerCase();
@@ -710,6 +717,7 @@
   function route() {
     var h = location.hash.replace(/^#/, '');
     if (h === 'new') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } h = ''; bootRoute = false; S.openNew = true; }   /* n207: File › New training record */
+    if (h === 'records') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { } h = ''; bootRoute = false; }   /* PVX-N459 · HIG App Shortcuts: the icon's "All records" opens the list, not the case under way */
     var m = /(?:^|&)r=([\w-]+)/.exec(h);
     if (bootRoute) { bootRoute = false; if (!m && !EMBED) { var l0 = lastGet(); if (l0) pendingLast = { id: l0.id, until: Date.now() + 8000 }; } }
     else if (!m) lastSet(null);   /* back to Records on purpose */
@@ -947,6 +955,25 @@
     document.addEventListener('mouseover', function (e) { var el = e.target; if (!el || el.tagName !== 'INPUT' || !/^(text|search|email|tel|url|)$/.test(el.type || '')) return;
       if (el.title && !el.__anTip) return; var clip = el.scrollWidth > el.clientWidth + 1 && el.value;
       if (clip) { el.title = el.value; el.__anTip = 1; } else if (el.__anTip) { el.removeAttribute('title'); el.__anTip = 0; } }, true);
+    /* PVX-N461 · HIG Pointing devices: the pointer held over a chart mark shows what it is and when (a graph's X and Y);
+       mouse and trackpad only, hidden from VoiceOver (its label already says it) */
+    (function () {
+      var an = null, tm = 0, cur = null, px = 0, SEL = '.an-chart .an-mk,.an-chart .an-mon,.an-chart .an-bar';
+      function hide() { clearTimeout(tm); tm = 0; cur = null; if (an) an.classList.remove('on'); }
+      function show(el) {
+        var t = el.getAttribute('aria-label'); if (!t || cur !== el || !document.body.contains(el) || document.getElementById('anSheet')) return;
+        if (!an) { an = document.createElement('div'); an.className = 'an-anno'; an.id = 'anAnno'; an.setAttribute('aria-hidden', 'true'); document.body.appendChild(an); }
+        an.textContent = t; var r = el.getBoundingClientRect(), w = an.offsetWidth, h = an.offsetHeight;
+        var x = Math.max(8, Math.min(window.innerWidth - w - 8, Math.max(r.left, Math.min(r.right, px)) - w / 2)), y = r.top - h - 6; if (y < 8) y = r.bottom + 6;
+        an.style.left = Math.round(x) + 'px'; an.style.top = Math.round(y) + 'px'; an.classList.add('on');
+      }
+      document.addEventListener('pointermove', function (e) {
+        if (e.pointerType !== 'mouse' || e.buttons) return; px = e.clientX; var el = e.target.closest ? e.target.closest(SEL) : null;
+        if (el && el === cur) return; hide(); if (!el) return; cur = el; tm = setTimeout(function () { show(el); }, 350); }, { capture: true, passive: true });
+      document.addEventListener('pointerout', function (e) { if (!cur) return; var to = e.relatedTarget; if (to && cur.contains(to)) return; if (e.target.closest && e.target.closest(SEL) === cur) hide(); }, true);
+      ['pointerdown', 'keydown', 'wheel', 'scroll'].forEach(function (ev) { document.addEventListener(ev, hide, { capture: true, passive: true }); });
+      window.anHideAnno = hide;
+    })();
     if (!window.PvxCtx) return;
     var MK = '.an-chart .an-mk,.an-chart .an-mon,.an-chart .an-bar';
     var LISTS = { dose: 'doses', vitals: 'vitals', event: 'events', gas: 'gases', output: 'outputs', vent: 'vents' };
@@ -1001,7 +1028,7 @@
   }
   function render(soft) { renderIn(soft); winTitle(); }
   function renderIn(soft) {
-    var root = $('#anApp'); if (!root) return;
+    var root = $('#anApp'); if (!root) return; if (window.anHideAnno) window.anHideAnno();   /* PVX-N461 */
     if (!S.ready) { root.innerHTML = '<div class="an-loading an-skelrec" role="status"><span class="an-vh">Loading…</span><div class="sk-h"><i></i><i></i></div><div class="sk-chips"><i></i><i></i><i></i><i></i></div><div class="sk-tools"><i></i><i></i><i></i></div><div class="sk-body"><div class="sk-chart"><i></i><i></i><i></i><i></i><i></i></div><div class="sk-now"><i></i><i></i><i></i><i></i></div></div></div>'; return; }
     if (S.gate) { root.innerHTML = gateHTML(); bindGate(); if (EMBED) $$('.an-gate a').forEach(function (x) { x.target = '_top'; }); return; }
     if (pendingLast && !S.cur && tryLast()) return;   /* n195 */
@@ -1009,7 +1036,7 @@
     else if (!XP && S.cur && !EMBED && wantXP()) setExpanded(true, false, true);   /* n194: and comes back with the next record */
     var ch = $('.an-chart'); if (ch) lastScroll = ch.scrollLeft;
     snapSegs();
-    var fk = root.contains(document.activeElement) ? keyOf(document.activeElement) : null;
+    var fa = root.contains(document.activeElement) ? document.activeElement : null, fk = fa ? keyOf(fa) : null, fkb = !!fa && kbFocused(fa), fti = fa ? tabbables(root).indexOf(fa) : -1;   /* PVX-N460 */
     if (S.vOpen) $$('[data-keep] input', root).forEach(function (el) { if (el.id) S.keep[el.id] = { v: el.value, filled: el.classList.contains('filled') }; });
     var tbOpen = $('[data-vtimebox]', root) && !$('[data-vtimebox]', root).hidden;
     if (S.cur) {
@@ -1025,7 +1052,9 @@
     Object.keys(S.keep).forEach(function (id) { var el = document.getElementById(id); if (el && S.keep[id]) { el.value = S.keep[id].v; el.classList.toggle('filled', !!S.keep[id].filled); } });
     if (tbOpen && $('[data-vtimebox]', root)) $('[data-vtimebox]', root).hidden = false;
     if (S.fresh && $('.fresh', root)) { var fz = S.fresh; setTimeout(function () { if (S.fresh === fz) S.fresh = null; }, 700); }
-    if (fk && !$('#anSheet')) { var fe = $(fk, root); if (fe) try { fe.focus({ preventScroll: true }); } catch (e) { } }
+    if (fa && !$('#anSheet') && !root.contains(document.activeElement)) {   /* PVX-N460: the same control again; if it's gone and focus was moving by keyboard, the one now in its place */
+      var fe = byKey(fk); if ((!fe || fe.disabled) && fkb && fti >= 0) { var tb = tabbables(root); fe = tb[Math.min(fti, tb.length - 1)] || null; }
+      if (fe) try { fe.focus({ preventScroll: true }); } catch (e) { } }
     S.shownSig = sigOf(); S.dirtyUi = false; afterRender();
     saveChip(chipNow());   /* PVX-N436 */
   }
@@ -1409,10 +1438,10 @@
       '<span class="sp"><span class="an-tbt" aria-hidden="true" title="Back to the top of the record">' + compactTitle(r, t) + '</span></span><div class="an-seg an-zoomseg" role="radiogroup" aria-label="Minutes per column" data-rove="radio">' +
       [5, 10, 15].map(function (m) { return '<button type="button" role="radio" data-zoom="' + m + '" aria-checked="' + (S.colMin === m) + '" tabindex="' + (S.colMin === m ? 0 : -1) + '" aria-label="' + m + ' minutes per column">' + m + ' min</button>'; }).join('') + '</div>' +
       '<button type="button" class="an-btn an-dc an-zoompop" id="anZoomPop" aria-haspopup="menu" aria-expanded="false" aria-label="Minutes per column: ' + S.colMin + '" title="Change how many minutes each column covers">' + S.colMin + ' min<span class="an-chev" aria-hidden="true"></span></button>' +   /* n208: the zoom when space is short */
-      '<button type="button" class="an-btn an-dc" id="anInsp" aria-pressed="' + insp + '" aria-controls="anInspector" aria-label="Totals and history" aria-keyshortcuts="Alt+T" title="' + (insp ? 'Hide' : 'Show') + ' totals and the record’s history (' + kt('T') + ')">'   /* PVX-N445: ⌥T */ + icon('sidebar') + '<span class="t">Totals</span></button>' +
+      '<button type="button" class="an-btn an-dc" id="anInsp" aria-pressed="' + insp + '"' + (insp ? ' aria-controls="anInspector"' : '') + ' aria-label="Totals and history" aria-keyshortcuts="Alt+T" title="' + (insp ? 'Hide' : 'Show') + ' totals and the record’s history (' + kt('T') + ')">'   /* PVX-N445: ⌥T */ + icon('sidebar') + '<span class="t">Totals</span></button>' +
       '<button type="button" class="an-btn an-dc an-emb" id="anEmer" aria-haspopup="dialog" aria-label="Emergency drugs" aria-keyshortcuts="Alt+R" title="Show emergency drugs calculated for this patient (' + kt('R') + ')">' + icon('emer') + '<span class="t">Emergency</span></button></div>';   /* n208: set apart at the trailing edge */
     var ptitle = '<div class="an-ptitle" aria-hidden="true" title="Back to the top of the record">' + compactTitle(r, t) + '</div>';   /* n208: iPhone */
-    return head + banners + ptitle + tools + '<div class="an-body' + (insp ? ' insp' : '') + (ps !== null ? ' settle' : '') + '"' + (ps !== null ? ' style="--an-d:-' + ps + 'ms"' : '') + '><section class="an-panel an-chartp' + (conf ? '' : ' unconf') + '" aria-label="Anesthesia chart">' + chartHTML(r) + tipHTML(r, signed, conf) + (conf ? (playing('conf:' + r.id, 900) !== null ? '<div class="an-wm gone" aria-hidden="true" style="animation-delay:-' + playing('conf:' + r.id, 900) + 'ms"><span>Confirm correct patient</span></div>' : '') : '<div class="an-wm" aria-hidden="true"><span>Confirm correct patient</span></div>') + '</section>' +
+    return head + banners + ptitle + tools + '<div class="an-body' + (insp ? ' insp' : '') + (ps !== null ? ' settle' : '') + '"' + (ps !== null ? ' style="--an-d:-' + ps + 'ms"' : '') + '><section class="an-panel an-chartp' + (conf ? '' : ' unconf') + '" aria-labelledby="anChartH"><h2 class="an-vh" id="anChartH" style="font:inherit;margin:0">Anesthesia chart</h2>' + chartHTML(r) + tipHTML(r, signed, conf) + (conf ? (playing('conf:' + r.id, 900) !== null ? '<div class="an-wm gone" aria-hidden="true" style="animation-delay:-' + playing('conf:' + r.id, 900) + 'ms"><span>Confirm correct patient</span></div>' : '') : '<div class="an-wm" aria-hidden="true"><span>Confirm correct patient</span></div>') + '</section>' +
       nowHTML(r) + (insp ? '<aside class="an-side' + (S.opening === 'side' ? ' opening' : '') + '" id="anInspector" aria-label="Totals and history">' + sideHTML(r) + '</aside>' : '<aside class="an-side an-print-only" aria-hidden="true">' + sideHTML(r).replace(/ id="an[A-Za-z]+"/g, '') + '</aside>') + '</div>';
   }
 
@@ -1475,7 +1504,7 @@
     var fb = A.balance(r, r.end && r.end < t ? r.end : t), fbRow = (r.outputs || []).length ? '<h3>Fluid balance</h3><div class="an-nlist"><div class="an-nrow an-nbal"><span>In ' + sig(fb.inTotal) + ' · out ' + sig(fb.outTotal) + ' mL</span><b>' + (fb.net >= 0 ? '+' : '−') + sig(Math.abs(fb.net)) + ' <i>mL</i></b></div></div>' : '';
     var form = S.vOpen && S.vOpen === r.id && !signed ? vitalsFormHTML(r) : '';
     return '<aside class="an-nowcol" aria-label="Now">' + recoveryHTML(r, t) +
-      '<div class="an-nh"><div><h2>' + (past ? 'Last readings' : 'Now') + '</h2>' + (lastAt ? '<p class="an-nlast">Last check ' + (live ? '<span data-last="' + lastAt + '">' + ago(t - lastAt) + '</span>' : 'at ' + fmtTime(lastAt)) + '</p>' : '<p class="an-nlast">No vitals yet</p>') + '</div>' + (due ? '<span class="an-pill warn due" role="status">Vitals due · ' + due + ' min</span>' : past ? '' : '<span class="an-nt">' + fmtTime(t) + '</span>') + '</div>' +
+      '<div class="an-nh"><div><h2>' + (past ? 'Last readings' : 'Now') + '</h2>' + (lastAt ? '<p class="an-nlast">Last check ' + (live ? '<span data-last="' + lastAt + '">' + ago(t - lastAt) + '</span>' : 'at ' + fmtTime(lastAt)) + '</p>' : '<p class="an-nlast">No vitals yet</p>') + '</div>' + (due ? dueSay('vd:' + r.id + ':' + (lastAt || r.start), 'Vitals due') + '<span class="an-pill warn due">Vitals due · ' + due + ' min</span>' : past ? '' : '<span class="an-nt">' + fmtTime(t) + '</span>') + '</div>' +
       (form || '<div class="an-tiles">' + tiles + '</div>') +
       (abxRows ? '<h3>Antibiotics</h3><div class="an-nlist">' + abxRows + '</div>' : '') +
       (gasRows ? '<h3>Gases</h3><div class="an-nlist">' + gasRows + '</div>' : '') +
@@ -1684,7 +1713,8 @@
     var ov = '';
     r.events.filter(function (e) { return !e.void && /induction|incision|anesthesia_start|anesthesia_end|extubation/.test(e.kind); }).forEach(function (e) { ov += '<span class="an-evline" style="left:' + X(e.at) + 'px"></span>'; });
     if (live && t >= from && t <= to) ov += '<span class="an-now" style="left:' + X(t) + 'px" title="Now ' + fmtTime(t) + '"></span>';
-    return '<div class="an-chart" tabindex="0" aria-label="Chart, scroll sideways for earlier and later times"><div class="an-chart-in" style="width:calc(var(--an-label-w) + ' + W + 'px)">' + rows.join('') + '<div class="an-overlay" style="width:' + W + 'px">' + ov + '</div></div></div>';
+    var cLab = 'Anesthesia chart, ' + fmtTime(sp.from) + ' to ' + (live ? 'now' : fmtTime(sp.to)) + ', every ' + S.colMin + ' minutes. Scroll sideways for earlier and later times.';   /* PVX-N462 · HIG VoiceOver: a concise description, read as a group */
+    return '<div class="an-chart" tabindex="0" role="group" aria-label="' + esc(cLab) + '"><div class="an-chart-in" style="width:calc(var(--an-label-w) + ' + W + 'px)">' + rows.join('') + '<div class="an-overlay" style="width:' + W + 'px">' + ov + '</div></div></div>';
   }
 
   function graphSummary(vs) {
@@ -1892,13 +1922,24 @@
   /* ---------------- sheets ---------------- */
   var sheetPrev = null, sheetKey = null;
   /* a selector that finds the same control again after a re-render */
+  /* PVX-N460 · HIG Focus and selection: any control can be found again after a redraw, by what it is (its tag, first
+     class and data attributes) and which of those it was; ids stay plain '#id' (n180's check reads them) */
+  var KEY_SKIP = /^data-(at|last|abxdue|ro)$/;
   function keyOf(el) {
-    if (!el || !el.getAttribute) return null;
+    if (!el || !el.getAttribute || el === document.body || el === document.documentElement) return null;
     if (el.id) return '#' + el.id;
-    var A2 = ['data-act', 'data-inf', 'data-entry', 'data-open', 'data-f', 'data-gas'];
-    for (var i = 0; i < A2.length; i++) if (el.getAttribute(A2[i])) return '[' + A2[i] + '="' + el.getAttribute(A2[i]) + '"]';
-    return null;
+    var sel = el.tagName.toLowerCase(), c = typeof el.className === 'string' ? el.className.trim().split(/\s+/)[0] : '', any = false;
+    if (c && /^[\w-]+$/.test(c)) { sel += '.' + c; any = true; }
+    Array.prototype.forEach.call(el.attributes, function (a) { if (/^data-[\w-]+$/.test(a.name) && !KEY_SKIP.test(a.name)) { sel += '[' + a.name + '="' + String(a.value).replace(/["\\]/g, '\\$&') + '"]'; any = true; } });
+    if (!any) return null;
+    try { var i = $$(sel).indexOf(el); return sel + '|' + Math.max(0, i); } catch (e) { return null; }
   }
+  function byKey(k, r) {
+    if (!k) return null; var p = k.lastIndexOf('|');
+    try { if (k.charAt(0) === '#' || p < 0) return $(k, r); return $$(k.slice(0, p), r)[+k.slice(p + 1)] || null; } catch (e) { return null; }
+  }
+  function tabbables(r) { return $$('button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex="0"]', r).filter(function (x) { return x.tabIndex >= 0 && x.getClientRects().length && !x.closest('[hidden],[inert]'); }); }
+  function kbFocused(el) { try { return el.matches(':focus-visible'); } catch (e) { return false; } }
   /* n208: a view-only sheet closes with the standard Close symbol (HIG Toolbars: no "Close" text) */
   function asClose(xb) { xb.innerHTML = icon('close'); xb.setAttribute('aria-label', 'Close'); xb.setAttribute('title', 'Close (Esc)');   /* PVX-N438 */ xb.classList.add('an-x'); }
   function openSheet(o) {
@@ -2028,6 +2069,12 @@
       if (ids.length) c.setAttribute('aria-describedby', ids.join(' '));
       if (c.tagName === 'INPUT' && !c.getAttribute('enterkeyhint')) c.setAttribute('enterkeyhint', 'done');
     });
+    /* PVX-N457 · HIG Virtual keyboards: Return says Next while another field follows in the sheet, and moves to it; the last says Done and does the sheet's action */
+    var typeables = function () { return $$('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=search]):not([disabled]),textarea:not([disabled])', form).filter(function (x) { return x.offsetParent !== null && !x.closest('[hidden],[inert]'); }); };
+    var nextOf = function (c) { var l = typeables(), i = l.indexOf(c); return i > -1 ? l[i + 1] || null : null; };
+    form.addEventListener('focusin', function (e) { var c = e.target; if (c.tagName !== 'INPUT' || c.type === 'search' || c.type === 'checkbox') return; c.setAttribute('enterkeyhint', nextOf(c) ? 'next' : 'done'); });
+    form.addEventListener('keydown', function (e) { var c = e.target; if (e.key !== 'Enter' || e.isComposing || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || c.tagName !== 'INPUT' || c.type === 'search' || c.type === 'checkbox') return;
+      var n = nextOf(c); if (!n) return; e.preventDefault(); try { n.focus(); if (n.select && n.tagName === 'INPUT' && n.type !== 'time') n.select(); } catch (x) { } });
     $$('input[type=checkbox]', wrap).forEach(function (c) { c.setAttribute('role', 'switch'); c.setAttribute('switch', ''); c.classList.add('an-switch'); c.addEventListener('change', function () { try { if (navigator.vibrate && matchMedia('(pointer:coarse)').matches) navigator.vibrate(8); } catch (e) { } }); });   /* iOS switches, not checkboxes */
     $$('input[name=time]', wrap).forEach(function (t) { t.addEventListener('input', function () { t.dataset.touched = '1'; }); });
     /* PVX-N432 · Privacy: the computers are shared, so no field offers what was typed before (for another patient) */
@@ -2054,6 +2101,23 @@
     if (on) { if (r.classList.contains('an-lock')) return; var g = window.innerWidth - r.clientWidth; if (g > 0) r.style.paddingRight = g + 'px'; r.classList.add('an-lock'); }
     else if (r.classList.contains('an-lock')) { r.classList.remove('an-lock'); r.style.paddingRight = ''; }
   }
+  /* PVX-N457 · HIG Virtual keyboards: on a touch screen, a sheet sits in what the keyboard leaves, with the field being typed in in view */
+  window.anVisibleViewport = function () { var v = window.visualViewport; return v ? { top: v.offsetTop, height: v.height } : { top: 0, height: window.innerHeight }; };
+  var kbSoon = 0;
+  function kbUnfit(w) { if (!w || !w.classList.contains('an-kbfit')) return; w.classList.remove('an-kbfit'); w.style.top = w.style.height = w.style.bottom = ''; var s = $('.an-sheet', w); if (s) s.style.maxHeight = ''; }
+  function kbFit() {
+    var w = $('#anSheet'); if (!w) return;
+    if (w.classList.contains('pop') || !matchMedia('(pointer:coarse)').matches) { kbUnfit(w); return; }
+    var v = window.anVisibleViewport(), gap = Math.round(window.innerHeight - (v.top + v.height));
+    if (gap < 60 && v.top < 1) { kbUnfit(w); return; }   /* no keyboard */
+    w.classList.add('an-kbfit'); w.style.top = Math.round(v.top) + 'px'; w.style.height = Math.round(v.height) + 'px'; w.style.bottom = 'auto';
+    var s = $('.an-sheet', w); if (s) s.style.maxHeight = Math.max(160, Math.round(v.height - 12)) + 'px';
+    var a = document.activeElement; if (a && w.contains(a) && a.getBoundingClientRect) { var q = a.getBoundingClientRect(); if (q.bottom > v.top + v.height - 8 || q.top < v.top) try { a.scrollIntoView({ block: 'nearest' }); } catch (x) { } }
+  }
+  function kbSoonFit() { if (kbSoon) return; kbSoon = requestAnimationFrame(function () { kbSoon = 0; try { kbFit(); } catch (x) { } }); }
+  if (window.visualViewport) { window.visualViewport.addEventListener('resize', kbSoonFit); window.visualViewport.addEventListener('scroll', kbSoonFit, { passive: true }); }
+  window.addEventListener('resize', kbSoonFit);
+  document.addEventListener('focusin', kbSoonFit, true); document.addEventListener('focusout', function () { setTimeout(kbSoonFit, 60); }, true);
   function closeSheet(silent) {
     $$('.an-scrim.out').forEach(function (x) { x.remove(); });
     var w = $('#anSheet'); if (!w) return;
@@ -2068,7 +2132,7 @@
     $$('[inert]').forEach(function (el) { el.removeAttribute('inert'); });
     pageLock(false);   /* PVX-N453 */
     if (silent) return;
-    var back = sheetPrev && document.body.contains(sheetPrev) ? sheetPrev : sheetKey ? $(sheetKey) : null;
+    var back = sheetPrev && document.body.contains(sheetPrev) ? sheetPrev : sheetKey ? byKey(sheetKey) : null;   /* PVX-N460 */
     if (!back && /^#an(Start|End|REnd|Sign)$/.test(sheetKey || '')) back = $('#anREnd') || $('#anSign') || $('#anEnd') || $('#anAdd');   /* n180 */
     if (!back || back.disabled) back = $('#anApp');
     try { back.focus({ preventScroll: true }); } catch (e) { }
@@ -2311,7 +2375,9 @@
   var DRUGDB = { st: 'idle', cbs: [] };
   function loadDrugDB(cb) {
     if (window.PRAVIX_DRUGS) { DRUGDB.st = 'ok'; return cb(); }
-    if (window.PvxYakuri) { DRUGDB.cbs.push(cb); if (DRUGDB.st === 'loading') return; DRUGDB.st = 'loading';   /* n254: the doses come from Yakuri */
+    if (window.PvxYakuri) { DRUGDB.cbs.push(cb); if (DRUGDB.st === 'loading') return; DRUGDB.st = 'loading'; DRUGDB.slow = false;   /* n254: the doses come from Yakuri */
+      /* PVX-N458 · HIG Progress indicators: if Yakuri hasn't answered in 8 s, say so (the waiting sheets repaint and wait on) */
+      setTimeout(function () { if (DRUGDB.st !== 'loading') return; DRUGDB.slow = true; DRUGDB.cbs.slice().forEach(function (f) { try { f(); } catch (e) { console.warn(e); } }); }, 8000);
       var fin = function (ok) { DRUGDB.st = ok && window.PRAVIX_DRUGS ? 'ok' : 'fail'; var c = DRUGDB.cbs.splice(0); c.forEach(function (f) { try { f(); } catch (e) { console.warn(e); } }); };
       PvxYakuri.drugs().then(function (l) { window.PRAVIX_DRUGS = { v: 'yakuri', d: l }; fin(true); }, function () { fin(false); }); return; }
     DRUGDB.cbs.push(cb); if (DRUGDB.st === 'loading') return; DRUGDB.st = 'loading';
@@ -2354,7 +2420,7 @@
     else if (r.status !== 'active') h += '<p class="an-em-note strong">Anesthesia has ended, so drugs can’t be given on this record.</p>';
     if (dnr) h += '<div class="an-banner warn" role="note"><span><b>Do not resuscitate.</b> The CPR drugs are shown for reference only. Don’t give them without the doctor.</span></div>';
     if (sp === 'other') h += '<div class="an-banner info"><span>Yakuri has dog and cat doses only. Strengths are shown; enter any dose yourself.</span></div>';
-    if (db === 'loading') h += '<p class="an-em-note" role="status">Loading Yakuri…</p>';
+    if (db === 'loading' || db === 'idle') h += DRUGDB.slow ? '<p class="an-em-note strong" role="status">Yakuri is taking longer than usual. Strengths are listed below; doses appear here as soon as it answers.</p>' : '<p class="an-em-note" role="status">Loading Yakuri…</p>';   /* PVX-N458 */
     else if (db === 'fail') h += '<div class="an-banner warn"><span>Yakuri didn’t load, so no doses are shown. Strengths are still listed.</span></div>';
     else h += '<p class="an-em-note">Reference doses from Yakuri, for this weight. No dose in Yakuri has clinical approval yet, and doses on hold aren’t shown. Check the dose and the vial before you give it.</p>';
     EMER.forEach(function (G) {
@@ -2633,7 +2699,7 @@
     }).join('');
     return '<section class="an-rec' + (open ? ' open' : ' done') + '" aria-labelledby="anRecH">' +
       '<div class="an-rech"><div><h2 id="anRecH">Recovery</h2><p>' + (open ? 'Since ' + esc(fmtTime(rc.start)) + ' · ' + dur(t - rc.start) : esc(fmtTime(rc.start)) + '–' + esc(fmtTime(rc.end)) + ' · to ' + esc(A.RDEST[rc.dest] || rc.dest)) + '</p></div>' +
-      (due ? '<span class="an-pill warn due" role="status">' + sfr('clock', 'pc') + 'Check due · ' + due + ' min</span>' : '') + '</div>' +
+      (due ? dueSay('rd:' + r.id + ':' + (cs.length ? cs[cs.length - 1].at : rc.start), 'Recovery check due') + '<span class="an-pill warn due">' + sfr('clock', 'pc') + 'Check due · ' + due + ' min</span>' : '') + '</div>' +   /* PVX-N459 */
       rReadyHTML(r, t) +
       '<div class="an-rmarks" role="group" aria-label="Recovery milestones">' + marks + '</div>' +
       (open ? '<button type="button" class="an-btn an-dc an-rcheckb" id="anRCheck">' + icon('heart') + 'Recovery check</button>' : '') +
