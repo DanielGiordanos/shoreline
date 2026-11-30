@@ -137,6 +137,11 @@
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Directory — VCA Shoreline Graduate Veterinarian Program</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Directory">
 <style>
 
 
@@ -2267,7 +2272,7 @@ fromStore();live();window.addEventListener("load",function(){live();setTimeout(l
   <div class="vb-right"><span>SGVP Portal</span><div class="vb-div"></div><span class="vb-v">v1.0</span><div class="vb-div"></div><span>Directory · 2026–2027</span></div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
 <script>
 function countsAsEmployee(emp){ return emp.name !=='Joe Beck'; }
@@ -4060,7 +4065,7 @@ return`
       ${isEditMode ? `<button class="card-delete-btn" onclick="deleteContact(${emp.id},event)" title="Remove">✕</button>` : ''}
 
       <div class="emp-visual">${introActive(emp)?newPillHTML():''}
-        <button class="star-btn ${fav?'active':''} ${emp.id===DIR_PINNED_ID?'locked':''}" onclick="toggleFav(${emp.id},event)" title="${emp.id===DIR_PINNED_ID?'Pinned':(fav?'Remove favorite':'Add to favorites')}">${fav?`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>`:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>`}</button>
+        <button class="star-btn ${fav?'active':''} ${emp.id===DIR_PINNED_ID?'locked':''}" onclick="toggleFav(${emp.id},event)" title="${emp.id===DIR_PINNED_ID?'Pinned':(fav?'Remove favorite':'Add to favorites')}" aria-label="${emp.id===DIR_PINNED_ID?'Pinned to favorites: '+escA(emp.name):'Favorite: '+escA(emp.name)}" aria-pressed="${fav?'true':'false'}">${fav?`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>`:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>`}</button>
         <div class="emp-avatar-wrap" onclick="${isEditMode ? `triggerPhotoUpload(${emp.id},event)` : ''}">
           ${avatarHTML(emp,'78')}
           ${isEditMode ? `<div class="emp-photo-overlay" onclick="triggerPhotoUpload(${emp.id},event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.2"/></svg><span style="font-size:0.5625rem;">Upload</span></div>` : ''}
@@ -4236,7 +4241,7 @@ let contact ='';
 contact += dCell('Extension', emp.ext ?`Ext. ${emp.ext}`:'');
 contact += dCell('Phone', emp.phone ?`<a href="tel:${emp.phone}">${emp.phone}</a>`:'');
 contact += dCell('Email', emp.email?`<a href="mailto:${emp.email}">${emp.email}</a>`:'<span class="emp-none">No email on file</span>', true);
-contact += dCell('Reports To', emp.reportsTo, emp.reportsTo && emp.reportsTo.length > 20);
+/* PVX-N500: Reports to is shown once, under Reporting */
 if(contact) body +=`<div class="drawer-section"><div class="drawer-section-title">Contact</div><div class="d-grid">${contact}</div></div>`;
 
 
@@ -8001,7 +8006,7 @@ unsub.push(db.collection('visits').where('tenant_id','==','shoreline').onSnapsho
 async function publish(){if(!editor||revision===null)return;const expected=revision,records=EMPLOYEES.filter(e=>!e._fixture).map(e=>JSON.parse(JSON.stringify(e)));const pending=JSON.stringify(records);state='Publishing…';paint();try{await db.runTransaction(async tx=>{const s=await tx.get(ref);const remote=s.exists?s.data().revision:0;if(remote!==expected)throw new Error('conflict');tx.set(ref,{tenant_id:'shoreline',records,revision:remote+1,updated_at:new Date().toISOString(),updated_by:auth.currentUser.uid});});revision=expected+1;dirty=JSON.stringify(EMPLOYEES.filter(e=>!e._fixture))!==pending;state='Directory published to shared storage.';paint();}catch(e){state=e.message==='conflict'?'Not published: another editor changed the shared roster. Reload and reapply your changes.':'Not published. Check connection and editor permissions.';paint();}}
 function staff(emp){return {...emp,flowIds:emp.flowIds||[]};}
 function activityHTML(emp){const counts=core.summary(visits,staff(emp));const labels={active:'Active assignments',today:'Today',week:'This week',month:'This month',all:'All recorded'};return`<section class="pv-activity" id="pv-activity"><strong>Patient assignments</strong><p class="pv-note">${visitsLive?'Shared Flow records':'Patient activity unavailable or stale — counts withheld'}. Unique encounters assigned during each period; not patients treated or a workload score. Week starts Monday, New York time. Admitted patients follow Flow’s existing inactive status.</p><div class="pv-metrics">${Object.keys(labels).map(k=>`<button class="pv-metric" data-period="${k}" ${!visitsLive?'disabled':''}><strong>${visitsLive?counts[k]:'—'}</strong>${labels[k]}</button>`).join('')}</div><label>Assignment role<select class="pv-input" id="pv-role"><option value="">All roles</option><option value="primary">Primary clinician</option><option value="intern">Intern</option><option value="supervising">Supervisor</option><option value="technician">Technician</option><option value="consulting">Consulting</option><option value="covering">Covering</option></select></label><p class="pv-note">History covers retained Flow encounters only. Undated legacy assignments are excluded from dated totals. No treatment-completion data is counted.</p><div id="pv-log" class="pv-log"></div></section>`;}
-function log(){const emp=EMPLOYEES.find(e=>e.id===viewStaff);const el=document.getElementById('pv-log');if(!emp||!el)return;if(!visitsLive){el.textContent='Connect shared Flow data to see assignment history.';return;}const rows=core.rows(visits,staff(emp),selectedPeriod,selectedRole);const params=new URLSearchParams({staff:emp.staffId,period:selectedPeriod,role:selectedRole});el.innerHTML=`<a href="Flow.integrated.html?${params}">Open ${rows.length} matching encounters in Flow</a>`+rows.map(v=>{const as=(v.care_team?.assignments||[]).filter(a=>core.aliases(emp).has(a.staff_id?.replace(/^manual:/,'')));return`<a href="Flow.integrated.html?${params}&patient=${encodeURIComponent(v.id)}">${esc(v.patient_name||'Patient')} · ${esc(v.visit_code||v.id)}<br><span class="pv-note">${as.map(a=>esc(a.role)+' · '+esc(a.start_at?new Date(a.start_at).toLocaleString('en-US',{timeZone:'America/New_York'}):'Start unknown')+' → '+esc(a.end_at?new Date(a.end_at).toLocaleString('en-US',{timeZone:'America/New_York'}):a.status)+' · '+esc(a.updated_by||'Actor unknown')).join('<br>')}</span></a>`;}).join('');}
+function log(){const emp=EMPLOYEES.find(e=>e.id===viewStaff);const el=document.getElementById('pv-log');if(!emp||!el)return;if(!visitsLive){el.textContent='Connect shared Flow data to see assignment history.';return;}const rows=core.rows(visits,staff(emp),selectedPeriod,selectedRole);const params=new URLSearchParams({staff:emp.staffId,period:selectedPeriod,role:selectedRole});el.innerHTML=(rows.length?`<a href="/?${params}">Open ${rows.length===1?'1 matching encounter':rows.length+' matching encounters'} in Flow</a>`:'<span class="pv-note">No encounters match this period and role.</span>')+rows.map(v=>{const as=(v.care_team?.assignments||[]).filter(a=>core.aliases(emp).has(a.staff_id?.replace(/^manual:/,'')));return`<a href="/?${params}&patient=${encodeURIComponent(v.id)}">${esc(v.patient_name||'Patient')} · ${esc(v.visit_code||v.id)}<br><span class="pv-note">${as.map(a=>esc(a.role)+' · '+esc(a.start_at?new Date(a.start_at).toLocaleString('en-US',{timeZone:'America/New_York'}):'Start unknown')+' → '+esc(a.end_at?new Date(a.end_at).toLocaleString('en-US',{timeZone:'America/New_York'}):a.status)+' · '+esc(a.updated_by||'Actor unknown')).join('<br>')}</span></a>`;}).join('');}
 const originalOpen=openDrawer;openDrawer=function(id){originalOpen(id);viewStaff=id;const emp=EMPLOYEES.find(e=>e.id===id);if(!emp)return;document.getElementById('drawerBody').insertAdjacentHTML('afterbegin',activityHTML(emp));document.getElementById('pv-role').value=selectedRole;document.getElementById('pv-role').onchange=e=>{selectedRole=e.target.value;log();};document.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{selectedPeriod=b.dataset.period;log();});log();};
 function refreshActivity(){const _now=new Date();const _av=(typeof visitsLive!=='undefined'&&visitsLive&&Array.isArray(visits))?visits.filter(function(v){return v.is_active===true;}):[];document.querySelectorAll('.pv-card-count').forEach(e=>e.remove());document.querySelectorAll('.emp-card').forEach(c=>{const e=EMPLOYEES.find(e=>String(e.id)===c.dataset.id);if(!e)return;const b=document.createElement('button');b.className='pv-btn pv-card-count';b.textContent=visitsLive?core.rows(_av,e,'active','',_now).length+' active assignments':'Patient activity not connected';b.onclick=ev=>{ev.stopPropagation();openDrawer(e.id);};c.querySelector('.emp-card-body')?.appendChild(b);});if(document.getElementById('pv-activity'))openDrawer(viewStaff);}
 const oldRender=render;render=function(){oldRender();const count=document.getElementById('chip-all');if(count)count.textContent=employeeTotal();refreshActivity();};
@@ -8905,3 +8910,119 @@ body:not(.dark) .qa-btn:first-child:hover,body:not(.dark) .qa-btn:first-child:ho
 .emp-visual-kicker,.emp-visual-role,.emp-ext,.emp-status,.section-label,.chip-count,.apple-filters .chip-count,.qa-btn,.qa-label,.emp-contact-item,.emp-contact-item:last-child,.lang-menu-popover .chip .chip-count,.org-meta .dept-badge,#orgView .org-meta .dept-badge,.new-card .nc-role .dept-badge{font-size:0.6875rem!important}
 .az-let{font-size:0.75rem}
 </style>
+<style id="pvx-n500-css">
+/* ━━━━━ PVX-N500 · HIG Design principles, Accessibility, App icons ━━━━━ */
+/* Light: the Departments and Languages menus. Their items picked up the dark chip fill (rgba(19,30,52,.62)), so the names read
+   at 2.3 : 1 on a grey plate. In light they sit on the menu itself, as in dark. */
+body:not(.dark) .dept-menu-popover .chip{background:transparent!important;border-color:transparent!important;color:var(--text-secondary)!important}
+body:not(.dark) .dept-menu-popover .chip:hover{background:var(--surface-1)!important;color:var(--text-primary)!important}
+body:not(.dark) .dept-menu-popover .chip.active{background:rgba(15,107,130,.10)!important;color:var(--cyan-ink)!important}
+/* Light: the link into Flow (2.1 : 1 in #38BDD2 on white) takes the light accent for text */
+body:not(.dark) #pv-log a,body:not(.dark) .pv-activity a{color:var(--cyan-ink)}
+
+/* Skip to the directory: the first Tab stop, seen only when focused */
+.dir-skip{position:fixed;left:max(12px,env(safe-area-inset-left));top:-200px;z-index:100000;padding:12px 18px;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;
+  border-radius:12px;background:#14213A;color:#F4F8FC;font-size:0.9375rem;font-weight:600;text-decoration:none;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+.dir-skip:focus{top:max(12px,env(safe-area-inset-top));outline:2px solid #38BDD2;outline-offset:2px}
+
+/* Messages (Brand §9.7): one look in both themes, a symbol for the kind, a Dismiss button on those that stay */
+.toast{background:#14213A!important;color:#F4F8FC!important;display:flex;align-items:center;gap:10px;max-width:min(440px,calc(100vw - 32px));box-sizing:border-box;
+  padding:12px 16px!important;bottom:calc(28px + env(safe-area-inset-bottom,0px));right:max(16px,env(safe-area-inset-right));box-shadow:0 18px 40px rgba(5,12,28,.38);border:1px solid rgba(255,255,255,.08)}
+.toast:empty{display:none}
+.toast.show{pointer-events:auto!important}
+.toast .dir-toast-ic{flex:none;width:18px;height:18px;display:inline-flex}
+.toast .dir-toast-ic svg{width:18px;height:18px}
+.toast .dir-toast-ic.ok{color:#4ADE9A}.toast .dir-toast-ic.warn{color:#F5B547}.toast .dir-toast-ic.fail{color:#FF8A80}
+.toast .dir-toast-msg{flex:1;min-width:0;line-height:1.35}
+.toast .dir-toast-x{flex:none;min-height:32px;padding:6px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#F4F8FC;font:inherit;font-weight:600;cursor:pointer}
+.toast .dir-toast-x:hover{background:rgba(255,255,255,.16)}
+.toast .dir-toast-x:focus-visible{outline:2px solid #38BDD2;outline-offset:2px}
+body.dir-alert-on #toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+@media(prefers-reduced-motion:reduce){.toast{transform:none!important;transition:opacity .2s!important}}
+
+/* Profile: the whole Phone and Email cell opens the call or the email (the link alone was 17 pt tall) */
+#drawer .d-cell{position:relative}
+#drawer .d-cell a::after{content:'';position:absolute;inset:0;border-radius:inherit}
+
+/* Touch screens: 44 pt targets (HIG Accessibility, Mobility). On a Mac the sizes are unchanged. */
+@media (pointer:coarse){
+  #filterChips>.chip,#filterChips .dept-menu>summary,#viewSeg .seg-btn,.dept-menu-popover .chip,.quick-actions .qa-btn,
+  #drawer .dx-btn,#drawer .person-chip,#drawer .dw-toggle,#drawer .pv-btn,#drawer details>summary,.toast .dir-toast-x{min-height:44px;box-sizing:border-box}
+  #filterChips .dept-menu>summary,#viewSeg .seg-btn,#drawer .person-chip,#drawer .dw-toggle{display:inline-flex;align-items:center}
+  .quick-actions .qa-btn:not([href]){min-width:44px}
+  #drawer .drawer-close{min-width:44px;min-height:44px}
+  #orgView .oc-controls button{min-width:44px;min-height:44px}
+  #orgView .oc-relation{min-height:44px}
+  .star-btn::after,.emp-ext::after{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%)}
+  .emp-ext{position:relative}
+  .emp-ext::after{width:calc(100% + 8px)}
+}
+</style>
+<script id="pvx-n500-js">
+/* PVX-N500 · HIG Design principles, Accessibility, App icons */
+(function(){
+  'use strict';
+  /* ── Skip to the directory: the first Tab stop (13 top-bar stops came before the search) ── */
+  function addSkip(){
+    if(document.querySelector('.dir-skip')) return;
+    var main=document.querySelector('.page-content[role=main]'); if(!main) return;
+    if(!main.id) main.id='dirMain';
+    if(!main.hasAttribute('tabindex')) main.setAttribute('tabindex','-1');
+    var a=document.createElement('a'); a.className='dir-skip'; a.href='#'+main.id; a.textContent='Skip to the directory';
+    a.addEventListener('click',function(e){ e.preventDefault(); main.focus({preventScroll:true}); main.scrollIntoView({block:'start'}); var s=document.getElementById('searchInput'); if(s) s.focus(); });
+    document.body.insertBefore(a,document.body.firstChild);
+  }
+  if(document.body) addSkip(); else document.addEventListener('DOMContentLoaded',addSkip);
+  /* the shared top bar is added to the start of <body> after load: keep the skip link before it */
+  try{ new MutationObserver(function(){ var a=document.querySelector('.dir-skip'); if(a&&document.body.firstElementChild!==a) document.body.insertBefore(a,document.body.firstChild); }).observe(document.body,{childList:true}); }catch(e){}
+
+  /* ── Messages (Brand §9.7, HIG Accessibility: minimise time-boxed elements) ──
+     A failure is read at once (an alert) and stays until Dismiss. A warning stays at least 6 s, with Dismiss.
+     A confirmation stays 4–12 s by length. The time runs only while the page is on screen and the message is not pointed at
+     or focused; the same message again replaces it and starts its time over. */
+  var status=document.getElementById('toast'); if(!status) return;
+  var alertEl=document.createElement('div'); alertEl.id='dirAlert'; alertEl.className='toast'; alertEl.setAttribute('role','alert'); alertEl.setAttribute('aria-atomic','true');
+  status.parentNode.insertBefore(alertEl,status.nextSibling);
+  var FAIL=/^(Not saved\b|Record updated, but\b|.*\bcould not\b|.*\bcouldn[’']t\b)/i, WARN=/^(⚠|Sign in as an administrator|Unlock editing)/;
+  var IC={ok:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5" stroke-width="2"/><path d="m8 12.4 2.7 2.6L16 9.6"/></svg>',
+    warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M12 7.5v5.5" stroke-width="2.4"/><circle cx="12" cy="16.6" r=".6" fill="currentColor" stroke-width="1.6"/></svg>'};
+  IC.fail=IC.warn;
+  var slots={}; /* el.id → {left, timer, msg} */
+  function kindOf(m){ return FAIL.test(m)?'fail':WARN.test(m)?'warn':'ok'; }
+  function clean(m){ return String(m==null?'':m).replace(/^\s*[✓⚠]️?\s*/,''); }
+  function esc(s){ return s.replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+  function hide(el){ var s=slots[el.id]; if(s&&s.timer){ clearInterval(s.timer); } slots[el.id]=null; el.classList.remove('show'); el.innerHTML=''; if(el===alertEl) document.body.classList.remove('dir-alert-on'); }
+  function paint(el,kind,text,closable){
+    el.innerHTML='<span class="dir-toast-ic '+kind+'" aria-hidden="true">'+IC[kind]+'</span><span class="dir-toast-msg">'+esc(text)+'</span>'+(closable?'<button type="button" class="dir-toast-x">Dismiss</button>':'');
+    var x=el.querySelector('.dir-toast-x'); if(x) x.addEventListener('click',function(){ hide(el); });
+    el.classList.add('show');
+  }
+  function held(el){ return document.hidden||el.matches(':hover')||el.contains(document.activeElement); }
+  function run(el,ms){
+    var s={left:ms,timer:null,wasHidden:false}; slots[el.id]=s;
+    s.timer=setInterval(function(){
+      if(slots[el.id]!==s){ clearInterval(s.timer); return; }
+      if(document.hidden){ s.wasHidden=true; return; }
+      if(s.wasHidden){ s.wasHidden=false; s.left=Math.max(s.left,3000); }
+      if(held(el)) return;
+      s.left-=250; if(s.left<=0) hide(el);
+    },250);
+  }
+  window.showToast=function(msg){
+    var text=clean(msg), kind=kindOf(String(msg||'').trim());
+    if(kind==='fail'){
+      hide(alertEl); document.body.classList.add('dir-alert-on');
+      /* an alert is read when its content arrives: fill it on the next frame so a repeat is read again */
+      requestAnimationFrame(function(){ paint(alertEl,'fail',text,true); slots[alertEl.id]={left:Infinity}; });
+      return;
+    }
+    hide(status);
+    requestAnimationFrame(function(){
+      paint(status,kind,text,kind==='warn');
+      run(status, kind==='warn'?Math.max(6000,1200+60*text.length):Math.min(12000,Math.max(4000,1200+60*text.length)));
+    });
+  };
+  try{ showToast=window.showToast; }catch(e){}
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&alertEl.classList.contains('show')&&alertEl.contains(document.activeElement)){ hide(alertEl); } });
+})();
+</script>
