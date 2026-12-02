@@ -300,7 +300,8 @@ async def s_n226(br):
             await pg.goto(f'http://127.0.0.1:{PORT}/' + path); await pg.wait_for_timeout(2200)
             r = await pg.evaluate(G226); key = path + ('@dark' if dark else '@light')
             nglass += len(r['glass'])
-            g = [x for x in r['glass'] if not (x[1] == 'blur(12px) saturate(1.6)' and x[2] == 0.86)]
+            # n471: Check-In's language menu and email suggestions open over form text, so they are 97 % (86 % let the form show through)
+            g = [x for x in r['glass'] if not (x[1] == 'blur(12px) saturate(1.6)' and (x[2] == 0.86 or (path == 'checkin/' and x[0] in ('#langMenu.lang-menu', '#emailSuggestions.') and x[2] == 0.97)))]
             if g: badg[key] = g[:4]
             if r['content']: badc[key] = r['content'][:4]
             s = [x for x in r['scrim'] if x[1] not in ('none', 'blur(0px)')]
