@@ -2296,3 +2296,44 @@ html body .review-row.ci-long b{max-width:none;text-align:start;font-weight:500;
   if(typeof _u==='function') window.update=update=function(){ var r=_u.apply(this,arguments); setTimeout(function(){ base=0; grow(); },0); return r; };
 })();
 </script>
+
+<!-- PVX-N476 · Boxes and Collections: panels stay put while typing; one level of box; each panel named by its title -->
+<style id="pvx-n476-css">
+/* PVX-N476 - HIG Collections: no layout change while the owner types (the two panels used to vanish and return). */
+html body .step[data-step="3"].intake-typing #structuredCard,html body .step[data-step="3"].intake-typing #changeNormalCard{display:block!important}
+/* PVX-N476 - HIG Boxes: one level of box; subgroups by spacing and alignment. */
+html body #toxinCard .toxin-callout,html body .toxin-callout{border:0!important;background:none!important;border-radius:0;padding:0!important;margin-top:12px}
+html body .consent-metrics{gap:6px 24px;margin-bottom:12px}
+html body .consent-metric,html body .attention-active .consent-metric{background:none!important;border:0!important;border-radius:0;padding:0;min-height:0}
+@media (forced-colors:active){html body .consent-metric{border:0!important}}
+</style>
+<script id="pvx-n476-js">
+/* PVX-N476 - HIG Boxes and Collections (Dec 2 2026). */
+(function(){
+  var GROUPS=[['structuredCard','structuredTitle'],['changeNormalCard','changeNormalTitle'],['toxinCard','toxinTitle'],['cprLegal','ciCprAckT'],['stabLegal','ciStabAckT']];
+  function name(){
+    GROUPS.forEach(function(g){
+      var box=document.getElementById(g[0]); if(!box) return;
+      if(g[1].indexOf('ci')===0){ var t=box.querySelector('.consent-card-head strong')||box.querySelector('strong'); if(t&&t.id!==g[1]) t.id=g[1]; }
+      if(!document.getElementById(g[1])) return;
+      if(box.getAttribute('role')!=='group') box.setAttribute('role','group');
+      if(box.getAttribute('aria-labelledby')!==g[1]) box.setAttribute('aria-labelledby',g[1]);
+    });
+  }
+  name();
+  ['cprLegal','stabLegal'].forEach(function(id){ var b=document.getElementById(id); if(b) new MutationObserver(name).observe(b,{childList:true,subtree:true}); });
+  var _al=window.applyLanguage;
+  if(typeof _al==='function') window.applyLanguage=applyLanguage=function(){ var r=_al.apply(this,arguments); name(); return r; };
+  /* While the owner types, "What you described" keeps at least the height it had, so nothing below it moves mid-word. */
+  var step3=document.querySelector('.step[data-step="3"]'), card=document.getElementById('structuredCard');
+  if(step3&&card){
+    var typing=false;
+    new MutationObserver(function(){
+      var now=step3.classList.contains('intake-typing');
+      if(now&&!typing){ card.style.minHeight=card.offsetHeight?card.offsetHeight+'px':''; }
+      if(!now&&typing){ card.style.minHeight=''; }
+      typing=now;
+    }).observe(step3,{attributes:true,attributeFilter:['class']});
+  }
+})();
+</script>
