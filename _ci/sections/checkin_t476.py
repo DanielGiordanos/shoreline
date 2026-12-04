@@ -29,6 +29,8 @@ async def s_c476(br):
     for path, touch in (('checkin/', True), ('flow-client-checkin.html', False)):
         ctx, pg, e = await ci(br, path, touch)
         await pg.evaluate("current=3;update()"); await pg.wait_for_timeout(300)
+        # n477: the poison-control panel shows only when a toxin is mentioned
+        await pg.fill('#reason', 'She may have had some ibuprofen.'); await pg.wait_for_timeout(1300)
         p0 = await pg.evaluate(POS)
         await pg.click('#reason'); await pg.keyboard.type('My dog has been vomiting')
         p1 = await pg.evaluate(POS)
@@ -39,7 +41,7 @@ async def s_c476(br):
            None not in p1 and None not in p3 and moved <= 2 and abs(p1[3] - p2[3]) <= 12, [p0, p1, p2, p3])
         errs += e; await ctx.close()
     ctx, pg, e = await ci(br)
-    await pg.evaluate("current=3;update()"); await pg.wait_for_timeout(250)
+    await pg.evaluate("current=3;update()"); await pg.fill('#reason', 'She may have had some ibuprofen.'); await pg.wait_for_timeout(400)
     tox = await pg.evaluate(NESTED, 'toxinCard')
     await pg.evaluate("current=4;update()"); await pg.wait_for_timeout(250)
     await pg.check('input[name=cpr][value=CPR]'); await pg.check('input[name=stab][value=AUTHORIZED]'); await pg.wait_for_timeout(250)

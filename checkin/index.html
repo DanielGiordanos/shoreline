@@ -2450,3 +2450,242 @@ html body .consent-metric,html body .attention-active .consent-metric{background
   }
 })();
 </script>
+
+<!-- PVX-N477 · Disclosure controls and Labels; the poison-control panel when mentioned; 44 pt list options; solid light menu; Arabic header mirrors -->
+<style id="pvx-n477-css">
+/* PVX-N477 - Daniel: the poison-control panel shows only when a toxin or a medication is mentioned (or its fields have text). */
+html body #toxinCard:not(.show):not(.ci-tox){display:none!important}
+/* 44 pt options in the species, sex and breed lists on touch (they were 34) */
+@media (pointer:coarse){html body .bc-opt{min-height:44px}}
+/* the light language menu and email suggestions are solid */
+@media (prefers-color-scheme: light){html body #langMenu,html body #emailSuggestions{background:#FFFFFF!important}}
+/* Arabic: the header mirrors */
+html body.rtl-lang header.top{direction:rtl}
+@media (min-width:721px){html body.rtl-lang .lang-menu{right:auto;left:0;transform-origin:top left}}
+/* HIG Disclosure controls: the consent summary's button shows its state, points down when the consent is folded and up when open */
+html body .consent-edit{display:inline-flex;align-items:center;gap:4px;border-radius:10px}
+html body .consent-edit .ci-chev{display:inline-block;width:12px;height:12px;transition:transform .2s ease}
+html body .consent-edit[aria-expanded="true"] .ci-chev{transform:rotate(180deg)}
+@media (prefers-reduced-motion: reduce){html body .consent-edit .ci-chev{transition:none}}
+@media (pointer:coarse){html body .consent-edit{min-height:44px;min-width:44px;padding:6px 10px}}
+html body .consent-edit:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+/* HIG Labels: a missing answer on the review reads as secondary, not as an answer */
+html body .review-row b.ci-empty{color:var(--ink-400,#8BA3BD);font-weight:500}
+</style>
+<script id="pvx-n477-js">
+/* PVX-N477 - Dec 2 2026. */
+(function(){
+  function $i(id){ return document.getElementById(id); }
+  function lang(){ try{ return activeLang; }catch(e){ return 'English'; } }
+  function L(){ try{ return i18n[lang()]||i18n.English; }catch(e){ return {}; } }
+
+  /* ---- 1 · the poison-control panel, when mentioned ---- */
+  var W = { // whole-word terms end in '$'; the rest match at the start of a word (Latin, Cyrillic) or anywhere (other scripts)
+    lat: ['poison','toxin','toxic','swallowed','ingested','got into','rat bait','bait$','rodenticide','antifreeze','ethylene glycol','chocolate','grape','raisin','xylitol','chewing gum','sugar-free gum','lily','lilies','sago','insecticide','pesticide','fertilizer','fertiliser','bleach','detergent','cleaner','marijuana','cannabis','thc$','edible','onion','garlic','macadamia','alcohol','beer$','wine$','nicotine','cigarette','vape','mushroom','ibuprofen','advil','motrin','aleve','naproxen','tylenol','acetaminophen','paracetamol','aspirin','adderall','medication','medicine','meds$','pill$','pills$','tablet','capsule','drug','prescription','vitamin','battery','batteries',
+      'veneno','toxico','trago','ingirio','ingiere','chocolate','uvas$','pasas$','xilitol','chicle','lirio','anticongelante','raticida','matarratas','insecticida','pesticida','fertilizante','cloro$','lejia','detergente','marihuana','cebolla','ajo$','cerveza','vino$','nicotina','cigarro','hongo','setas$','ibuprofeno','acetaminofen','aspirina','medicamento','medicina','pastilla','pildora','tableta','capsula','droga','vitamina','pila$','pilas$','bateria',
+      'engoliu','ingeriu','uva$','passas$','chiclete','anticongelante','chumbinho','inseticida','agua sanitaria','maconha','alho$','cerveja','vinho$','cogumelo','remedio','comprimido','pilula','pilha',
+      'avale','ingere','chocolat','raisin','lys$','antigel','mort-aux-rats','engrais','javel','oignon','ail$','alcool','biere$','vin$','champignon','ibuprofene','aspirine','medicament','pilule','gelule','drogue','vitamine','batterie',
+      'яд$','яды$','ядов','отрав','токсич','проглот','шоколад','виноград','изюм','ксилит','жвачк','лили','антифриз','крысин','инсектицид','пестицид','удобрен','хлор','отбелив','марихуан','лук$','чеснок','алкогол','пиво$','никотин','сигарет','гриб','ибупрофен','парацетамол','аспирин','лекарств','таблет','пилюл','капсул','наркот','витамин','батаре'],
+    any: ['毒','误食','误吞','吞了','吞下','巧克力','葡萄','木糖醇','口香糖','百合','防冻液','鼠药','杀虫剂','农药','化肥','漂白','洗涤剂','消毒液','大麻','洋葱','大蒜','酒精','啤酒','尼古丁','香烟','烟头','蘑菇','布洛芬','对乙酰氨基酚','扑热息痛','阿司匹林','药','胶囊','维生素','电池',
+      '誤飲','誤食','飲み込','食べてしまっ','チョコ','ぶどう','ブドウ','レーズン','キシリトール','ガム','ユリ','不凍液','殺鼠剤','殺虫剤','農薬','肥料','洗剤','玉ねぎ','タマネギ','ネギ','にんにく','ニンニク','アルコール','お酒','ビール','ワイン','ニコチン','タバコ','たばこ','キノコ','きのこ','イブプロフェン','アセトアミノフェン','アスピリン','薬','錠剤','カプセル','サプリ','ビタミン','電池',
+      '독극물','중독','쥐약','삼켰','삼킨','초콜릿','포도','건포도','자일리톨','껌','백합','부동액','살충제','농약','비료','락스','표백제','세제','대마','양파','마늘','알코올','맥주','와인','니코틴','담배','버섯','이부프로펜','타이레놀','아세트아미노펜','아스피린','알약','약을','약물','진통제','캡슐','비타민','배터리','건전지',
+      'تسمم','مسموم','سموم','سم الفئران','ابتلع','بلع','شوكولات','عنب','زبيب','زيليتول','علكة','زنبق','مضاد التجمد','مبيد','سماد','كلور','مبيض','منظف','حشيش','ماريجوانا','بصل','ثوم','كحول','بيرة','نبيذ','نيكوتين','سجائر','سيجارة','فطر','عيش الغراب','ايبوبروفين','باراسيتامول','اسبرين','دواء','ادوية','حبوب','حبة','اقراص','كبسول','فيتامين','بطارية']
+  };
+  function norm(s){ return String(s||'').normalize('NFD').replace(/\p{M}/gu,'').normalize('NFC').toLowerCase().replace(/[أإآ]/g,'ا'); }
+  var LAT = W.lat.map(function(t){ var whole=/\$$/.test(t); t=norm(t.replace(/\$$/,'')).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    return new RegExp('(^|[^\\p{L}\\p{N}])'+t+(whole?'(?![\\p{L}\\p{N}])':''),'u'); });
+  var ANY = W.any.map(norm);
+  function mentioned(text){ var s=norm(text); if(!s.trim()) return false;
+    for(var i=0;i<LAT.length;i++) if(LAT[i].test(s)) return true;
+    for(var j=0;j<ANY.length;j++) if(s.indexOf(ANY[j])>-1) return true;
+    return false; }
+  window.__ciToxMentioned = mentioned;
+  function tox(){
+    var c=$i('toxinCard'), r=$i('reason'); if(!c||!r) return;
+    var typed=['toxMedication','toxStrength','toxAmount','toxTime'].some(function(id){ var e=$i(id); return e&&e.value.trim(); });
+    c.classList.toggle('ci-tox', typed || mentioned(r.value));
+  }
+  var r=$i('reason'); if(r){ r.addEventListener('input',tox); r.addEventListener('blur',tox); }
+  ['toxMedication','toxStrength','toxAmount','toxTime'].forEach(function(id){ var e=$i(id); if(e) e.addEventListener('input',tox); });
+  tox();
+
+  /* ---- 2 · the consent summary: a disclosure button, in the page's language ---- */
+  var T = {
+    English:   {review:'Review', hide:'Hide', reviewA:'Review consent', hideA:'Hide consent', signed:'Signed {t}', ok:'Stabilization authorized', meta:'CPR and emergency consent complete'},
+    'Français':{review:'Revoir', hide:'Masquer', reviewA:'Revoir le consentement', hideA:'Masquer le consentement', signed:'Signé à {t}', ok:'Stabilisation autorisée', meta:'Consentement RCP et urgence complet'},
+    'Español': {review:'Revisar', hide:'Ocultar', reviewA:'Revisar el consentimiento', hideA:'Ocultar el consentimiento', signed:'Firmado a las {t}', ok:'Estabilización autorizada', meta:'Consentimiento de RCP y de emergencia completo'},
+    '中文':     {review:'查看', hide:'收起', reviewA:'查看同意书', hideA:'收起同意书', signed:'{t} 已签名', ok:'已授权稳定治疗', meta:'心肺复苏和紧急治疗同意已完成'},
+    'Português':{review:'Revisar', hide:'Ocultar', reviewA:'Revisar o consentimento', hideA:'Ocultar o consentimento', signed:'Assinado às {t}', ok:'Estabilização autorizada', meta:'Consentimento de RCP e de emergência concluído'},
+    'Русский': {review:'Просмотреть', hide:'Скрыть', reviewA:'Просмотреть согласие', hideA:'Скрыть согласие', signed:'Подписано в {t}', ok:'Стабилизация разрешена', meta:'Согласие на СЛР и экстренную помощь заполнено'},
+    '한국어':   {review:'검토', hide:'숨기기', reviewA:'동의서 검토', hideA:'동의서 숨기기', signed:'{t} 서명함', ok:'안정화 치료 승인', meta:'CPR 및 응급 치료 동의 완료'},
+    'العربية': {review:'مراجعة', hide:'إخفاء', reviewA:'مراجعة الموافقة', hideA:'إخفاء الموافقة', signed:'تم التوقيع {t}', ok:'تمت الموافقة على التثبيت', meta:'اكتملت الموافقة على الإنعاش والعلاج الطارئ'},
+    '日本語':   {review:'確認', hide:'閉じる', reviewA:'同意内容を確認', hideA:'同意内容を閉じる', signed:'{t} 署名済み', ok:'安定化処置を許可', meta:'CPRと救急処置の同意が完了しました'}
+  };
+  function t(){ return T[lang()]||T.English; }
+  var CHEV='<svg class="ci-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  function sel(n){ var x=document.querySelector('input[name="'+n+'"]:checked'); return x?x:null; }
+  function summary(){
+    var det=$i('consentDetail'), sum=$i('consentComplete'), btn=$i('consentEdit'); if(!det||!sum||!btn) return;
+    var w=t(), open=!det.classList.contains('collapsed');
+    btn.setAttribute('aria-controls','consentDetail'); btn.setAttribute('aria-expanded', open?'true':'false');
+    btn.setAttribute('aria-label', open?w.hideA:w.reviewA);
+    var html='<span class="ci-edit-word">'+(open?w.hide:w.review)+'</span>'+CHEV; if(btn.innerHTML!==html) btn.innerHTML=html;
+    if(!sum.classList.contains('show')) return;
+    var c=sel('cpr'), s=sel('stab'), line=$i('consentCompleteLine'), meta=$i('consentCompleteMeta');
+    var ct=c&&c.closest('.choice')&&c.closest('.choice').querySelector('.ct');
+    var cprTxt=ct?ct.textContent.trim():'';
+    var stTxt=s?(s.value==='AUTHORIZED'?w.ok:(L().speakFirst||'Speak with me first')):'';
+    var e=function(x){ return String(x).replace(/[&<>"]/g,function(ch){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]; }); };
+    var sep=' <span class="sep">·</span> ';
+    var want=e(cprTxt)+sep+e(stTxt)+sep+e(w.signed.replace('{t}', sum.dataset.signedTime||''));
+    if(line&&line.innerHTML!==want) line.innerHTML=want;
+    if(meta&&meta.textContent!==w.meta) meta.textContent=w.meta;
+  }
+  var _u=window.updateConsentCompletion;
+  if(typeof _u==='function') window.updateConsentCompletion=updateConsentCompletion=function(){ var r=_u.apply(this,arguments); summary(); return r; };
+  var _al=window.applyLanguage;
+  if(typeof _al==='function') window.applyLanguage=applyLanguage=function(){ var r=_al.apply(this,arguments); summary(); tox(); return r; };
+  /* the button folds the consent again when it's open (Review still opens it, as before) */
+  document.addEventListener('click',function(ev){
+    var b=ev.target&&ev.target.closest&&ev.target.closest('#consentEdit'); if(!b) return;
+    var det=$i('consentDetail'), sum=$i('consentComplete');
+    if(det&&sum&&sum.classList.contains('show')&&!det.classList.contains('collapsed')){
+      ev.stopImmediatePropagation(); det.classList.add('collapsed'); try{ consentCollapsed=true; }catch(e){} summary(); b.focus();
+    } else if(ev.target!==b){ ev.stopImmediatePropagation(); b.click(); }
+  },true);
+  var det=$i('consentDetail');
+  if(det) new MutationObserver(function(){
+    var was=det.__ciOpen, open=!det.classList.contains('collapsed'); det.__ciOpen=open; summary();
+    if(was!==false&&!open){ var a=document.activeElement, b=$i('consentEdit');
+      if(b&&b.getClientRects().length&&(!a||a===document.body||det.contains(a))) b.focus(); }
+  }).observe(det,{attributes:true,attributeFilter:['class']});
+  if(det) det.__ciOpen=!det.classList.contains('collapsed');
+  summary();
+
+  /* ---- 3 · the review: a missing answer reads as secondary ---- */
+  var rev=$i('review');
+  function empt(){ if(!rev) return; var l=L(), en=(i18n&&i18n.English)||{}, set=[l.none,l.notSelected,en.none,en.notSelected].filter(Boolean);
+    rev.querySelectorAll('.review-row b').forEach(function(b){ if(b.classList.contains('status')) return;
+      var on=set.indexOf(b.textContent.trim())>-1; if(b.classList.contains('ci-empty')!==on) b.classList.toggle('ci-empty',on); }); }
+  if(rev) new MutationObserver(empt).observe(rev,{childList:true,subtree:true,characterData:true});
+  empt();
+})();
+</script>
+
+<!-- PVX-N478 · Lists and tables: the chosen option is checked in the species, sex and breed lists -->
+<style id="pvx-n478-css">
+html body .bc-opt .ci-check{flex:0 0 auto;width:16px;height:16px;margin-inline-start:auto;color:var(--accent,#38BDD2)}
+html body .bc-opt.ci-sel{color:var(--ink-900)}
+html body .bc-opt.ci-sel .bc-name{font-weight:700}
+@media (forced-colors:active){html body .bc-opt .ci-check{color:Highlight}}
+</style>
+<script id="pvx-n478-js">
+/* PVX-N478 - HIG Lists and tables (Dec 3 2026). */
+(function(){
+  function $i(id){ return document.getElementById(id); }
+  var CHECK='<svg class="ci-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  var LISTS=[['speciesPanel','species'],['sexPanel','sex'],['breedPanel','breed']];
+  function key(s){ return String(s||'').trim().toLowerCase(); }
+  function mark(panelId, inputId, scroll){
+    var p=$i(panelId), inp=$i(inputId); if(!p||!inp) return;
+    var v=key(inp.value), found=null;
+    p.querySelectorAll('.bc-opt').forEach(function(o){
+      var n=o.querySelector('.bc-name'), on=!!v && n && key(n.textContent)===v;
+      if(on && !found) found=o; else on=false;
+      if(o.classList.contains('ci-sel')!==on) o.classList.toggle('ci-sel',on);
+      if(o.getAttribute('aria-selected')!==(on?'true':'false')) o.setAttribute('aria-selected',on?'true':'false');
+      var c=o.querySelector('.ci-check');
+      if(on && !c) o.insertAdjacentHTML('beforeend',CHECK);
+      if(!on && c) c.remove();
+    });
+    if(scroll && found && p.classList.contains('open')) try{ found.scrollIntoView({block:'nearest'}); }catch(e){}
+  }
+  LISTS.forEach(function(l){
+    var p=$i(l[0]); if(!p) return;
+    var wasOpen=p.classList.contains('open');
+    new MutationObserver(function(){
+      var open=p.classList.contains('open'); var opened=open&&!wasOpen; wasOpen=open;
+      mark(l[0],l[1],opened);
+    }).observe(p,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+  });
+  /* Breed: reopening without typing shows the whole list with the chosen breed checked (it showed only that breed). */
+  var bi=$i('breed'), fresh=false;
+  if(bi){
+    var arm=function(){ fresh=true; };
+    bi.addEventListener('focus',arm,true); bi.addEventListener('pointerdown',arm,true); bi.addEventListener('mousedown',arm,true);
+    bi.addEventListener('input',function(){ fresh=false; },true);
+    bi.addEventListener('blur',function(){ fresh=false; });
+  }
+  var _bc=window.breedCompute;
+  if(typeof _bc==='function'){
+    var wrapped=function(q){
+      if(fresh && q && String(q).trim()){
+        var all=_bc.call(this,'');
+        if(all && all.some && all.some(function(r){ return key(r.name)===key(q); })){
+          var copy=all.slice(), i=copy.findIndex(function(r){ return key(r.name)===key(q); });
+          try{ breedHl=i; }catch(e){}
+          return copy;
+        }
+      }
+      return _bc.apply(this,arguments);
+    };
+    Object.keys(_bc).forEach(function(k){ wrapped[k]=_bc[k]; });
+    wrapped.__n478=_bc;
+    window.breedCompute=breedCompute=wrapped;
+  }
+})();
+</script>
+
+<!-- PVX-N479 · Tab views and Labels: every VoiceOver name in the page's language; the birth date in the page's language -->
+<script id="pvx-n479-js">
+/* PVX-N479 - HIG Tab views / Labels (Dec 3 2026). */
+(function(){
+  function $i(id){ return document.getElementById(id); }
+  function lang(){ try{ return activeLang; }catch(e){ return 'English'; } }
+  var K=['lang','species','breed','sex','cal','prev','next','title','month','year','age','unit','choose'];
+  var T={
+    English:['Choose language','Species options','Breed options','Sex options','Choose date of birth','Previous month','Next month','Change month and year','Month','Year','Age','Age unit','Choose a date'],
+    'Français':['Choisir la langue','Options d’espèce','Options de race','Options de sexe','Choisir la date de naissance','Mois précédent','Mois suivant','Changer le mois et l’année','Mois','Année','Âge','Unité d’âge','Choisir une date'],
+    'Español':['Elegir idioma','Opciones de especie','Opciones de raza','Opciones de sexo','Elegir fecha de nacimiento','Mes anterior','Mes siguiente','Cambiar mes y año','Mes','Año','Edad','Unidad de edad','Elegir una fecha'],
+    '中文':['选择语言','物种选项','品种选项','性别选项','选择出生日期','上个月','下个月','更改月份和年份','月份','年份','年龄','年龄单位','选择日期'],
+    'Português':['Escolher idioma','Opções de espécie','Opções de raça','Opções de sexo','Escolher data de nascimento','Mês anterior','Próximo mês','Alterar mês e ano','Mês','Ano','Idade','Unidade de idade','Escolher uma data'],
+    'Русский':['Выбрать язык','Варианты вида','Варианты породы','Варианты пола','Выбрать дату рождения','Предыдущий месяц','Следующий месяц','Изменить месяц и год','Месяц','Год','Возраст','Единица возраста','Выбрать дату'],
+    '한국어':['언어 선택','종 선택 항목','품종 선택 항목','성별 선택 항목','생년월일 선택','이전 달','다음 달','월과 연도 변경','월','연도','나이','나이 단위','날짜 선택'],
+    'العربية':['اختر اللغة','خيارات النوع','خيارات السلالة','خيارات الجنس','اختر تاريخ الميلاد','الشهر السابق','الشهر التالي','تغيير الشهر والسنة','الشهر','السنة','العمر','وحدة العمر','اختر التاريخ'],
+    '日本語':['言語を選択','種類の候補','品種の候補','性別の候補','生年月日を選択','前の月','次の月','月と年を変更','月','年','年齢','年齢の単位','日付を選択']
+  };
+  var LOC={English:'en-US','Français':'fr-FR','Español':'es-US','中文':'zh-CN','Português':'pt-BR','Русский':'ru-RU','한국어':'ko-KR','العربية':'ar-u-ca-gregory','日本語':'ja-JP'};
+  function t(k){ var a=T[lang()]||T.English; return a[K.indexOf(k)]; }
+  function setA(id, attr, v){ var e=$i(id); if(e&&v&&e.getAttribute(attr)!==v) e.setAttribute(attr,v); }
+  function names(){
+    setA('langMenu','aria-label',t('lang')); setA('speciesPanel','aria-label',t('species')); setA('breedPanel','aria-label',t('breed')); setA('sexPanel','aria-label',t('sex'));
+    setA('birthdayCalendar','aria-label',t('cal')); setA('calPrev','aria-label',t('prev')); setA('calNext','aria-label',t('next')); setA('calTitle','aria-label',t('title'));
+    setA('calMonth','aria-label',t('month')); setA('calYear','aria-label',t('year')); setA('approxAge','aria-label',t('age')); setA('approxAgeUnit','aria-label',t('unit'));
+    var g=document.querySelector('.dob-mode'); if(g&&$i('dobLabel')){ if(g.getAttribute('aria-labelledby')!=='dobLabel') g.setAttribute('aria-labelledby','dobLabel'); if(g.hasAttribute('aria-label')) g.removeAttribute('aria-label'); }
+    setA('birthdayTrigger','aria-labelledby','dobLabel birthdayDisplay');
+  }
+  /* the chosen birth date in the page's language, month in words */
+  function show(){
+    var raw=($i('birthday')||{}).value||'';
+    if(!raw) return t('choose');
+    var p=raw.split('-').map(Number); if(p.length!==3||!p[0]) return raw;
+    var d=new Date(Date.UTC(p[0],p[1]-1,p[2],12));
+    try{ return new Intl.DateTimeFormat(LOC[lang()]||'en-US',{year:'numeric',month:'long',day:'numeric',timeZone:'UTC'}).format(d); }catch(e){ return raw; }
+  }
+  if(typeof window.birthdayDisplayValue==='function'){
+    var _bd=window.birthdayDisplayValue; window.birthdayDisplayValue=birthdayDisplayValue=function(){ return show(); }; window.birthdayDisplayValue.__orig=_bd;
+  }
+  /* the review shows the same date the owner chose (it showed 2026-12-02) */
+  if(typeof window.dobReviewValue==='function'){
+    var _dr=window.dobReviewValue;
+    window.dobReviewValue=dobReviewValue=function(){ try{ if(dobMode==='exact'&&($i('birthday')||{}).value) return show(); }catch(e){} return _dr.apply(this,arguments); };
+  }
+  function refresh(){ var s=$i('birthdayDisplay'); if(s){ var v=show(); if(s.textContent!==v) s.textContent=v; } names(); }
+  var _al=window.applyLanguage;
+  if(typeof _al==='function') window.applyLanguage=applyLanguage=function(){ var r=_al.apply(this,arguments); refresh(); return r; };
+  ['birthdayCalendar','langMenu','speciesPanel','breedPanel','sexPanel'].forEach(function(id){ var e=$i(id); if(e) new MutationObserver(names).observe(e,{attributes:true,attributeFilter:['aria-label','class']}); });
+  var cal=$i('birthdayCalendar'); if(cal) new MutationObserver(names).observe(cal,{childList:true,subtree:true});
+  var s=$i('birthdayDisplay'); if(s) new MutationObserver(function(){ var v=show(); if(s.textContent!==v) s.textContent=v; }).observe(s,{childList:true,characterData:true,subtree:true});
+  refresh();
+})();
+</script>
