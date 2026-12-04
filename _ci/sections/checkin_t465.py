@@ -47,6 +47,8 @@ async def s_c465(br):
         h = {}
         for n in (1, 2, 3):
             await pg.evaluate(f"current={n};update()"); await pg.wait_for_timeout(250)
+            # n477: the poison-control panel shows only when a toxin is mentioned
+            if n == 3: await pg.fill('#reason', 'She may have had some ibuprofen.'); await pg.wait_for_timeout(300)
             h.update((await pg.evaluate(FIT))['h'])
         sizes[vp[0]] = {k: h.get(k) for k in ('petName', 'species', 'birthdayTrigger', 'first', 'back', 'next', 'reason', 'toxMedication')}
         errs += e; await ctx.close()
