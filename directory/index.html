@@ -143,7 +143,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=23886641a1">
 <link rel="apple-touch-icon" href="icon-180.png?v=25e53c9a63">
-<link rel="manifest" href="manifest.webmanifest?v=16c56c0697">
+<link rel="manifest" href="manifest.webmanifest?v=ef1c3933f5">
 <title>Directory · VCA Shoreline</title>
 <style>
 
@@ -2104,7 +2104,7 @@ fromStore();live();window.addEventListener("load",function(){live();setTimeout(l
 
 <!-- PAGE -->
 <div class="page-content" role="main">
-<div class="edit-banner" id="editBanner"><span class="n504-banner">Editing. Choose a name, phone number, email or photo to change it. Changes are saved as you make them, on this computer only.</span> <button class="banner-btn" type="button" onclick="openReviewView()">Review problem reports</button></div>
+<div class="edit-banner" id="editBanner"><span class="n504-banner">Editing. Choose a name, phone number, email or photo to change it. Changes are saved as you make them, on this computer only.</span> <button class="banner-btn" type="button" onclick="openReviewView()">Review problem reports…</button></div>
 
   <!-- DIRECTORY HEADER -->
   <section class="dir-header apple-header" aria-labelledby="directoryTitle">
@@ -2130,7 +2130,7 @@ fromStore();live();window.addEventListener("load",function(){live();setTimeout(l
           <span class="fs-icon" aria-hidden="true"></span>
           <input class="fs-input" id="searchInput" type="search" placeholder="Search people" aria-label="Search people" autocomplete="off" oninput="onSearch(this.value)">
           <span class="fs-caret" aria-hidden="true"></span>
-          <button class="fs-clear" id="searchClear" onclick="clearSearch()" aria-label="Clear search">✕</button>
+          <button class="fs-clear" id="searchClear" onclick="clearSearch()" aria-label="Clear search"><svg class="n517-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         </div>
       </div>
     </div>
@@ -2167,11 +2167,12 @@ fromStore();live();window.addEventListener("load",function(){live();setTimeout(l
     <div class="results-count" id="resultsCount" role="status" aria-live="polite" aria-atomic="true"><strong>32</strong> team members</div>
     <div class="results-right">
       <div class="seg" id="viewSeg" role="tablist" aria-label="Directory view">
-        <button class="seg-btn" type="button" role="tab" data-view="directory" aria-selected="true" onkeydown="segKey(event)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Directory</button>
-        <button class="seg-btn" type="button" role="tab" data-view="org" aria-selected="false" tabindex="-1" onkeydown="segKey(event)"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1.5"/><rect x="3" y="16" width="6" height="5" rx="1.5"/><rect x="15" y="16" width="6" height="5" rx="1.5"/><path d="M12 8v4M6 16v-4h12v4"/></svg>Organization</button>
+        <button class="seg-btn" type="button" role="tab" id="viewTabDir" aria-controls="dirPanel" data-view="directory" aria-selected="true" onkeydown="segKey(event)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Directory</button>
+        <button class="seg-btn" type="button" role="tab" id="viewTabOrg" aria-controls="orgView" data-view="org" aria-selected="false" tabindex="-1" onkeydown="segKey(event)"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1.5"/><rect x="3" y="16" width="6" height="5" rx="1.5"/><rect x="15" y="16" width="6" height="5" rx="1.5"/><path d="M12 8v4M6 16v-4h12v4"/></svg>Organization</button>
       </div>
     </div>
   </div>
+  <div id="dirPanel" role="tabpanel" aria-labelledby="viewTabDir"><!-- PVX-N516 -->
   <section class="new-section" id="newSection" hidden aria-label="New to Shoreline"></section>
 
   <!-- FAVORITES SECTION -->
@@ -2185,7 +2186,7 @@ fromStore();live();window.addEventListener("load",function(){live();setTimeout(l
   <div class="emp-grid" id="empGrid"></div>
   <button class="add-contact-btn" id="addContactBtn" onclick="openAddModal()">
     <span class="n504-plus" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
-    <span>Add team member</span>
+    <span>Add team member…</span>
   </button>
 
   <div class="empty-state" id="emptyState" style="display:none;">
@@ -2194,7 +2195,8 @@ fromStore();live();window.addEventListener("load",function(){live();setTimeout(l
     <p>Try a different search term or filter</p>
   </div>
 
-  <section id="orgView" aria-label="Organization"></section>
+  </div><!-- /dirPanel -->
+  <section id="orgView" role="tabpanel" aria-labelledby="viewTabOrg"></section>
   <section id="reviewView" hidden aria-label="Problem reports">
     <div class="section-label" style="margin-bottom:14px">Problem reports · owner review</div>
     <div id="reviewBody"></div>
@@ -4070,7 +4072,7 @@ const email = emp.email;
 const safeDept = (emp.dept ||'').replace(/"/g,'&quot;');
 return`
     <div class="emp-card ${fav?'is-fav':''}" data-id="${emp.id}" data-dept="${escA(emp.dept||'')}"${isEditMode?'':' draggable="true"'} onclick="openDrawer(${emp.id})">
-      ${isEditMode ? `<button class="card-delete-btn" onclick="deleteContact(${emp.id},event)" title="Remove" aria-label="Remove ${escA(emp.name)}">✕</button>` : ''}
+      ${isEditMode ? `<button class="card-delete-btn" onclick="deleteContact(${emp.id},event)" title="Remove" aria-label="Remove ${escA(emp.name)}"><svg class="n517-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ''}
 
       <div class="emp-visual">${introActive(emp)?newPillHTML():''}
         <button class="star-btn ${fav?'active':''} ${emp.id===DIR_PINNED_ID?'locked':''}" onclick="toggleFav(${emp.id},event)" aria-pressed="${fav?'true':'false'}" title="${emp.id===DIR_PINNED_ID?'Pinned':(fav?'Remove favorite':'Add to favorites')}">${fav?`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>`:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>`}</button>
@@ -4613,9 +4615,9 @@ var admin = (typeof dirEditMode!=='undefined'&& dirEditMode);
 var today=new Date().getDay();
 var open = sessionStorage.getItem('dir_week_open');
 var isOpen = open===null ? true : open==='1';
-var editBtn = admin ?'<button class="dw-edit" onclick="schedOpen(\''+_schedEsc(emp.name)+'\')">Edit schedule</button>':'';
-var head ='<div class="dw-head"><span class="drawer-section-title" style="margin:0">Weekly schedule</span>'
-+'<span class="dw-head-actions">'+editBtn+'<button class="dw-toggle" onclick="weekToggle(this)">'+(isOpen?'Hide':'Show')+'</button></span></div>';
+var editBtn = admin ?'<button class="dw-edit" onclick="schedOpen(\''+_schedEsc(emp.name)+'\')">Edit schedule…</button>':'';
+var head ='<div class="dw-head"><button type="button" class="dw-disc" aria-expanded="'+(isOpen?'true':'false')+'" aria-controls="dwRows" title="'+(isOpen?'Hide':'Show')+' the weekly schedule" onclick="weekToggle(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg><span class="drawer-section-title" style="margin:0">Weekly schedule</span></button>'
++'<span class="dw-head-actions">'+editBtn+'</span></div>'; /* PVX-N514 */
 var rows='';
 if(!wk){
 rows ='<div class="dw-empty">No weekly schedule set'+(admin?' — use Edit schedule to add one.':'.')+'</div>';
@@ -4627,7 +4629,7 @@ var hrs = off ?'<span class="dw-off">Off</span>': (_fmtT(r.start)+'–'+_fmtT(r.
 rows +='<div class="dw-row'+(isT?' is-today':'')+'"><span class="dw-day">'+DIR_DAY3[d]+dot+'</span><span class="dw-hours">'+hrs+'</span></div>';
 }
 }
-return'<div class="drawer-section drawer-week">'+head+'<div class="dw-rows"'+(isOpen?'':' style="display:none"')+'>'+rows+'</div></div>';
+return'<div class="drawer-section drawer-week">'+head+'<div class="dw-rows" id="dwRows"'+(isOpen?'':' style="display:none"')+'>'+rows+'</div></div>';
 }
 function _schedEsc(v){ return String(v).replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
 function weekToggle(btn){
@@ -7311,7 +7313,7 @@ return`<div class="drawer-editor" id="introEditor">
       <div class="dx-field" style="display:flex;align-items:flex-end;padding-bottom:6px"><label class="dx-check" style="margin:0"><input type="checkbox" id="ie-published" ${it.published?'checked':''}> Published</label></div>
     </div>
     <div class="dx-hint">Shown in “New to Shoreline” from the start date (or publish date, if later) until it expires. Dates use ${escH(DIR_CONFIG.hospitalTimezone)}. Expiring hides the introduction and “New” badge only — the directory record stays.</div>
-    <div class="dx-foot"><button class="dx-btn primary" type="button" onclick="introSave(${id})">Save introduction</button>
+    <div class="dx-foot"><button class="dx-btn n517-save" type="button" onclick="introSave(${id})">Save introduction</button>
       ${st!=='none'?`<button class="dx-btn" type="button" onclick="introExpireNow(${id})">Expire now</button><button class="dx-btn danger" type="button" onclick="introRemove(${id})">Remove</button>`:''}</div>
     <div id="ie-msg" role="status" aria-live="polite" style="margin-top:8px"></div>
   </div>`;
@@ -7466,7 +7468,7 @@ return`<div class="drawer-editor" id="langEditor" data-id="${emp.id}">
     <div class="drawer-editor-title">Edit languages (self-reported)</div>
     <div id="langRows">${rows.map(langRowHTML).join('')}</div>
     <datalist id="langSuggest">${LANG_SUGGEST.map(n=>`<option value="${escA(n)}">`).join('')}</datalist>
-    <div class="dx-foot"><button class="dx-btn" type="button" onclick="langAddRow()">+ Add language</button><span class="spacer"></span><span class="dx-hint" id="langSaveState" role="status" aria-live="polite" style="margin:0"></span><button class="dx-btn primary" type="button" onclick="langSave(${emp.id})">Done</button></div>
+    <div class="dx-foot"><button class="dx-btn" type="button" onclick="langAddRow()"><svg class="n517-plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add language</button><span class="spacer"></span><span class="dx-hint" id="langSaveState" role="status" aria-live="polite" style="margin:0"></span><button class="dx-btn" type="button" onclick="langSave(${emp.id})">Done</button></div>
     <div class="dx-hint">Changes save as you make them. Only record what the colleague reported themselves; leave empty when unknown.</div>
   </div>`;
 }
@@ -7475,7 +7477,7 @@ return`<div class="lang-editor-row">
     <input class="form-input le-name" list="langSuggest" placeholder="Language" value="${escA(l.name||'')}" aria-label="Language" maxlength="40" onchange="langAutoSave()">
     <select class="dx-select le-level" aria-label="Proficiency" onchange="langAutoSave()">${LANG_LEVELS.map(x=>`<option value="${x[0]}" ${x[0]===(l.level||'')?'selected':''}>${x[1]}</option>`).join('')}</select>
     <label class="dx-check"><input type="checkbox" class="le-help" ${l.help?'checked':''} onchange="langAutoSave()"> Can help</label>
-    <button class="dx-btn" type="button" aria-label="Remove language" onclick="this.closest('.lang-editor-row').remove();langAutoSave()">✕</button></div>`;
+    <button class="dx-btn" type="button" aria-label="Remove language" onclick="this.closest('.lang-editor-row').remove();langAutoSave()"><svg class="n517-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
 }
  
 function langCollect(){
@@ -7575,7 +7577,7 @@ dxOpen('reportScrim','#rp-cat');
 }
 function reportPrimaryBtn(mode){
 if(mode==='endpoint'||mode==='fixture') return`<button class="dx-btn primary" type="submit" id="rp-submit">Submit report</button>`;
-if(mode==='email') return`<button class="dx-btn primary" type="button" id="rp-submit" onclick="reportEmailDraft()">Write email</button>`;
+if(mode==='email') return`<button class="dx-btn primary" type="button" id="rp-submit" onclick="reportEmailDraft()">Write email…</button>`;
 return`<button class="dx-btn primary" type="button" id="rp-submit" disabled aria-disabled="true">Submit report</button>`;
 }
 function reportModeNote(mode){
@@ -7863,20 +7865,20 @@ const opts=(sel)=>`<option value="">— choose —</option>`+people.map(p=>`<opt
 return`<div class="drawer-editor" id="relEditor" data-id="${emp.id}" data-dirty="0" onchange="relMarkDirty()">
     <div class="drawer-editor-title">Edit relationships</div>
     <div class="dx-label">Reports to (permanent) — ${m.source==='explicit'?'set explicitly':m.source==='text'?'currently derived from the “Reports To” text':'not recorded'}</div>
-    <div class="org-mgr-rows" id="relMgrRows">${m.ids.map(id=>`<div class="lang-editor-row"><select class="dx-select rel-mgr">${opts(id)}</select><button class="dx-btn" type="button" aria-label="Remove manager" onclick="this.closest('.lang-editor-row').remove()">✕</button></div>`).join('')}</div>
-    <div class="dx-foot" style="margin-top:6px"><button class="dx-btn" type="button" onclick="relAddMgr()">+ Add manager</button>${m.source==='explicit'?`<button class="dx-btn" type="button" onclick="relResetText(${emp.id})">Use “Reports To” text instead</button>`:''}</div>
+    <div class="org-mgr-rows" id="relMgrRows">${m.ids.map(id=>`<div class="lang-editor-row"><select class="dx-select rel-mgr">${opts(id)}</select><button class="dx-btn" type="button" aria-label="Remove manager" onclick="this.closest('.lang-editor-row').remove()"><svg class="n517-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('')}</div>
+    <div class="dx-foot" style="margin-top:6px"><button class="dx-btn" type="button" onclick="relAddMgr()"><svg class="n517-plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add manager</button>${m.source==='explicit'?`<button class="dx-btn" type="button" onclick="relResetText(${emp.id})">Use “Reports To” text instead</button>`:''}</div>
     ${m.external.length?`<div class="dx-hint">Unresolved in text: ${m.external.map(escH).join(', ')} — not in this directory; kept as-is until you set a manager explicitly.</div>`:''}
     <div class="dx-label" style="margin-top:10px">Service lead for</div>
     <div class="chip-wrap">${depts.map(d=>`<label class="dx-check" style="font-size:0.71875rem"><input type="checkbox" class="rel-lead" value="${escA(d)}" ${(emp.serviceLeadOf||[]).includes(d)?'checked':''}> ${escH(d)}</label>`).join('')}</div>
     <div class="dx-label" style="margin-top:10px">Temporary supervision (effective-dated)</div>
     <div id="relSupRows">${(emp.supervision||[]).map(s=>relSupRowHTML(s,opts)).join('')}</div>
-    <div class="dx-foot" style="margin-top:6px"><button class="dx-btn" type="button" onclick="relAddSup()">+ Add supervision</button><span class="spacer"></span><button class="dx-btn primary" type="button" onclick="relSave(${emp.id})">Save relationships</button></div>
+    <div class="dx-foot" style="margin-top:6px"><button class="dx-btn" type="button" onclick="relAddSup()"><svg class="n517-plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add supervision</button><span class="spacer"></span><button class="dx-btn n517-save" type="button" onclick="relSave(${emp.id})">Save relationships</button></div>
     <template id="relPeopleOpts">${opts('')}</template>
   </div>`;
 }
-function relSupRowHTML(s, opts){ return`<div class="dx-note" style="margin-bottom:6px"><div class="dx-row" style="margin-bottom:6px"><select class="dx-select rs-who" aria-label="Supervisor">${opts(s.supervisorId)}</select><button class="dx-btn" type="button" aria-label="Remove supervision" style="flex:0 0 auto" onclick="this.closest('.dx-note').remove()">✕</button></div>
+function relSupRowHTML(s, opts){ return`<div class="dx-note" style="margin-bottom:6px"><div class="dx-row" style="margin-bottom:6px"><select class="dx-select rs-who" aria-label="Supervisor">${opts(s.supervisorId)}</select><button class="dx-btn" type="button" aria-label="Remove supervision" style="flex:0 0 auto" onclick="this.closest('.dx-note').remove()"><svg class="n517-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="dx-row"><input class="form-input rs-from" type="date" aria-label="From" value="${escA(s.from||'')}"><input class="form-input rs-to" type="date" aria-label="To" value="${escA(s.to||'')}"></div><input class="form-input rs-note" style="margin-top:6px" maxlength="120" placeholder="Note (optional)" value="${escA(s.note||'')}"></div>`; }
-function relAddMgr(){ const t=document.getElementById('relPeopleOpts').innerHTML; document.getElementById('relMgrRows').insertAdjacentHTML('beforeend',`<div class="lang-editor-row"><select class="dx-select rel-mgr">${t}</select><button class="dx-btn" type="button" aria-label="Remove manager" onclick="this.closest('.lang-editor-row').remove()">✕</button></div>`); }
+function relAddMgr(){ const t=document.getElementById('relPeopleOpts').innerHTML; document.getElementById('relMgrRows').insertAdjacentHTML('beforeend',`<div class="lang-editor-row"><select class="dx-select rel-mgr">${t}</select><button class="dx-btn" type="button" aria-label="Remove manager" onclick="this.closest('.lang-editor-row').remove()"><svg class="n517-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`); }
 function relAddSup(){ const t=document.getElementById('relPeopleOpts').innerHTML; document.getElementById('relSupRows').insertAdjacentHTML('beforeend', relSupRowHTML({}, ()=>t)); }
 function relResetText(id){ const emp=byId(id); if(!emp) return; delete emp.managerIds; saveEmployees(); openDrawer(id); showToast('Reporting now follows the “Reports To” text'); }
 function relMarkDirty(){ const r=document.getElementById('relEditor'); if(r) r.dataset.dirty='1'; }
@@ -7982,10 +7984,10 @@ dirExtInit();
     <div class="sched-title" id="schedTitle">Schedule</div>
     <div class="sched-rows" id="schedRows"></div>
     <div class="sched-foot">
-      <button class="dw-toggle" onclick="schedCopyFirst()">Copy first day to all</button>
+      <button class="dx-btn" type="button" onclick="schedCopyFirst()">Copy first day to all</button>
       <span style="flex:1"></span>
-      <button class="dw-toggle" onclick="schedClose()">Cancel</button>
-      <button class="sched-save" onclick="schedSave()">Save</button>
+      <button class="dx-btn" type="button" onclick="schedClose()">Cancel</button>
+      <button class="dx-btn primary" type="button" onclick="schedSave()">Save</button>
     </div>
   </div>
 </div>
@@ -9837,7 +9839,7 @@ html body #shortcutsOverlay .kbd-keys{display:inline-flex;align-items:center}
   function shareFoot(){
     var f=document.querySelector('#shareScrim .dx-foot'); if(!f || f.querySelector('.n510-printb')) return;
     var b=document.createElement('button'); b.type='button'; b.className='dx-btn n510-printb';
-    b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V4h10v4"/><rect x="3.5" y="8" width="17" height="8.5" rx="2"/><path d="M7 14h10v6H7z"/></svg><span>Print…</span>';
+    b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8V4h10v4"/><rect x="3.5" y="8" width="17" height="8.5" rx="2"/><path d="M7 14h10v6H7z"/></svg><span>Print profile…</span>';
     b.title='Print this profile on one page ('+(MAC?'⌘P':'Ctrl+P')+')';
     b.addEventListener('click',printNow);
     f.insertBefore(b,f.firstChild);
@@ -10231,6 +10233,549 @@ html body .pvx-assign .pv-activity>strong:first-child{display:none!important}
     try{ deleteContact=window.deleteContact; }catch(e){}
   }
   window.pvxN513Show=show;
+})();
+</script>
+<style id="pvx-n514-css">
+/* PVX-N514 · HIG Disclosure controls, Labels */
+/* Disclosure: the weekly schedule's title is its disclosure control; the triangle points in when closed, down when open */
+.dw-disc{display:inline-flex;align-items:center;gap:6px;margin:0 0 0 -4px;padding:4px 8px 4px 4px;min-height:28px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;cursor:pointer;text-align:start}
+.dw-disc .drawer-section-title{margin:0!important}
+.dw-disc:hover{background:rgba(148,163,184,.10)}
+.dw-disc:focus-visible{outline:2px solid var(--brand-cyan,#38BDD2);outline-offset:2px}
+.dw-disc svg{display:block;width:.875rem;height:.875rem;flex:0 0 auto;color:var(--text-secondary);transition:transform .18s ease}
+.dw-disc[aria-expanded="true"] svg{transform:rotate(90deg)}
+html[dir="rtl"] .dw-disc[aria-expanded="false"] svg{transform:scaleX(-1)}
+@media (prefers-reduced-motion:reduce){.dw-disc svg{transition:none}}
+@media (pointer:coarse){.dw-disc{min-height:44px}}
+/* Labels: a card's phone, email and address are selectable */
+html body .emp-card .emp-contact,html body .emp-card .emp-contact *{-webkit-user-select:text;user-select:text}
+html body .emp-card .emp-contact{cursor:text}
+/* Labels: colour says how important the words are. Primary for names; secondary for details and titles;
+   the muted colour only for what isn't there (off today, nothing recorded) */
+@media not (prefers-contrast:more){
+  html body .emp-card .emp-contact,html body .emp-card .emp-contact-item{color:var(--text-secondary)!important}
+  html body .emp-card .emp-visual-kicker{color:var(--text-secondary)!important}
+  html body .section-label{color:var(--text-secondary)!important}
+  html body #drawer .drawer-title,html body #drawer .d-cell .k,html body #drawer .drawer-section-title,html body #drawer .drawer-field-label,html body #drawer .pvx-assign>summary{color:var(--text-secondary)!important}
+}
+/* a disclosed link in light was the dark theme's cyan (2.1:1) */
+body:not(.dark) #drawer .org-more{color:#0F6B82}
+</style>
+<script id="pvx-n514-js">
+/* PVX-N514 · HIG Disclosure controls, Labels */
+(function(){
+  /* Disclosure controls: the weekly schedule opens and closes from its own title, with a triangle on the leading edge */
+  window.weekToggle=function(btn){
+    var w=btn&&btn.closest&&btn.closest('.drawer-week'); if(!w) return;
+    var rows=w.querySelector('.dw-rows'); if(!rows) return;
+    var open=rows.style.display!=='none';
+    rows.style.display=open?'none':'';
+    btn.setAttribute('aria-expanded',open?'false':'true');
+    btn.title=(open?'Show':'Hide')+' the weekly schedule';
+    try{ sessionStorage.setItem('dir_week_open',open?'0':'1'); }catch(e){}
+  };
+  try{ weekToggle=window.weekToggle; }catch(e){}
+  /* Labels: a card's phone number, email and address can be selected and copied. A draggable card's text can't be
+     selected (the card drags instead), so the card stops being draggable for a press that starts on those words. */
+  var held=null;
+  document.addEventListener('pointerdown',function(e){
+    var t=e.target; if(!t||!t.closest||e.button>0) return;
+    var w=t.closest('.emp-card .emp-contact'); if(!w||t.closest('button,a,input,textarea,select')) return;
+    var c=w.closest('.emp-card'); if(!c||c.getAttribute('draggable')!=='true') return;
+    c.setAttribute('draggable','false'); held=c;
+  },true);
+  function release(){ if(held){ var c=held; held=null; setTimeout(function(){ if(c.getAttribute('draggable')==='false') c.setAttribute('draggable','true'); },0); } }
+  ['pointerup','pointercancel','dragend','blur'].forEach(function(t){ window.addEventListener(t,release,true); });
+  /* …and selecting it doesn't open the profile */
+  var before='';
+  function picked(){ try{ var s=window.getSelection(); return s&&!s.isCollapsed?String(s):''; }catch(e){ return ''; } }
+  document.addEventListener('pointerdown',function(){ before=picked(); },true);
+  document.addEventListener('click',function(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var c=t.closest('.emp-card'); if(!c||t.closest('button,a,input,textarea,select')) return;
+    var now=picked(); if(!now||now===before) return;
+    var s=window.getSelection(); if(!s||!s.anchorNode||!c.contains(s.anchorNode)) return;
+    e.stopPropagation(); e.preventDefault();
+  },true);
+})();
+</script>
+<style id="pvx-n515-css">
+/* PVX-N515 · HIG Lists and tables, Outline views */
+/* the outline's titles are details (secondary), as on the cards (n514) */
+@media not (prefers-contrast:more){ html body .oc-o-title,html body .oc-o-also{color:var(--text-secondary)!important} }
+/* a search marks the people who match and opens the groups they're in */
+.oc-o-person.n515-hit{background:rgba(56,189,210,.18);border-radius:6px;padding:2px 6px;margin:0 -6px;box-shadow:inset 0 0 0 1px rgba(56,189,210,.55)}
+body:not(.dark) .oc-o-person.n515-hit{background:rgba(15,107,130,.10);box-shadow:inset 0 0 0 1px rgba(15,107,130,.45)}
+.n515-count{margin:0 0 8px;font-size:0.8125rem;font-weight:600;color:var(--text-secondary)}
+.n515-count[hidden]{display:none}
+/* the open person stays marked: an outline on the card, a filled row in the outline */
+html body .emp-card.n515-sel{box-shadow:0 0 0 2px #38BDD2,0 12px 34px rgba(0,0,0,.24)!important}
+html body:not(.dark) .emp-card.n515-sel{box-shadow:0 0 0 2px #0F6B82,0 8px 24px rgba(15,23,42,.10)!important}
+.oc-o-person.n515-sel{background:#157A93;color:#fff!important;border-radius:6px;padding:2px 6px;margin:0 -6px}
+.oc-o-person.n515-sel strong{color:#fff}
+@media (forced-colors:active){ .emp-card.n515-sel{outline:2px solid Highlight} .oc-o-person.n515-sel{forced-color-adjust:none;background:Highlight;color:HighlightText!important} }
+</style>
+<script id="pvx-n515-js">
+/* PVX-N515 · HIG Lists and tables, Outline views */
+(function(){
+  var KEY='dir_oc_open';
+  function norm(t){ try{ return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(); }catch(e){ return String(t||'').toLowerCase(); } }
+  function gkey(d){
+    var s=d.querySelector(':scope>summary strong'); var li=d.parentElement&&d.parentElement.closest('li');
+    var p=li&&li.querySelector(':scope>.oc-o-person');
+    return (p?p.textContent.trim():'')+'›'+(s?s.textContent.trim():'');
+  }
+  function saved(){ try{ return JSON.parse(sessionStorage.getItem(KEY)||'[]'); }catch(e){ return []; } }
+  function save(){
+    if(query()) return;
+    var o=document.querySelector('#orgView .oc-outline'); if(!o) return;
+    var open=[].filter.call(o.querySelectorAll('details.oc-o-group'),function(d){return d.open;}).map(gkey);
+    try{ sessionStorage.setItem(KEY,JSON.stringify(open)); }catch(e){}
+  }
+  function query(){ var i=document.getElementById('searchInput'); return i?norm(i.value.trim()):''; }
+  var painting=false;
+  function paint(){
+    var o=document.querySelector('#orgView .oc-outline'); if(!o) return;
+    painting=true;
+    var q=query(), keep=saved(), first=null, n=0;
+    [].forEach.call(o.querySelectorAll('.oc-o-person'),function(b){
+      var t=b.parentElement&&b.parentElement.querySelector(':scope>.oc-o-title');
+      var hit=!!q&&(norm(b.textContent).indexOf(q)>=0||(t&&norm(t.textContent).indexOf(q)>=0));
+      b.classList.toggle('n515-hit',hit);
+      if(hit){ n++; if(!first) first=b; }
+    });
+    [].forEach.call(o.querySelectorAll('details.oc-o-group'),function(d){
+      var want = q ? !!d.querySelector('.n515-hit') || norm((d.querySelector(':scope>summary')||{}).textContent).indexOf(q)>=0
+                   : keep.indexOf(gkey(d))>=0;
+      if(d.open!==want) d.open=want;
+    });
+    var st=o.querySelector('.n515-count');
+    if(!st){ st=document.createElement('p'); st.className='n515-count'; st.setAttribute('role','status'); o.insertBefore(st,o.firstChild); }
+    st.textContent = q ? (n ? n+(n===1?' person matches':' people match')+' “'+document.getElementById('searchInput').value.trim()+'”' : 'No one matches “'+document.getElementById('searchInput').value.trim()+'”') : '';
+    st.hidden=!q;
+    sel();
+    painting=false;
+    if(q&&first&&o.dataset.n515q!==q){ o.dataset.n515q=q; try{ first.scrollIntoView({block:'nearest'}); }catch(e){} }
+    if(!q) delete o.dataset.n515q;
+  }
+  /* the outline remembers which groups are open, for the window */
+  document.addEventListener('toggle',function(e){
+    var d=e.target; if(painting||!d||!d.matches||!d.matches('#orgView details.oc-o-group')) return; save();
+  },true);
+  /* Option-click a group opens or closes every group */
+  document.addEventListener('click',function(e){
+    var s=e.target&&e.target.closest&&e.target.closest('#orgView details.oc-o-group>summary'); if(!s||!e.altKey) return;
+    e.preventDefault();
+    var want=!s.parentElement.open;
+    painting=true;
+    [].forEach.call(document.querySelectorAll('#orgView details.oc-o-group'),function(d){ d.open=want; });
+    painting=false; save();
+  },true);
+  /* the person whose profile is open stays marked in the list and the outline */
+  var openId=null;
+  function sel(){
+    [].forEach.call(document.querySelectorAll('.n515-sel'),function(el){ if(String(el.dataset.id||el.dataset.profile)!==String(openId)){ el.classList.remove('n515-sel'); el.removeAttribute('aria-current'); } });
+    if(openId==null) return;
+    [].forEach.call(document.querySelectorAll('#empGrid .emp-card[data-id="'+openId+'"],#favGrid .emp-card[data-id="'+openId+'"],#orgView [data-profile="'+openId+'"]'),function(el){ el.classList.add('n515-sel'); el.setAttribute('aria-current','true'); });
+  }
+  var od=window.openDrawer, cd=window.closeDrawer;
+  if(typeof od==='function') window.openDrawer=function(id){ var r=od.apply(this,arguments); if(document.getElementById('drawer').classList.contains('open')){ openId=id; sel(); } return r; };
+  if(typeof cd==='function') window.closeDrawer=function(){ var r=cd.apply(this,arguments); openId=null; sel(); return r; };
+  try{ openDrawer=window.openDrawer; closeDrawer=window.closeDrawer; }catch(e){}
+  try{
+    var ov=document.getElementById('orgView');
+    if(ov&&window.MutationObserver) new MutationObserver(function(){ if(!painting) paint(); }).observe(ov,{childList:true,subtree:false});
+    ['empGrid','favGrid'].forEach(function(id){ var g=document.getElementById(id); if(g&&window.MutationObserver) new MutationObserver(sel).observe(g,{childList:true}); });
+  }catch(e){}
+  var si=document.getElementById('searchInput'), tm=0;
+  if(si) si.addEventListener('input',function(){ clearTimeout(tm); tm=setTimeout(paint,160); });
+  try{ paint(); }catch(e){}
+})();
+</script>
+<style id="pvx-n516-css">
+/* PVX-N516 · HIG Split views, Tab views, Activity views */
+#dirPanel[hidden]{display:none!important}
+/* Organization: the details pane hides and the chart takes the width */
+#orgView.n516-noside .oc-side{display:none!important}
+#orgView.n516-noside .oc-layout{grid-template-columns:minmax(0,1fr)!important}
+#orgView .oc-controls .n516-side{display:inline-flex;align-items:center;gap:6px}
+#orgView .oc-controls .n516-side svg{width:1rem;height:1rem;flex:0 0 auto}
+#orgView .oc-controls .n516-side[aria-expanded="true"]{background:rgba(77,200,224,.16);border-color:rgba(77,200,224,.45)}
+body:not(.dark) #orgView .oc-controls .n516-side[aria-expanded="true"]{background:rgba(15,107,130,.10);border-color:rgba(15,107,130,.40)}
+@media (pointer:coarse){#orgView .oc-controls .n516-side{min-height:44px}}
+</style>
+<script id="pvx-n516-js">
+/* PVX-N516 · HIG Split views, Tab views, Activity views */
+(function(){
+  /* Tab views: each tab names the pane it shows, and the hidden pane is hidden */
+  var sv=window.setView;
+  function panes(){
+    var v='directory'; try{ v=dirView||'directory'; }catch(e){} var d=document.getElementById('dirPanel');
+    if(d) d.hidden = v!=='directory';
+  }
+  if(typeof sv==='function'){ window.setView=function(){ var r=sv.apply(this,arguments); panes(); return r; }; try{ setView=window.setView; }catch(e){} }
+  try{ panes(); }catch(e){}
+
+  /* Split views: Organization's details pane can be hidden, and comes back from its button or by choosing a person */
+  var KEY='dir_oc_side', reveal=false, painting=false;
+  var ICON='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><path d="M15 4.5v15"/></svg>';
+  function hidden(){ try{ return sessionStorage.getItem(KEY)==='0'; }catch(e){ return false; } }
+  function apply(){
+    var ov=document.getElementById('orgView'); if(!ov) return;
+    var side=ov.querySelector('.oc-side'), ctl=ov.querySelector('.oc-controls'); if(!side||!ctl) return;
+    side.id='ocSide';
+    var b=ctl.querySelector('[data-ocside]');
+    if(!b){ b=document.createElement('button'); b.type='button'; b.setAttribute('data-ocside',''); b.setAttribute('aria-controls','ocSide'); b.className='n516-side'; ctl.appendChild(b);
+      b.addEventListener('click',function(){ try{ sessionStorage.setItem(KEY, hidden()?'1':'0'); }catch(e){} apply(); }); }
+    if(reveal&&hidden()){ try{ sessionStorage.setItem(KEY,'1'); }catch(e){} }
+    reveal=false;
+    var h=hidden();
+    ov.classList.toggle('n516-noside',h);
+    b.setAttribute('aria-expanded',h?'false':'true');
+    b.innerHTML=ICON+'<span>'+(h?'Show details':'Hide details')+'</span>';
+    b.title=h?'Show the selected colleague’s details beside the chart':'Hide the details to give the chart the whole width';
+  }
+  try{
+    var ov=document.getElementById('orgView');
+    if(ov){
+      new MutationObserver(function(){ if(!painting){ painting=true; try{ apply(); }finally{ painting=false; } } }).observe(ov,{childList:true});
+      ov.addEventListener('click',function(e){ var t=e.target; if(t&&t.closest&&t.closest('.oc-viewport [data-key], .oc-viewport .oc-node, .oc-viewport button:not([data-zoom]), .oc-viewport .oc-o-person')) reveal=true; },true);
+    }
+    apply();
+  }catch(e){}
+
+  /* Activity views: titles that say what each action does */
+  var os=window.openShare;
+  if(typeof os==='function'){ window.openShare=function(){ var r=os.apply(this,arguments);
+      var c=document.getElementById('shareCopyBtn'); if(c&&c.textContent.trim()==='Copy') c.textContent='Copy link';
+      return r; }; try{ openShare=window.openShare; }catch(e){} }
+  window.shareNative=function(id){
+    var emp=byId(id), url=emp&&profileUrl(emp); if(!url||!navigator.share) return;
+    navigator.share({title:emp.name+' · VCA Shoreline Directory', url:url}).catch(function(){});
+  };
+  try{ shareNative=window.shareNative; }catch(e){}
+})();
+</script>
+<style id="pvx-n517-css">
+/* PVX-N517 · HIG Buttons: a press state on every button of Directory's own (the shared top bar keeps its own),
+   one height for buttons side by side, 28 pt with a mouse and 44 pt on touch, symbols instead of typed ✕ and + */
+:is(button,[role=button],.emp-card,.new-card,.oc-card,.oc-relation,.drawer-action-btn):not(:is(#pvxTopnav,.pvx-topnav,.pvx-cx) *):not(:disabled):not([aria-disabled="true"]):active{
+  filter:brightness(.88);scale:.97;transition:scale .1s ease,filter .1s ease}
+@media (prefers-reduced-motion:reduce){
+  :is(button,[role=button],.emp-card,.new-card,.oc-card,.oc-relation,.drawer-action-btn):not(:is(#pvxTopnav,.pvx-topnav,.pvx-cx) *):active{scale:none}}
+@media (forced-colors:active){
+  :is(button,[role=button],.emp-card,.new-card,.oc-card,.oc-relation,.drawer-action-btn):not(:is(#pvxTopnav,.pvx-topnav,.pvx-cx) *):active{outline:2px solid Highlight;outline-offset:1px}}
+/* one height for a row of buttons: the main button was 31 pt beside its neighbours' 33 */
+.dx-btn{min-height:2.0625rem}
+/* symbols, not typed characters */
+.n517-x{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;flex:none}
+.dx-btn .n517-x{width:13px;height:13px}
+.card-delete-btn .n517-x{width:10px;height:10px;stroke-width:2.8}
+.dx-btn .n517-plus{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;flex:none}
+/* 28 pt with a mouse */
+.card-delete-btn::after{content:"";position:absolute;inset:-2px;border-radius:50%}
+.emp-ext{position:relative}
+.emp-ext::after{content:"";position:absolute;inset:-4px 0}
+#drawer .org-more,.dw-edit{min-height:28px}
+/* 44 pt on touch */
+@media (pointer:coarse){
+  .dx-btn,.modal-btn,.banner-btn,#drawer .org-more,.dw-edit{min-height:44px}
+  .oc-controls button{height:44px;min-width:44px}
+  .card-delete-btn::after{inset:-10px}
+}
+</style>
+<script id="pvx-n517-ctx">
+/* PVX-CTX n201 (n204: checked options) - one Pravix context menu (HIG Context menus; claude/hig-audit-context-menus.md).
+   Shared by Flow and Anesia. Self-contained: it injects its own styles on first use.
+   PvxCtx.open({items, x, y | anchor, label, preview, onClose}) -> opens a menu
+     items: [{label, act(), danger, sub:[items], disabled}, {sep:1}, ...]; falsy entries are dropped (context menus hide);
+       n207: {disabled:true} shows the item dimmed and inert (pull-downs keep the same items, HIG The menu bar)
+     - destructive items always end the menu, after a separator; at most one level of submenu
+     - no title and no keyboard shortcuts; arrow keys, Home/End, Return, Esc; focus returns to the item
+     - on a phone (under 600 px) it is an action sheet from the bottom with Cancel
+     - preview (HTML) shows above the commands, over a dimmed screen (touch and hold)
+   PvxCtx.bind(selector, build(el) -> {items, preview, label} | null, {holdMs, touchOnly, holdPreview})
+     right-click / Control-click / two-finger click / the keyboard's context-menu key, plus touch and hold */
+(function () {
+  if (window.PvxCtx) return;
+  var CSS = [
+    '.pvx-cx{position:fixed;inset:0;z-index:100000;-webkit-tap-highlight-color:transparent}',
+    '.pvx-cx.dim{background:rgba(6,10,22,.42);animation:pvxCxFade .16s ease both}',
+    '.pvx-cx-panel{position:absolute;display:flex;flex-direction:column;gap:8px;width:max-content;min-width:220px;max-width:min(320px,calc(100vw - 16px));transform-origin:var(--ox,0) var(--oy,0);animation:pvxCxIn .16s cubic-bezier(.2,.8,.2,1) both}',
+    '.pvx-cx-pv{padding:12px 14px;border-radius:14px;background:#1A2438;color:#EEF3F8;border:1px solid rgba(255,255,255,.10);box-shadow:0 18px 40px rgba(0,0,0,.35);font:600 .9375rem/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}',
+    '.pvx-cx-pv small{display:block;margin-top:2px;font-weight:500;font-size:.8125rem;opacity:.72}',
+    '.pvx-cx-list{display:flex;flex-direction:column;padding:5px;border-radius:14px;background:#1A2438;border:1px solid rgba(255,255,255,.10);box-shadow:0 18px 40px rgba(0,0,0,.35);overflow-y:auto;overscroll-behavior:contain;max-height:calc(100vh - 16px)}',
+    '.pvx-cx-list button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;min-height:36px;padding:7px 12px;border-radius:9px;color:#EEF3F8;cursor:pointer;font:500 .875rem/1.25 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;white-space:nowrap}',
+    '.pvx-cx-list button .l{flex:1;overflow:hidden;text-overflow:ellipsis}',
+    '.pvx-cx-list button .c{flex:none;opacity:.6;font-size:1rem;line-height:1}',
+    '.pvx-cx-list button .k{flex:none;width:16px;height:16px;fill:none;stroke:#38BDD2;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}',
+    '.pvx-cx-list button:hover,.pvx-cx-list button:focus-visible{background:rgba(56,189,210,.16);outline:none}',
+    '.pvx-cx-list button:active{filter:brightness(.88)}',
+    '.pvx-cx-list button.danger{color:#FF6B6B}',
+    '.pvx-cx-list button.off{opacity:.42;cursor:default}.pvx-cx-list button.off:hover{background:none}',
+    '.pvx-cx-list button.back{font-weight:700}',
+    '.pvx-cx-list [role=separator]{height:1px;margin:4px 6px;background:rgba(255,255,255,.12);flex:none}',
+    'body:not(.dark) .pvx-cx-list,body:not(.dark) .pvx-cx-pv{background:#FFFFFF;border-color:rgba(15,23,42,.10);box-shadow:0 18px 40px rgba(15,23,42,.18)}',
+    'body:not(.dark) .pvx-cx-list button,body:not(.dark) .pvx-cx-pv{color:#14181F}',
+    'body:not(.dark) .pvx-cx-list button.danger{color:#D92B22}',
+    'body:not(.dark) .pvx-cx-list [role=separator]{background:rgba(15,23,42,.10)}',
+    '@media (pointer:coarse){.pvx-cx-list button{min-height:44px}}',
+    '.pvx-cx.sheet .pvx-cx-panel{left:8px!important;right:8px;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:auto;max-width:none;min-width:0;transform-origin:50% 100%;animation-name:pvxCxUp}',
+    '.pvx-cx.sheet .pvx-cx-list{max-height:62vh}',
+    '.pvx-cx.sheet .pvx-cx-list button{justify-content:center;min-height:48px;font-size:1.0625rem}',
+    '.pvx-cx-cancel{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;background:#1A2438;border:1px solid rgba(255,255,255,.10);color:#EEF3F8;font:700 1.0625rem/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;cursor:pointer}',
+    'body:not(.dark) .pvx-cx-cancel{background:#FFFFFF;border-color:rgba(15,23,42,.10);color:#14181F}',
+    '.pvx-cx-cancel:focus-visible{outline:2px solid #38BDD2;outline-offset:2px}',
+    '.pvx-cx.out{opacity:0;transition:opacity .12s ease}',
+    '.pvx-cx-lift{scale:1.02;transition:scale .16s ease}',
+    '@keyframes pvxCxIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}',
+    '@keyframes pvxCxUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}',
+    '@keyframes pvxCxFade{from{opacity:0}to{opacity:1}}',
+    '@media (prefers-reduced-motion:reduce){.pvx-cx-panel,.pvx-cx.dim{animation:none}.pvx-cx-lift{scale:none}}',
+    '@media (forced-colors:active){.pvx-cx-list,.pvx-cx-pv,.pvx-cx-cancel{border:1px solid CanvasText}}'
+  ].join('\n');
+  var cur = null, lastOpen = 0;
+  function css() { if (document.getElementById('pvx-ctx-css')) return; var s = document.createElement('style'); s.id = 'pvx-ctx-css'; s.textContent = CSS; document.head.appendChild(s); }
+  function rmo() { try { return matchMedia('(prefers-reduced-motion:reduce)').matches; } catch (e) { return false; } }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function norm(items) {
+    var a = [], d = [];
+    (items || []).forEach(function (i) {
+      if (!i) return; if (i.sep) { a.push(i); return; }
+      if (i.sub) { i = Object.assign({}, i, { sub: norm(i.sub) }); if (!i.sub.length) return; }
+      (i.danger ? d : a).push(i);
+    });
+    if (d.length) { a.push({ sep: 1 }); a = a.concat(d); }
+    var out = []; a.forEach(function (i) { if (i.sep && (!out.length || out[out.length - 1].sep)) return; out.push(i); });
+    while (out.length && out[out.length - 1].sep) out.pop();
+    return out;
+  }
+  function focusEl(el) { if (!el) return; try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
+  function close(back) {
+    if (!cur) return; var c = cur; cur = null;
+    document.removeEventListener('keydown', c.key, true); window.removeEventListener('resize', c.away); window.removeEventListener('wheel', c.sc, true); window.removeEventListener('touchmove', c.sc, true);
+    if (c.lift) c.lift.classList.remove(c.liftCls);
+    c.root.classList.add('out'); setTimeout(function () { c.root.remove(); }, rmo() ? 0 : 130);
+    if (c.onClose) try { c.onClose(); } catch (e) { }
+    if (back !== false && c.anchor && c.anchor.isConnected) focusEl(c.anchor);
+  }
+  function open(o) {
+    close(false); css();
+    var items = norm(o.items);
+    if (!items.length) return null;
+    var phone = window.innerWidth < 600;
+    var root = document.createElement('div');
+    root.className = 'pvx-cx' + (phone ? ' sheet dim' : '') + (o.preview && !phone ? ' dim' : '');
+    var panel = document.createElement('div'); panel.className = 'pvx-cx-panel';
+    root.appendChild(panel);
+    if (o.preview) { var pv = document.createElement('div'); pv.className = 'pvx-cx-pv'; pv.setAttribute('aria-hidden', 'true'); pv.innerHTML = o.preview; panel.appendChild(pv); }
+    var list = document.createElement('div'); list.className = 'pvx-cx-list'; list.setAttribute('role', 'menu'); list.setAttribute('aria-label', o.label || 'Actions');
+    panel.appendChild(list);
+    var cancel = null;
+    if (phone) { cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'pvx-cx-cancel'; cancel.textContent = 'Cancel'; panel.appendChild(cancel); }
+    var c = { root: root, panel: panel, list: list, anchor: o.anchor || null, onClose: o.onClose, lift: o.lift || null, liftCls: o.liftClass || 'pvx-cx-lift', stack: [] };
+    function draw(level, title) {
+      var h = '';
+      if (title) h += '<button type="button" role="menuitem" class="back" data-back="1"><span class="c" aria-hidden="true">‹</span><span class="l">' + esc(title) + '</span></button><div role="separator"></div>';
+      level.forEach(function (it, i) {
+        if (it.sep) { h += '<div role="separator"></div>'; return; }
+        var ck = it.checked !== undefined;   /* n204: an option can show a checkmark (the current choice) */
+        h += '<button type="button" role="' + (ck ? 'menuitemradio' : 'menuitem') + '"' + (ck ? ' aria-checked="' + !!it.checked + '"' : '') + ' data-i="' + i + '"' + ((it.danger || it.disabled) ? ' class="' + (it.danger ? 'danger' : '') + (it.disabled ? ' off' : '') + '"' : '') + (it.disabled ? ' aria-disabled="true"' : '') + (it.sub ? ' aria-haspopup="menu"' : '') + '>' + (ck ? '<svg class="k" viewBox="0 0 24 24" aria-hidden="true"' + (it.checked ? '' : ' style="visibility:hidden"') + '><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '') + '<span class="l">' + esc(it.label) + '</span>' + (it.sub ? '<span class="c" aria-hidden="true">›</span>' : '') + '</button>';
+      });
+      list.innerHTML = h; list.scrollTop = 0; c.level = level;
+      focusEl(list.querySelector('button[data-i]:not([aria-disabled])') || list.querySelector('button'));
+    }
+    function enter(it) { c.stack.push(c.level); draw(it.sub, it.label); }
+    function back() { if (!c.stack.length) return false; draw(c.stack.pop(), null); return true; }
+    function pick(btn) {
+      if (btn.hasAttribute('data-back')) { back(); return; }
+      var it = c.level[+btn.getAttribute('data-i')]; if (!it || it.disabled) return;
+      if (it.sub) { enter(it); return; }
+      close(false); var a = c.anchor;
+      try { it.act && it.act(); } finally { setTimeout(function () { var f = document.activeElement; if ((!f || f === document.body) && a && a.isConnected) focusEl(a); }, 0); }
+    }
+    list.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; e.stopPropagation(); pick(b); });
+    if (cancel) cancel.addEventListener('click', function (e) { e.stopPropagation(); close(true); });
+    root.addEventListener('pointerdown', function (e) { if (e.target === root) { e.preventDefault(); e.stopPropagation(); close(true); } });
+    root.addEventListener('click', function (e) { if (e.target === root) { e.stopPropagation(); close(true); } });
+    root.addEventListener('contextmenu', function (e) { e.preventDefault(); if (e.target === root) close(true); });
+    c.key = function (e) {
+      if (!cur || cur !== c) return;
+      var bs = [].slice.call(list.querySelectorAll('button')); if (cancel) bs.push(cancel);
+      var i = bs.indexOf(document.activeElement), n = null;
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
+      if (e.key === 'Tab') { e.preventDefault(); close(true); return; }
+      if (e.key === 'ArrowDown') n = (i + 1) % bs.length; else if (e.key === 'ArrowUp') n = (i - 1 + bs.length) % bs.length;
+      else if (e.key === 'Home') n = 0; else if (e.key === 'End') n = bs.length - 1;
+      else if (e.key === 'ArrowRight') { var b = document.activeElement; if (b && b.getAttribute('aria-haspopup')) { e.preventDefault(); pick(b); } return; }
+      else if (e.key === 'ArrowLeft') { if (back()) e.preventDefault(); return; }
+      if (n !== null) { e.preventDefault(); e.stopPropagation(); focusEl(bs[n]); }
+    };
+    c.away = function () { close(false); };
+    c.sc = function (e) { if (cur === c && !(e.target && e.target.nodeType === 1 && c.panel.contains(e.target))) close(false); };
+    document.body.appendChild(root);
+    cur = c; lastOpen = Date.now();
+    if (c.lift) c.lift.classList.add(c.liftCls);
+    draw(items, null);
+    if (!phone) {
+      var W = window.innerWidth, H = window.innerHeight, pw = panel.offsetWidth, ph = panel.offsetHeight, x, y, ox = '0', oy = '0';
+      if (o.anchor && (o.x == null || o.y == null)) {
+        var r = o.anchor.getBoundingClientRect();
+        x = Math.min(Math.max(8, r.left + r.width / 2 - pw / 2), W - pw - 8); ox = '50%';
+        if (r.bottom + 8 + ph <= H - 8 || r.top - 8 - ph < 8) { y = Math.min(r.bottom + 8, H - ph - 8); oy = '0'; } else { y = r.top - 8 - ph; oy = '100%'; }
+      } else {
+        x = o.x; y = o.y;
+        if (x + pw > W - 8) { x = Math.max(8, x - pw); ox = '100%'; }
+        if (y + ph > H - 8) { y = Math.max(8, y - ph); oy = '100%'; }
+      }
+      panel.style.left = Math.round(x) + 'px'; panel.style.top = Math.round(Math.max(8, y)) + 'px';
+      panel.style.setProperty('--ox', ox); panel.style.setProperty('--oy', oy);
+      list.style.maxHeight = (H - 16 - (o.preview ? panel.querySelector('.pvx-cx-pv').offsetHeight + 8 : 0)) + 'px';
+    }
+    document.addEventListener('keydown', c.key, true);
+    window.addEventListener('resize', c.away); window.addEventListener('wheel', c.sc, { capture: true, passive: true }); window.addEventListener('touchmove', c.sc, { capture: true, passive: true });   /* a scroll by the person closes it; programmatic smooth scrolls don't */
+    return c;
+  }
+  function editable(t) { return !!(t && t.closest && t.closest('input,textarea,select,[contenteditable=""],[contenteditable=true]')); }
+  function bind(sel, build, opt) {
+    opt = opt || {};
+    function show(el, e, how) {
+      var o = build(el, how); if (!o || !o.items) return false;
+      var m = open(Object.assign({ anchor: el }, o, how === 'hold' ? { x: null, y: null, preview: opt.holdPreview ? o.preview : null, lift: o.lift === undefined ? el : o.lift } : how === 'key' ? { x: null, y: null, preview: null } : { x: e.clientX, y: e.clientY, preview: null, lift: null }));
+      return !!m;
+    }
+    document.addEventListener('contextmenu', function (e) {
+      if (editable(e.target)) return;
+      var el = e.target.closest && e.target.closest(sel); if (!el) return;
+      if (opt.skip && opt.skip(el, e)) return;
+      if (Date.now() - lastOpen < 700 && cur) { e.preventDefault(); return; }   /* a touch hold already opened it */
+      var how = (!e.clientX && !e.clientY) ? 'key' : 'click';
+      if (show(el, e, how)) e.preventDefault();
+    }, true);
+    var t = 0, sx = 0, sy = 0, eat = 0;
+    function clear() { clearTimeout(t); t = 0; }
+    document.addEventListener('pointerdown', function (e) {
+      clear(); if (e.button > 0 || editable(e.target)) return;
+      if (opt.touchOnly && e.pointerType === 'mouse') return;
+      var el = e.target.closest && e.target.closest(sel); if (!el) return;
+      if (opt.skip && opt.skip(el, e)) return;
+      sx = e.clientX; sy = e.clientY;
+      t = setTimeout(function () {
+        t = 0; if (cur && Date.now() - lastOpen < 700) return; if (opt.beforeHold) try { opt.beforeHold(el); } catch (x) { }
+        if (show(el, e, 'hold')) { eat = Date.now(); /* n517: no haptic in Directory (n510) */ }
+      }, opt.holdMs || 500);
+    }, true);
+    document.addEventListener('pointermove', function (e) { if (t && (Math.abs(e.clientX - sx) > 8 || Math.abs(e.clientY - sy) > 8)) clear(); }, { passive: true, capture: true });
+    ['pointerup', 'pointercancel', 'dragstart'].forEach(function (k) { document.addEventListener(k, function (e) { clear(); if (k === 'dragstart' && cur && Date.now() - lastOpen < 1500) close(false); }, true); });
+    document.addEventListener('click', function (e) { if (eat && Date.now() - eat < 900) { eat = 0; e.preventDefault(); e.stopPropagation(); } }, true);
+  }
+  window.PvxCtx = { open: open, close: close, bind: bind, isOpen: function () { return !!cur; } };
+})();
+</script>
+<script id="pvx-n517-js">
+/* PVX-N517 · Directory against Apple's HIG: Buttons, Context menus, Dock menus (claude/hig-audit-directory-buttons-contextmenus-dockmenus.md)
+   - a save in the profile's editors is prominent only while it has something to save (one or two prominent buttons a view)
+   - a person's context menu (the suite's PvxCtx) on cards, New to Shoreline, the profile's people, Organization's chart and List
+   - the Dock menu's shortcuts (manifest): #find, #show=favorites, #show=doctors, #view=org, acted on once and tidied */
+(function(){
+  if(window.__pvxN517) return; window.__pvxN517=1;
+  function $(s,r){ return (r||document).querySelector(s); }
+  function editing(){ try{ return !!dirEditMode; }catch(e){ return false; } }
+  function person(id){ try{ return byId(Number(id))||null; }catch(e){ return null; } }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  var NOEV={stopPropagation:function(){},preventDefault:function(){}};
+
+  /* ── Buttons: prominence follows what there is to save ── */
+  function dirty(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var ed=t.closest('#introEditor,#relEditor'); if(!ed) return;
+    if(e.type==='click' && !t.closest('.dx-btn:not(.n517-save)')) return;
+    var b=ed.querySelector('.n517-save'); if(b) b.classList.add('primary');
+  }
+  document.addEventListener('input',dirty,true);
+  document.addEventListener('change',dirty,true);
+  document.addEventListener('click',dirty,true);
+
+  /* ── Context menus ── */
+  var SEL='.emp-card,.new-card,.person-chip,.oc-o-person,.oc-relation[data-profile],.oc-card';
+  function pid(el){
+    if(el.classList.contains('emp-card')&&el.dataset.id) return Number(el.dataset.id);
+    if(el.dataset.profile) return Number(el.dataset.profile);
+    var m=(el.getAttribute('onclick')||'').match(/(?:openDrawer|orgFocus)\((\d+)\)/); if(m) return Number(m[1]);
+    if(el.classList.contains('oc-card')){
+      var n=((el.querySelector('strong')||{}).textContent||'').trim();
+      try{ var p=EMPLOYEES.find(function(x){ return x.name===n; }); if(p) return p.id; }catch(e){}
+    }
+    return null;
+  }
+  function touch(){ try{ return matchMedia('(pointer:coarse)').matches; }catch(e){ return false; } }
+  function items(id){
+    var p=person(id); if(!p) return null;
+    var fav=false; try{ fav=isFav(id); }catch(e){}
+    var pinned=false; try{ pinned=id===DIR_PINNED_ID; }catch(e){}
+    var phone=(p.phone||'').trim(), email=(p.email||'').trim(), ext=String(p.ext||'').trim();
+    return [
+      { label:'Open profile', act:function(){ openDrawer(id); } },
+      (fav&&pinned)?null:{ label:fav?'Remove from favorites':'Add to favorites', act:function(){ toggleFav(id,NOEV); } },
+      { label:'Share profile…', act:function(){ openShare(id); } },
+      { sep:1 },
+      email?{ label:'Email…', act:function(){ location.href='mailto:'+email; } }:null,
+      (phone&&touch())?{ label:'Call', act:function(){ location.href='tel:'+phone.replace(/[^\d+]/g,''); } }:null,
+      phone?{ label:'Copy phone number', act:function(){ copyPhone(phone,NOEV); } }:null,
+      ext?{ label:'Copy extension', act:function(){ copyExt(ext,NOEV); } }:null,
+      editing()?{ label:'Remove from the directory', danger:true, act:function(){ deleteContact(id,NOEV); } }:null
+    ];
+  }
+  function selIn(el){ try{ var s=getSelection(); return !!(s&&!s.isCollapsed&&s.anchorNode&&el.contains(s.anchorNode)); }catch(e){ return false; } }
+  function bind(){
+    if(!window.PvxCtx) return;
+    PvxCtx.bind(SEL,function(el){
+      var id=pid(el); if(id==null) return null;
+      var p=person(id), it=items(id); if(!p||!it) return null;
+      return { items:it, label:'Actions for '+p.name, preview:'<b>'+esc(p.name)+'</b><small>'+esc(p.title||'')+'</small>' };
+    },{ holdPreview:true, skip:function(el){ return selIn(el); } });
+  }
+  /* Directory's own Esc / ⌘. handlers run before the menu's: with a menu open, those keys close the menu only */
+  function menuKey(e){
+    if(!window.PvxCtx||!PvxCtx.isOpen()) return false;
+    if(e.key==='Escape'||(e.key==='.'&&(e.metaKey||e.ctrlKey))){ e.preventDefault(); e.stopImmediatePropagation(); PvxCtx.close(true); return true; }
+    return false;
+  }
+  function guardKeys(){   /* n508's hook gets the keys first of all (window, capture): the menu goes ahead of it */
+    var k0=window.pvxN508Key; if(k0&&k0.__n517) return;
+    var k=function(e){ if(menuKey(e)) return; if(k0) return k0.apply(this,arguments); }; k.__n517=1; window.pvxN508Key=k;
+  }
+  window.addEventListener('keydown',menuKey,true);
+
+  /* ── Dock menu: the manifest's shortcuts ── */
+  var CMDS={'find':1,'show=favorites':1,'show=doctors':1,'view=org':1}, last={h:'',t:0};
+  function ready(){ return !!document.querySelector('#empGrid .emp-card'); }
+  function act(hash){
+    var h=String(hash||'').replace(/^#/,''); if(!CMDS[h]) return false;
+    try{ history.replaceState(history.state,'',location.pathname+location.search); }catch(e){}
+    if(last.h===h && Date.now()-last.t<2000) return true;
+    last={h:h,t:Date.now()};
+    var n=0;(function go(){
+      if(!ready()){ if(++n<60) setTimeout(go,100); return; }
+      try{ if(window.PvxCtx&&PvxCtx.isOpen()) PvxCtx.close(false); }catch(e){}
+      try{ var d=document.getElementById('drawer'); if(d&&d.classList.contains('open')) closeDrawer(); }catch(e){}
+      if(h==='view=org'){ setView('org'); return; }
+      setView('directory');
+      if(h==='find'){ var i=document.getElementById('searchInput'); if(i){ i.focus(); try{ i.select(); }catch(e){} } return; }
+      var f=h==='show=favorites'?'Favorites':'Doctors';
+      var c=[].slice.call(document.querySelectorAll('.chip')).find(function(x){ return (x.getAttribute('onclick')||'').indexOf("setFilter('"+f+"'")===0; });
+      if(c) setFilter(f,c);
+    })();
+    return true;
+  }
+  window.pvxN517Shortcut=act;
+  function boot(){
+    bind(); guardKeys();
+    if(location.hash) setTimeout(function(){ act(location.hash); },350);   /* after n507 has put Directory back where it was */
+    window.addEventListener('hashchange',function(){ act(location.hash); });
+    try{ if('launchQueue' in window) launchQueue.setConsumer(function(p){ if(p&&p.targetURL){ try{ act(new URL(p.targetURL).hash); }catch(e){} } }); }catch(e){}
+  }
+  if(document.readyState==='complete') boot(); else window.addEventListener('load',boot);
 })();
 </script>
 <script id="pvx-n500-js">
