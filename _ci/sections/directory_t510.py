@@ -94,7 +94,7 @@ async def s_t510(br):
     await pg.evaluate("window.__n510p=0;window.print=function(){window.__n510p++;};0")
     await pg.click('#drawer [onclick^="openShare"]'); await pg.wait_for_timeout(500)
     b = await pg.evaluate("(()=>{const b=document.querySelector('#shareScrim .dx-foot .n510-printb');return b&&{t:b.textContent.trim(),tip:b.title,first:b===b.parentNode.firstElementChild}})()")
-    ok('the profile’s Share sheet has Print…, first in its row, its tooltip giving the key (Ctrl+P off a Mac)', b and b['t'] == 'Print…' and 'Ctrl+P' in b['tip'] and b['first'], b)
+    ok('the profile’s Share sheet has Print profile… (n516; was Print…), first in its row, its tooltip giving the key (Ctrl+P off a Mac)', b and b['t'] == 'Print profile…' and 'Ctrl+P' in b['tip'] and b['first'], b)
     await pg.click('#shareScrim .n510-printb'); await pg.wait_for_timeout(400)
     await until(pg, "document.getElementById('shareScrim').classList.contains('pvx-closed')", 2500)
     ok('Print… closes the sheet and opens printing, with the profile still open behind', await pg.evaluate("window.__n510p===1 && document.getElementById('shareScrim').classList.contains('pvx-closed') && document.getElementById('drawer').classList.contains('open')"),

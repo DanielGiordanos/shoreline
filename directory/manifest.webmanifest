@@ -26,5 +26,65 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "shortcuts": [
+    {
+      "name": "Find a person",
+      "short_name": "Find",
+      "description": "Search by name, role, department or phone number",
+      "url": "/directory/#find",
+      "icons": [
+        {
+          "src": "sc-find.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Favorites",
+      "short_name": "Favorites",
+      "description": "The colleagues you starred",
+      "url": "/directory/#show=favorites",
+      "icons": [
+        {
+          "src": "sc-favorites.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Doctors",
+      "short_name": "Doctors",
+      "description": "The hospital’s doctors and specialists",
+      "url": "/directory/#show=doctors",
+      "icons": [
+        {
+          "src": "sc-doctors.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Organization",
+      "short_name": "Organization",
+      "description": "Who reports to whom",
+      "url": "/directory/#view=org",
+      "icons": [
+        {
+          "src": "sc-org.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "launch_handler": {
+    "client_mode": [
+      "focus-existing",
+      "auto"
+    ]
+  }
 }

@@ -50,7 +50,7 @@ async def s_t504(br):
     ok('editing: the message and the button are in plain words (“Done editing”, no “click”)', not ed['tbad'] and ed['toast'].startswith('Editing is on') and ed['btn'] == 'Done editing', ed)
     await pg.evaluate("openAddModal()"); await pg.wait_for_timeout(500)
     plus = await pg.evaluate("(()=>{const b=document.querySelector('[onclick=\"openAddModal()\"]');return b?{typed:/\\uFF0B|\\+/.test(b.textContent),svg:!!b.querySelector('svg'),text:b.innerText.trim()}:null})()")
-    ok('the Add team member tile uses a plus symbol, not a typed “＋”', plus and plus['svg'] and not plus['typed'] and plus['text'] == 'Add team member', plus)
+    ok('the Add team member tile uses a plus symbol, not a typed “＋”', plus and plus['svg'] and not plus['typed'] and plus['text'].rstrip('…') == 'Add team member', plus)
     await pg.evaluate("submitAddContact()"); await pg.wait_for_timeout(500)
     er = await pg.evaluate("(f)=>{const bad=eval(f);const t=document.getElementById('toast');return {text:(t.querySelector('.toast-msg')||t).textContent.trim(),role:t.getAttribute('role'),bad:bad(t.innerText),x:!!t.querySelector('.toast-x'),focus:document.activeElement&&document.activeElement.id}}", BAD504)
     ok('Add contact with no name says what to enter, as an alert that stays, and puts the cursor in First name (it said “⚠ Please enter a name”)', er['text'] == 'Enter a first or last name.' and er['role'] == 'alert' and er['x'] and not er['bad'] and er['focus'] == 'f-firstName', er)
