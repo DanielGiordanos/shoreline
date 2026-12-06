@@ -7861,11 +7861,11 @@ return html+'</div>';
 function reportingEditorHTML(emp){
 const m=orgManagers(emp), depts=[...new Set(EMPLOYEES.map(e=>e.dept).filter(Boolean))].sort();
 const people=EMPLOYEES.filter(e=>e.id!==emp.id).slice().sort((a,b)=>a.name.localeCompare(b.name));
-const opts=(sel)=>`<option value="">— choose —</option>`+people.map(p=>`<option value="${p.id}" ${Number(sel)===p.id?'selected':''}>${escH(p.name)} · ${escH(p.title||'')}</option>`).join('');
+const opts=(sel)=>`<option value="">Choose a person</option>`+people.map(p=>`<option value="${p.id}" ${Number(sel)===p.id?'selected':''}>${escH(p.name)} · ${escH(p.title||'')}</option>`).join('');
 return`<div class="drawer-editor" id="relEditor" data-id="${emp.id}" data-dirty="0" onchange="relMarkDirty()">
     <div class="drawer-editor-title">Edit relationships</div>
     <div class="dx-label">Reports to (permanent) — ${m.source==='explicit'?'set explicitly':m.source==='text'?'currently derived from the “Reports To” text':'not recorded'}</div>
-    <div class="org-mgr-rows" id="relMgrRows">${m.ids.map(id=>`<div class="lang-editor-row"><select class="dx-select rel-mgr">${opts(id)}</select><button class="dx-btn" type="button" aria-label="Remove manager" onclick="this.closest('.lang-editor-row').remove()"><svg class="n517-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('')}</div>
+    <div class="org-mgr-rows" id="relMgrRows">${m.ids.map(id=>`<div class="lang-editor-row"><select class="dx-select rel-mgr" aria-label="Reports to">${opts(id)}</select><button class="dx-btn" type="button" aria-label="Remove manager" onclick="this.closest('.lang-editor-row').remove()"><svg class="n517-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('')}</div>
     <div class="dx-foot" style="margin-top:6px"><button class="dx-btn" type="button" onclick="relAddMgr()"><svg class="n517-plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add manager</button>${m.source==='explicit'?`<button class="dx-btn" type="button" onclick="relResetText(${emp.id})">Use “Reports To” text instead</button>`:''}</div>
     ${m.external.length?`<div class="dx-hint">Unresolved in text: ${m.external.map(escH).join(', ')} — not in this directory; kept as-is until you set a manager explicitly.</div>`:''}
     <div class="dx-label" style="margin-top:10px">Service lead for</div>
@@ -7878,7 +7878,7 @@ return`<div class="drawer-editor" id="relEditor" data-id="${emp.id}" data-dirty=
 }
 function relSupRowHTML(s, opts){ return`<div class="dx-note" style="margin-bottom:6px"><div class="dx-row" style="margin-bottom:6px"><select class="dx-select rs-who" aria-label="Supervisor">${opts(s.supervisorId)}</select><button class="dx-btn" type="button" aria-label="Remove supervision" style="flex:0 0 auto" onclick="this.closest('.dx-note').remove()"><svg class="n517-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="dx-row"><input class="form-input rs-from" type="date" aria-label="From" value="${escA(s.from||'')}"><input class="form-input rs-to" type="date" aria-label="To" value="${escA(s.to||'')}"></div><input class="form-input rs-note" style="margin-top:6px" maxlength="120" placeholder="Note (optional)" value="${escA(s.note||'')}"></div>`; }
-function relAddMgr(){ const t=document.getElementById('relPeopleOpts').innerHTML; document.getElementById('relMgrRows').insertAdjacentHTML('beforeend',`<div class="lang-editor-row"><select class="dx-select rel-mgr">${t}</select><button class="dx-btn" type="button" aria-label="Remove manager" onclick="this.closest('.lang-editor-row').remove()"><svg class="n517-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`); }
+function relAddMgr(){ const t=document.getElementById('relPeopleOpts').innerHTML; document.getElementById('relMgrRows').insertAdjacentHTML('beforeend',`<div class="lang-editor-row"><select class="dx-select rel-mgr" aria-label="Reports to">${t}</select><button class="dx-btn" type="button" aria-label="Remove manager" onclick="this.closest('.lang-editor-row').remove()"><svg class="n517-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`); }
 function relAddSup(){ const t=document.getElementById('relPeopleOpts').innerHTML; document.getElementById('relSupRows').insertAdjacentHTML('beforeend', relSupRowHTML({}, ()=>t)); }
 function relResetText(id){ const emp=byId(id); if(!emp) return; delete emp.managerIds; saveEmployees(); openDrawer(id); showToast('Reporting now follows the “Reports To” text'); }
 function relMarkDirty(){ const r=document.getElementById('relEditor'); if(r) r.dataset.dirty='1'; }
@@ -7949,7 +7949,7 @@ dirExtInit();
     <div class="dx-title" id="shareTitle">Share profile</div>
     <div class="dx-sub">Send a link that opens this colleague’s directory profile.</div>
     <div id="shareBody"></div>
-    <div class="dx-foot"><span class="spacer"></span><button class="dx-btn" type="button" onclick="dxClose('shareScrim')">Close</button></div>
+    <div class="dx-foot"><span class="spacer"></span><button class="dx-btn" type="button" onclick="dxClose('shareScrim')">Done</button></div>
   </div>
 </div>
 <!-- Report a problem -->
@@ -8327,7 +8327,7 @@ function outline(){
   return `<nav class="oc-outline" aria-label="Reporting structure as a list"><ul>${roots.map(item).join('')}</ul></nav>`;
 }
 function side(){const k=selected,p=people[k],g=groups[k]?.();const parents=managers[k]||[];const children=Object.keys(managers).filter(c=>managers[c].includes(k));const link=c=>`<button type="button" class="oc-relation" data-oc="${c}"><span>${escH(name(c))}</span><span aria-hidden="true">›</span></button>`;return`<aside class="oc-side"><div class="oc-eyebrow">${g?'Team':'Selected colleague'}</div><h3>${escH(name(k))}</h3><p>${g?g.length+' colleagues':escH(title(k))}</p>${k==='gregory'?'<h4>Scope of Leadership</h4><p>Oversees the hospital as a whole and leads non-physician staff. Heather leads the doctors at the same leadership level.</p>':k==='heather'?'<h4>Scope of Leadership</h4><p>Oversees the doctors alongside Gregory, who has hospital-wide oversight. Both oversee Kelley Harpin, Veterinarian Lead.</p>':''}${parents.length?'<h4>'+(parents.length>1?'Shared Reporting':'Reports to')+'</h4>'+parents.map(link).join(''):''}${children.length?'<h4>Direct teams & reports</h4>'+children.map(link).join(''):''}${g?'<div class="oc-roster">'+g.map(e=>`<button type="button" class="oc-relation" data-profile="${e.id}"><span>${escH(e.name)}<small>${escH(e.id===people.daniel?.id?titles.daniel:e.title||'')}</small></span><span aria-hidden="true">›</span></button>`).join('')+'</div>':''}${k==='nelson'?'<h4>Contact</h4><a class="oc-relation" href="tel:+14757319407">(475) 731-9407</a>':''}${k==='joe'?'<h4>Contact</h4><a class="oc-relation" href="tel:+18453252935">(845) 325-2935</a><a class="oc-relation" href="mailto:Joe.Beck@vca.com">Joe.Beck@vca.com</a>':''}${p?.id?`<button class="disposition-card admit oc-profile" type="button" data-profile="${p.id}" aria-label="Open profile"><span class="dc-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5.5 20a6.5 6.5 0 0 1 13 0"/></svg></span><span class="dc-body"><span class="dc-title">Open profile</span></span><span class="dc-arrow"><svg viewBox="0 0 24 24"><path d="M7 7L17 17"/><path d="M17 11v6h-6"/></svg></span></button>`:''}${k==='stephanie'?'<h4>Head Purchaser</h4><p>Reports to Gregory Lalka and Kristina Staff.</p><h4>Technician</h4><p>Reports to Brandy Fellin and Kimberly Hulme.</p>':''}${['brandy','kimberly'].includes(k)?'<p class="oc-note">Positioned below client services management; reporting lines connect to hospital leadership.</p>':''}</aside>`;}
-renderOrgView=function(){if(dirView!=='org')return;const host=document.getElementById('orgView');if(!host)return;host.innerHTML=`<section class="oc-shell"><header class="oc-header"><div><div class="oc-eyebrow">Shoreline · Organization</div><h2>Reporting structure</h2></div><div class="oc-controls"><button type="button" data-zoom="out" aria-label="Zoom out">−</button><span>${Math.round(scale*100)}%</span><button type="button" data-zoom="in" aria-label="Zoom in">+</button><button type="button" data-zoom="fit" title="Fit the whole chart (overview)">Overview</button><button type="button" data-zoom="100">100%</button><button type="button" data-oclist aria-pressed="${listMode}">List</button></div></header><div class="oc-legend"><span><i></i>Reports to</span><span><i class="shared"></i>Shared Reporting</span></div>${(!listMode&&scale<.7)?'<p class="oc-overview-note" role="note">Overview: the chart is scaled to fit, so names are too small to read. Choose <b>100%</b> to read it, or <b>List</b> for the same structure as text.</p>':''}${listMode?outline():''}<div class="oc-layout"${listMode?' hidden':''}><div class="oc-viewport" tabindex="0" aria-label="Organization chart. Scroll horizontally to explore."><div class="oc-size" style="width:${2130*scale}px;height:${1260*scale}px"><div class="oc-canvas" style="transform:scale(${scale})">${lines()}<div class="oc-band" style="left:60px;top:136px">Hospital Leadership</div><div class="oc-band" style="left:60px;top:650px">Client Services</div><div class="oc-band" style="left:60px;top:850px">Medical Team</div><div class="oc-band" style="left:1280px;top:850px">Purchasing &amp; Clinical Support</div><div class="oc-band" style="left:1840px;top:480px">Administrative Support</div><div class="oc-band" style="left:740px;top:480px">Technician Supervision</div><div class="oc-band" style="left:1560px;top:480px">Facilities</div><div class="oc-band" style="left:340px;top:868px">Internship Program</div>${Object.keys(pos).map(card).join('')}</div></div></div>${side()}</div></section>`;host.querySelectorAll('[data-oc]').forEach(b=>b.onclick=()=>{const v=host.querySelector('.oc-viewport'),x=v.scrollLeft,y=v.scrollTop;selected=b.dataset.oc;renderOrgView();const next=host.querySelector('.oc-viewport');next.scrollLeft=x;next.scrollTop=y;host.querySelector(`.oc-card[data-oc="${selected}"]`)?.focus({preventScroll:true});});host.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openDrawer(Number(b.dataset.profile)));host.querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>{scale=b.dataset.zoom==='fit'?Math.max(.35,Math.min(1,host.querySelector('.oc-viewport').clientWidth/2130)):b.dataset.zoom==='100'?1:Math.max(.35,Math.min(1.25,scale+(b.dataset.zoom==='in'?.1:-.1)));listMode=false;renderOrgView();host.querySelector('[data-zoom="'+b.dataset.zoom+'"]')?.focus();});host.querySelectorAll('[data-oclist]').forEach(b=>b.onclick=()=>{listMode=!listMode;renderOrgView();host.querySelector('[data-oclist]')?.focus();});};
+renderOrgView=function(){if(dirView!=='org')return;const host=document.getElementById('orgView');if(!host)return;host.innerHTML=`<section class="oc-shell"><header class="oc-header"><div><div class="oc-eyebrow">Shoreline · Organization</div><h2>Reporting structure</h2></div><div class="oc-controls" role="group" aria-label="Chart controls"><!-- PVX-N520 --><div class="n520-zoom" role="group" aria-label="Zoom" data-list="${listMode}"><button type="button" data-zoom="out" aria-label="Zoom out" aria-keyshortcuts="Alt+-"${listMode?' aria-disabled="true"':''}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4.5 4.5M7.5 10.5h6"/></svg></button><span class="n520-zl">${Math.round(scale*100)}%</span><button type="button" data-zoom="in" aria-label="Zoom in" aria-keyshortcuts="Alt+="${listMode?' aria-disabled="true"':''}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4.5 4.5M7.5 10.5h6M10.5 7.5v6"/></svg></button><i class="n520-sep" aria-hidden="true"></i><button type="button" data-zoom="fit" aria-keyshortcuts="Alt+9"${listMode?' aria-disabled="true"':''}>Fit</button><i class="n520-sep" aria-hidden="true"></i><button type="button" data-zoom="100" aria-keyshortcuts="Alt+0"${listMode?' aria-disabled="true"':''}>Actual size</button></div><div class="n520-seg" role="radiogroup" aria-label="Show the structure as"><button type="button" role="radio" data-occhart aria-checked="${!listMode}" tabindex="${listMode?-1:0}" title="Show the reporting structure as a chart">Chart</button><button type="button" role="radio" data-oclist aria-checked="${listMode}" tabindex="${listMode?0:-1}">List</button></div></div></header><div class="oc-legend"><span><i></i>Reports to</span><span><i class="shared"></i>Shared Reporting</span></div>${(!listMode&&scale<.7)?'<p class="oc-overview-note" role="note">The chart is scaled to fit, so names are too small to read. Choose <b>Actual size</b> to read it, or <b>List</b> for the same structure as text.</p>':''}${listMode?outline():''}<div class="oc-layout"${listMode?' hidden':''}><div class="oc-viewport" tabindex="0" aria-label="Organization chart. Scroll horizontally to explore."><div class="oc-size" style="width:${2130*scale}px;height:${1260*scale}px"><div class="oc-canvas" style="transform:scale(${scale})">${lines()}<div class="oc-band" style="left:60px;top:136px">Hospital Leadership</div><div class="oc-band" style="left:60px;top:650px">Client Services</div><div class="oc-band" style="left:60px;top:850px">Medical Team</div><div class="oc-band" style="left:1280px;top:850px">Purchasing &amp; Clinical Support</div><div class="oc-band" style="left:1840px;top:480px">Administrative Support</div><div class="oc-band" style="left:740px;top:480px">Technician Supervision</div><div class="oc-band" style="left:1560px;top:480px">Facilities</div><div class="oc-band" style="left:340px;top:868px">Internship Program</div>${Object.keys(pos).map(card).join('')}</div></div></div>${side()}</div></section>`;host.querySelectorAll('[data-oc]').forEach(b=>b.onclick=()=>{const v=host.querySelector('.oc-viewport'),x=v.scrollLeft,y=v.scrollTop;selected=b.dataset.oc;renderOrgView();const next=host.querySelector('.oc-viewport');next.scrollLeft=x;next.scrollTop=y;host.querySelector(`.oc-card[data-oc="${selected}"]`)?.focus({preventScroll:true});});host.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openDrawer(Number(b.dataset.profile)));host.querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>{if(b.getAttribute('aria-disabled')==='true')return;scale=b.dataset.zoom==='fit'?Math.max(.35,Math.min(1,host.querySelector('.oc-viewport').clientWidth/2130)):b.dataset.zoom==='100'?1:Math.max(.35,Math.min(1.25,scale+(b.dataset.zoom==='in'?.1:-.1)));listMode=false;renderOrgView();host.querySelector('[data-zoom="'+b.dataset.zoom+'"]')?.focus();});host.querySelectorAll('[data-oclist],[data-occhart]').forEach(b=>b.onclick=()=>{const L=b.hasAttribute('data-oclist');if(listMode===L)return;listMode=L;renderOrgView();host.querySelector(L?'[data-oclist]':'[data-occhart]')?.focus();});};
 const previousFocus=orgFocus;orgFocus=function(id){const k=Object.keys(people).find(k=>people[k]?.id===id)||Object.keys(groups).find(k=>groups[k]().some(e=>e.id===id));if(k){selected=k;setView('org');}else openDrawer(id);};
 
 function formatPhone(value){const digits=String(value||'').replace(/\D/g,'');const n=digits.length===11&&digits[0]==='1'?digits.slice(1):digits;return n.length===10?'('+n.slice(0,3)+') '+n.slice(3,6)+'-'+n.slice(6):value;}
@@ -9570,21 +9570,34 @@ html body #shortcutsOverlay .kbd-keys{display:inline-flex;align-items:center}
   }
 
   /* ── the keyboard shortcuts card: this computer's keys, and what each does ── */
+  var OPT=MAC?'⌥':'Alt';   /* PVX-N520: grouped like a menu bar, with Directory's own commands */
   var ROWS=[
+    ['#','File'],
+    [[CMD,'P'],'','','Print the list or the open profile'],/* PVX-N510 */
+    ['#','Edit'],
+    [[CMD,'Z'],'','','Undo the last change'],/* PVX-N511 */
+    [MAC?['⇧',CMD,'Z']:[CMD,'Y'],'','','Redo'],/* PVX-N511 */
     [['/'],'or',[CMD,'K'],'Search people'],
+    ['#','View'],
+    [[OPT,'1'],'','','Show Directory'],
+    [[OPT,'2'],'','','Show Organization'],
+    [[OPT,'+'],'or',[OPT,'−'],'Make the chart larger or smaller'],
+    [[OPT,'0'],'','','Show the chart at actual size'],
+    [[OPT,'9'],'','','Fit the whole chart in the window'],
+    [[OPT,'I'],'','','Show or hide the chart’s details'],
+    ['#','People'],
     [['↑','↓','←','→'],'','','Move between people'],
     [[RET],'','','Open the selected person’s profile'],
     [['Space'],'','','Add or remove a favorite'],
     [['Esc'],'or',[CMD,'.'],'Close the profile or window'],
-    [[CMD,'P'],'','','Print the list or the open profile'],/* PVX-N510 */
-    [[CMD,'Z'],'','','Undo the last change'],/* PVX-N511 */
-    [MAC?['⇧',CMD,'Z']:[CMD,'Y'],'','','Redo'],/* PVX-N511 */
+    ['#','Help'],
     [['?'],'','','Show these shortcuts']
   ];
   function kbd(keys){ return keys.map(function(k){ return '<kbd>'+k+'</kbd>'; }).join(''); }
   function card(){
     var list=document.querySelector('#shortcutsOverlay .kbd-list'); if(!list || list._n509) return; list._n509=1;
     list.innerHTML=ROWS.map(function(r){
+      if(r[0]==='#') return '<div class="n520-kbd-h" role="heading" aria-level="3">'+r[1]+'</div>';
       var keys=kbd(r[0])+(r[1]?'<span class="n509-or">or</span>'+kbd(r[2]):'');
       return '<div class="kbd-row"><span class="kbd-keys">'+keys+'</span><span class="kbd-desc">'+r[3]+'</span></div>';
     }).join('');
@@ -9775,14 +9788,14 @@ html body #shortcutsOverlay .kbd-keys{display:inline-flex;align-items:center}
   /* ── the reporting structure, as its outline ── */
   function orgOutline(){
     var host=document.getElementById('orgView'); if(!host) return '';
-    var btn=host.querySelector('[data-oclist]'), was=btn&&btn.getAttribute('aria-pressed')==='true', html='';
+    var btn=host.querySelector('[data-oclist]'), was=btn&&(btn.getAttribute('aria-checked')||btn.getAttribute('aria-pressed'))==='true', html='';
     var v=host.querySelector('.oc-viewport'), sx=v?v.scrollLeft:0, sy=v?v.scrollTop:0;
     var a=document.activeElement, inOrg=a&&host.contains(a), key=null;
-    if(inOrg){ ['data-zoom','data-oc','data-oclist','data-profile'].some(function(k){ if(a.hasAttribute(k)){ key='['+k+(a.getAttribute(k)?'="'+a.getAttribute(k)+'"':'')+']'; return true; } return false; }); }
+    if(inOrg){ ['data-zoom','data-oc','data-oclist','data-occhart','data-profile'].some(function(k){ if(a.hasAttribute(k)){ key='['+k+(a.getAttribute(k)?'="'+a.getAttribute(k)+'"':'')+']'; return true; } return false; }); }
     if(!was && btn) btn.click();
     var o=host.querySelector('.oc-outline'); if(o) html=o.outerHTML;
     if(!was){
-      var b2=host.querySelector('[data-oclist]'); if(b2) b2.click();
+      var b2=host.querySelector('[data-occhart]')||host.querySelector('[data-oclist]'); if(b2) b2.click();
       var nv=host.querySelector('.oc-viewport'); if(nv){ nv.scrollLeft=sx; nv.scrollTop=sy; }
       var f=key?host.querySelector(key):null;
       if(f) f.focus({preventScroll:true}); else if(a && a.isConnected && a.focus) a.focus({preventScroll:true});
@@ -10723,7 +10736,7 @@ body:not(.dark) #orgView .oc-controls .n516-side[aria-expanded="true"]{backgroun
       (phone&&touch())?{ label:'Call', act:function(){ location.href='tel:'+phone.replace(/[^\d+]/g,''); } }:null,
       phone?{ label:'Copy phone number', act:function(){ copyPhone(phone,NOEV); } }:null,
       ext?{ label:'Copy extension', act:function(){ copyExt(ext,NOEV); } }:null,
-      editing()?{ label:'Remove from the directory', danger:true, act:function(){ deleteContact(id,NOEV); } }:null
+      editing()?{ label:'Remove from directory', danger:true, act:function(){ deleteContact(id,NOEV); } }:null
     ];
   }
   function selIn(el){ try{ var s=getSelection(); return !!(s&&!s.isCollapsed&&s.anchorNode&&el.contains(s.anchorNode)); }catch(e){ return false; } }
@@ -10733,7 +10746,7 @@ body:not(.dark) #orgView .oc-controls .n516-side[aria-expanded="true"]{backgroun
       var id=pid(el); if(id==null) return null;
       var p=person(id), it=items(id); if(!p||!it) return null;
       return { items:it, label:'Actions for '+p.name, preview:'<b>'+esc(p.name)+'</b><small>'+esc(p.title||'')+'</small>' };
-    },{ holdPreview:true, skip:function(el){ return selIn(el); } });
+    },{ holdPreview:true, skip:function(el,e){ return selIn(el)||!!(window.pvxN518SysText&&window.pvxN518SysText(e)); } });
   }
   /* Directory's own Esc / ⌘. handlers run before the menu's: with a menu open, those keys close the menu only */
   function menuKey(e){
@@ -10776,6 +10789,613 @@ body:not(.dark) #orgView .oc-controls .n516-side[aria-expanded="true"]{backgroun
     try{ if('launchQueue' in window) launchQueue.setConsumer(function(p){ if(p&&p.targetURL){ try{ act(new URL(p.targetURL).hash); }catch(e){} } }); }catch(e){}
   }
   if(document.readyState==='complete') boot(); else window.addEventListener('load',boot);
+})();
+</script>
+<style id="pvx-n518-css">
+/* PVX-N518 · Directory against the HIG: Edit menus, Home Screen quick actions, Menus */
+/* 1 · the chosen item in Departments and Languages: a checkmark and bold (n501's rule keyed on aria-pressed, which the Languages items never had) */
+html body .dept-menu-popover [role=menuitemradio][aria-checked="true"],html body .lang-menu-popover [role=menuitemradio][aria-checked="true"]{font-weight:700}
+html body .dept-menu-popover [role=menuitemradio][aria-checked="true"]::after,html body .lang-menu-popover [role=menuitemradio][aria-checked="true"]::after{content:"";margin-left:auto;flex:0 0 auto;width:.95em;height:.95em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat}
+html body .lang-menu-popover [role=menuitemradio] .chip-count{margin-left:auto}
+html body .lang-menu-popover [role=menuitemradio]:not(.n518-all)[aria-checked="true"]::after{margin-left:8px}
+/* the separator after "All departments" / "All languages" */
+html body .dept-menu-popover .n518-sep{height:1px;margin:4px 8px;background:var(--border-subtle,rgba(127,127,127,.25));flex:0 0 auto}
+/* keyboard focus is visible on every item (Languages' items are not buttons) */
+html body .dept-menu-popover [role=menuitemradio]:focus-visible,html body .lang-menu-popover [role=menuitemradio]:focus-visible{outline:2px solid var(--brand-cyan,#38BDD2);outline-offset:-2px}
+html body:not(.dark) .dept-menu-popover [role=menuitemradio]:focus-visible,html body:not(.dark) .lang-menu-popover [role=menuitemradio]:focus-visible{outline-color:#0F6B82}
+/* 3 · content can be copied; control labels and decorative initials can't (HIG Edit menus) */
+html body :is(.pc-av,.emp-avatar,.drawer-avatar,.org-more,.dx-btn,.drawer-action-btn,.drawer-close,.seg-btn,.az-let,#filterChips>.chip,.dept-menu-popover .chip,.modal-btn,.banner-btn,.star-btn,.share-btn,.qa-btn){-webkit-user-select:none;user-select:none}
+</style>
+<script id="pvx-n518-js">
+(function(){
+  /* PVX-N518 · Directory against the HIG: Edit menus, Home Screen quick actions, Menus
+     1 · Departments and Languages are menus: role=menu, named; items are menuitemradio with a checkmark; each starts
+         with "All departments" / "All languages", then a separator. "Clear language filter" is gone.
+     2 · They work from the keyboard: Return, Space or ↓ on the button opens the menu at the chosen item; ↑ ↓ Home End
+         and a typed letter move; Return or Space chooses; Esc or ⌘. closes and puts focus back on the button; Tab
+         closes and moves on. One menu is open at a time, and a click elsewhere closes it.
+     3 · Touch and hold on a card's phone number, email or address gives the system's text selection and edit menu
+         (the person menu opens everywhere else on the card). */
+  var D=document;
+  function menus(){ return [].slice.call(D.querySelectorAll('details.dept-menu')); }
+  function dept(){ return D.querySelector('details.dept-menu:not(.lang-menu)'); }
+  function lang(){ return D.querySelector('details.lang-menu'); }
+  function pop(d){ return d&&d.querySelector('.dept-menu-popover'); }
+  function items(d){ var p=pop(d); return p?[].slice.call(p.querySelectorAll('[role=menuitemradio],[role=menuitem]')).filter(function(e){ return e.getClientRects().length; }):[]; }
+  function allChip(){ return D.querySelector('#filterChips>.chip[data-filter="all"]'); }
+  function curFilter(){ try{ return activeFilter; }catch(e){ return 'all'; } }
+  function curLang(){ try{ return activeLang; }catch(e){ return ''; } }
+  function deptNames(){ var p=pop(dept()); return p?[].map.call(p.querySelectorAll('.chip[data-filter]'),function(c){ return c.getAttribute('data-filter'); }):[]; }
+  function sep(){ var s=D.createElement('div'); s.setAttribute('role','separator'); s.className='n518-sep'; return s; }
+
+  /* ── 1 · Departments: a menu ── */
+  function setupDept(){
+    var d=dept(), p=pop(d); if(!p||p.getAttribute('data-n518')) return; p.setAttribute('data-n518','1');
+    p.setAttribute('role','menu'); p.setAttribute('aria-label','Departments');
+    var all=D.createElement('button'); all.type='button'; all.className='chip n518-all'; all.textContent='All departments';
+    all.addEventListener('click',function(){
+      if(deptNames().indexOf(curFilter())>=0){ var a=allChip(); if(a) setFilter('all',a); }
+      d.removeAttribute('open');
+    });
+    var s=sep(); p.insertBefore(s,p.firstChild); p.insertBefore(all,s);
+    [].forEach.call(p.querySelectorAll('.chip'),function(c){ c.setAttribute('role','menuitemradio'); c.removeAttribute('aria-pressed'); c.tabIndex=-1; });
+  }
+  /* ── 1 · Languages: the same shape ── */
+  function fixLang(){
+    var p=D.getElementById('langPopover'); if(!p) return;
+    p.setAttribute('aria-label','Languages');
+    var clr=[].slice.call(p.querySelectorAll('[role=menuitem]')).filter(function(e){ return /clear language filter/i.test(e.textContent); });
+    clr.forEach(function(e){ e.remove(); });
+    var cur=curLang();
+    var all=D.createElement('div'); all.className='chip n518-all'; all.setAttribute('role','menuitemradio'); all.tabIndex=-1; all.textContent='All languages';
+    all.addEventListener('click',function(){ var d=lang(); if(curLang()) setLang(''); closeMenu(d,true); });
+    all.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); e.stopPropagation(); all.click(); } });
+    var note=p.querySelector('.lang-empty');
+    p.insertBefore(sep(),p.firstChild); p.insertBefore(all,p.firstChild);
+    if(note){ note.id='n518LangNote'; note.setAttribute('role','none'); p.setAttribute('aria-describedby','n518LangNote'); } else p.removeAttribute('aria-describedby');
+    [].forEach.call(p.querySelectorAll('[role=menuitemradio]'),function(c){
+      c.tabIndex=-1; if(c===all) return;
+      var k=c.querySelector('.chip-count'), n=k?parseInt(k.textContent,10):NaN, name=(c.textContent.replace(k?k.textContent:'','')||'').trim();
+      if(k) k.setAttribute('aria-hidden','true');
+      if(name&&!isNaN(n)) c.setAttribute('aria-label',name+', '+n+(n===1?' person':' people'));
+      /* the old handler closed the menu through an item the redraw had just removed (it threw); choose, then close */
+      c.removeAttribute('onclick'); c.removeAttribute('onkeydown');
+      c.addEventListener('click',function(){ var d=lang(); setLang(name); closeMenu(d,true); });
+      c.addEventListener('keydown',function(e){ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); e.stopPropagation(); c.click(); } });
+    });
+    sync();
+  }
+  /* the checkmark follows what's chosen, in both menus (setFilter clears every chip's fill, languages included) */
+  function sync(){
+    var f=curFilter(), names=deptNames(), dp=pop(dept()), l=curLang();
+    if(dp) [].forEach.call(dp.querySelectorAll('[role=menuitemradio]'),function(c){
+      var on=c.classList.contains('n518-all')? names.indexOf(f)<0 : c.getAttribute('data-filter')===f;
+      c.setAttribute('aria-checked',on?'true':'false'); c.classList.toggle('active',on&&!c.classList.contains('n518-all'));
+    });
+    var lp=D.getElementById('langPopover');
+    if(lp) [].forEach.call(lp.querySelectorAll('[role=menuitemradio]'),function(c){
+      var on=c.classList.contains('n518-all')? !l : c.getAttribute('aria-checked')==='true';
+      c.setAttribute('aria-checked',on?'true':'false'); c.classList.toggle('active',on&&!c.classList.contains('n518-all'));
+    });
+  }
+
+  /* ── 2 · keyboard, one at a time, a click elsewhere ── */
+  function openAt(d,where){
+    menus().forEach(function(o){ if(o!==d) o.removeAttribute('open'); });
+    d.open=true;
+    var it=items(d); if(!it.length) return;
+    var t= where==='last'? it[it.length-1] : (it.filter(function(e){ return e.getAttribute('aria-checked')==='true'; })[0]||it[0]);
+    setTimeout(function(){ try{ t.focus(); }catch(e){} },0);
+  }
+  function closeMenu(d,focus){ if(!d||!d.open) return; d.removeAttribute('open'); if(focus){ var s=d.querySelector('summary'); if(s) s.focus(); } }
+  function openMenu(){ return menus().filter(function(d){ return d.open; })[0]||null; }
+  var typed='', typedT=0;
+  function onKey(e){
+    var t=e.target; if(!t||!t.closest) return;
+    var d=t.closest('details.dept-menu'); if(!d) return;
+    var sum=d.querySelector('summary');
+    if(t===sum){
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); e.stopPropagation(); openAt(d,e.key==='ArrowUp'?'last':'chosen'); return; }
+      if((e.key==='Enter'||e.key===' ')&&!d.open){ e.preventDefault(); openAt(d,'chosen'); return; }
+      return;
+    }
+    if(!t.closest('.dept-menu-popover')) return;
+    /* the page's card navigation listens on the document: keys used inside a menu stay in the menu
+       (↓ moved the card selection behind it, and Return on a language opened that card's profile) */
+    if(/^(Arrow|Home$|End$|Enter$| $|PageUp$|PageDown$)/.test(e.key)||(e.key.length===1&&!e.metaKey&&!e.ctrlKey)) e.stopPropagation();
+    var it=items(d), i=it.indexOf(t);
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){ e.preventDefault(); if(!it.length) return; var j=i<0?0:(i+(e.key==='ArrowDown'?1:-1)+it.length)%it.length; it[j].focus(); return; }
+    if(e.key==='Home'||e.key==='End'){ e.preventDefault(); if(it.length) it[e.key==='Home'?0:it.length-1].focus(); return; }
+    if(e.key==='Tab'){ d.removeAttribute('open'); if(sum){ sum.focus(); } return; }
+    if(e.key.length===1&&/\S/.test(e.key)&&!e.metaKey&&!e.ctrlKey&&!e.altKey){
+      var now=Date.now(); typed=(now-typedT<700?typed:'')+e.key.toLowerCase(); typedT=now;
+      var lab=function(x){ return (x.getAttribute('aria-label')||x.textContent).trim().toLowerCase(); };
+      var m=it.slice(i+1).concat(it.slice(0,i+1)).filter(function(x){ return lab(x).indexOf(typed)===0; })[0];
+      if(m){ e.preventDefault(); m.focus(); }
+    }
+  }
+  /* Esc and ⌘. close the open menu first, ahead of Directory's own keys (n508's hook runs at window capture) */
+  function menuKey(e){
+    var d=openMenu(); if(!d) return false;
+    if(e.key==='Escape'||(e.key==='.'&&(e.metaKey||e.ctrlKey))){ e.preventDefault(); e.stopImmediatePropagation(); closeMenu(d,true); return true; }
+    return false;
+  }
+  function guardKeys(){
+    var k0=window.pvxN508Key; if(k0&&k0.__n518) return;
+    var k=function(e){ if(menuKey(e)) return; if(k0) return k0.apply(this,arguments); }; k.__n518=1; window.pvxN508Key=k;
+  }
+  window.addEventListener('keydown',menuKey,true);
+  function keysOn(){ menus().forEach(function(d){ if(!d.__n518k){ d.__n518k=1; d.addEventListener('keydown',onKey); } }); }
+  D.addEventListener('toggle',function(e){
+    var d=e.target; if(!d||!d.classList||!d.classList.contains('dept-menu')) return;
+    if(d.open){ menus().forEach(function(o){ if(o!==d) o.removeAttribute('open'); }); }
+  },true);
+  /* choosing an item puts focus back on the menu's button (the item is hidden as the menu closes) */
+  D.addEventListener('click',function(e){
+    var it=e.target&&e.target.closest&&e.target.closest('.dept-menu-popover [role=menuitemradio],.dept-menu-popover [role=menuitem]'); if(!it) return;
+    var d=it.closest('details.dept-menu'), s=d&&d.querySelector('summary');
+    setTimeout(function(){ var a=D.activeElement, p=pop(d); if(s&&(!a||a===D.body||(p&&p.contains(a)))) s.focus(); },0);
+  });
+  D.addEventListener('pointerdown',function(e){
+    var d=openMenu(); if(!d) return;
+    if(e.target&&e.target.closest&&e.target.closest('details.dept-menu')===d) return;
+    d.removeAttribute('open');
+  },true);
+
+  /* ── 3 · touch and hold on a card's contact words: the system's selection and edit menu ── */
+  window.pvxN518SysText=function(e){
+    return !!(e&&e.pointerType&&e.pointerType!=='mouse'&&e.target&&e.target.closest&&e.target.closest('.emp-card .emp-contact'));
+  };
+
+  function wrap(){
+    if(typeof window.setFilter==='function'&&!window.setFilter.__n518){ var f0=window.setFilter; var f=function(){ var r=f0.apply(this,arguments); sync(); return r; }; f.__n518=1; window.setFilter=f; }
+    if(typeof window.buildLangMenu==='function'&&!window.buildLangMenu.__n518){ var b0=window.buildLangMenu; var b=function(){ var r=b0.apply(this,arguments); fixLang(); return r; }; b.__n518=1; window.buildLangMenu=b; }
+  }
+  function boot(){ setupDept(); wrap(); fixLang(); sync(); keysOn(); guardKeys(); setTimeout(guardKeys,600); }
+  if(D.readyState==='loading') D.addEventListener('DOMContentLoaded',boot); else boot();
+})();
+</script>
+<style id="pvx-n519-css">
+/* PVX-N519 · Directory against the HIG: Ornaments, Pop-up buttons, Pull-down buttons */
+/* a pop-up button holding a choice wears the chosen-filter look, like the active chip beside it, in both looks
+   (a chosen language was purple in dark and plain in light; a chosen department looked unchosen) */
+html body.dark #filterChips .dept-menu>summary.n519-on,html body.dark #filterChips .lang-menu>summary.n519-on{background:rgba(56,189,210,.13)!important;color:#38BDD2!important;border-color:rgba(56,189,210,.28)!important}
+html body:not(.dark) #filterChips .dept-menu>summary.n519-on,html body:not(.dark) #filterChips .lang-menu>summary.n519-on{background:rgba(44,184,210,.1)!important;color:#0F6B82!important;border-color:transparent!important}
+@media (prefers-contrast:more){html body.dark #filterChips .dept-menu>summary.n519-on,html body.dark #filterChips .lang-menu>summary.n519-on{color:#7FE0F0!important;border-color:currentColor!important}html body:not(.dark) #filterChips .dept-menu>summary.n519-on,html body:not(.dark) #filterChips .lang-menu>summary.n519-on{color:#0A4F60!important;border-color:currentColor!important}}
+@media (forced-colors:active){html body #filterChips .dept-menu>summary.n519-on,html body #filterChips .lang-menu>summary.n519-on{border:2px solid Highlight!important}}
+/* the chosen name stays on one line; a long one is cut, never the chevron */
+html body #filterChips .dept-menu>summary .n519-val{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:14em;display:inline-block;vertical-align:bottom}
+</style>
+<script id="pvx-n519-js">
+(function(){
+  /* PVX-N519 · Directory against the HIG: Ornaments, Pop-up buttons, Pull-down buttons
+     1 · Departments and Languages are pop-up buttons: once something is chosen the button shows it ("Oncology",
+         "Speaks Spanish") in the chosen-filter look, and VoiceOver hears "Department: Oncology". Languages loses
+         its typed ✕ (it cleared nothing: the menu's All languages does).
+     2 · Add team member's Department offers the departments the directory filters by, and starts on the one
+         chosen in the filters, else the one most people are in (it started on Leadership, which no one is in).
+     3 · Unnamed pop-ups get names: each schedule time ("Monday starts", "Monday ends") and Reports to. */
+  var D=document;
+  var DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  function deptMenu(){ return D.querySelector('details.dept-menu:not(.lang-menu)'); }
+  function curFilter(){ try{ return activeFilter; }catch(e){ return 'all'; } }
+  function curLang(){ try{ return activeLang; }catch(e){ return ''; } }
+  /* the departments the filters know, with the names they show: [value, label] */
+  function depts(){
+    var d=deptMenu(), out=[];
+    if(d) [].forEach.call(d.querySelectorAll('.dept-menu-popover [data-filter]'),function(c){ out.push([c.getAttribute('data-filter'),c.textContent.trim()]); });
+    if(D.querySelector('#filterChips>.chip[data-filter="Interns"]')&&!out.some(function(x){ return x[0]==='Interns'; })) out.push(['Interns','Interns']);
+    return out;
+  }
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+
+  /* ── 1 · the pop-up buttons show what's chosen ── */
+  function valSpan(sum){
+    var v=sum.querySelector('.n519-val'); if(v) return v;
+    v=D.createElement('span'); v.className='n519-val';
+    var svg=sum.querySelector('svg');
+    [].slice.call(sum.childNodes).forEach(function(n){ if(n!==svg) sum.removeChild(n); });
+    sum.insertBefore(v,svg||null); if(svg) sum.insertBefore(D.createTextNode(' '),svg);
+    return v;
+  }
+  function paintDept(){
+    var d=deptMenu(); if(!d) return; var sum=d.querySelector('summary'); if(!sum) return;
+    var f=curFilter(), hit=depts().filter(function(x){ return x[0]===f&&x[0]!=='Interns'; })[0];
+    valSpan(sum).textContent=hit?hit[1]:'Departments';
+    sum.classList.toggle('n519-on',!!hit);
+    sum.setAttribute('aria-label','Department: '+(hit?hit[1]:'All departments'));
+  }
+  function paintLang(){
+    var sum=D.getElementById('langSummary'); if(!sum) return;
+    var x=sum.querySelector('.lang-x'); if(x) x.remove();
+    var l=curLang();
+    sum.classList.toggle('n519-on',!!l);
+    sum.setAttribute('aria-label','Language: '+(l||'All languages'));
+  }
+
+  /* ── 2 · Add team member's Department ── */
+  function deptCounts(){ var c={}; try{ EMPLOYEES.forEach(function(e){ if(e&&e.dept) c[e.dept]=(c[e.dept]||0)+1; }); }catch(e){} return c; }
+  function fillAddDept(){
+    var s=D.getElementById('f-dept'); if(!s) return;
+    var list=depts(); if(!list.length) return;
+    if(!s.getAttribute('data-n519')){
+      s.setAttribute('data-n519','1');
+      s.innerHTML=list.map(function(x){ return '<option value="'+esc(x[0])+'">'+esc(x[1])+'</option>'; }).join('');
+    }
+  }
+  function addDefault(){
+    var s=D.getElementById('f-dept'); if(!s) return; fillAddDept();
+    var f=curFilter(), vals=[].map.call(s.options,function(o){ return o.value; });
+    if(vals.indexOf(f)>=0){ s.value=f; return; }
+    var c=deptCounts(), best=vals.slice().sort(function(a,b){ return (c[b]||0)-(c[a]||0); })[0];
+    if(best) s.value=best;
+  }
+
+  /* ── 3 · names for unnamed pop-ups ── */
+  function nameSched(){
+    [].forEach.call(D.querySelectorAll('#schedRows .se-row'),function(r){
+      var d=DAYS[+r.getAttribute('data-d')]||''; if(!d) return;
+      var a=r.querySelector('.se-start'), b=r.querySelector('.se-end'), cb=r.querySelector('.se-work');
+      if(a) a.setAttribute('aria-label',d+' starts'); if(b) b.setAttribute('aria-label',d+' ends');
+      if(cb) cb.setAttribute('aria-label','Works on '+d);
+    });
+  }
+
+  function wrap(name,after,before){
+    var f0=window[name]; if(typeof f0!=='function'||f0.__n519) return;
+    var f=function(){ if(before) try{ before.apply(this,arguments); }catch(e){} var r=f0.apply(this,arguments); if(after) try{ after.apply(this,arguments); }catch(e){} return r; };
+    f.__n519=1; window[name]=f;
+  }
+  function boot(){
+    wrap('setFilter',paintDept); wrap('buildLangMenu',paintLang); wrap('setLang',paintLang);
+    wrap('openAddModal',null,addDefault); wrap('schedOpen',nameSched);
+    fillAddDept(); paintDept(); paintLang();
+  }
+  if(D.readyState==='loading') D.addEventListener('DOMContentLoaded',boot); else boot();
+})();
+</script>
+<style id="pvx-n520-css">
+/* PVX-N520 · HIG The menu bar, Toolbars: Organization's chart controls in three groups, the profile's main action
+   at the trailing edge, the shortcuts card grouped like a menu bar */
+
+/* ── Organization's toolbar: zoom · Chart | List · details, wrapping onto a second row rather than cutting off ── */
+html body #orgView .oc-controls{flex-wrap:wrap;justify-content:flex-end;gap:8px}
+html body #orgView .oc-controls .n520-zoom,
+html body #orgView .oc-controls .n520-seg{display:inline-flex;align-items:center;gap:0;padding:1px;height:36px;box-sizing:border-box;
+  border:1px solid var(--border);border-radius:10px;background:var(--surface-1)}
+html body #orgView .oc-controls .n520-zoom button,
+html body #orgView .oc-controls .n520-seg button{border:0;background:transparent;height:32px;min-width:32px;border-radius:8px;padding:0 10px;
+  font:inherit;font-size:0.8125rem;font-weight:600;color:var(--text-primary);display:inline-flex;align-items:center;justify-content:center;gap:4px}
+html body #orgView .oc-controls .n520-zoom button[data-zoom="in"],
+html body #orgView .oc-controls .n520-zoom button[data-zoom="out"]{padding:0}
+html body #orgView .oc-controls .n520-zoom button:hover:not([aria-disabled="true"]),
+html body #orgView .oc-controls .n520-seg button:hover{background:var(--surface-2)}
+html body #orgView .oc-controls .n520-zoom svg{width:1.125rem;height:1.125rem;flex:0 0 auto}
+html body #orgView .oc-controls .n520-zoom .n520-zl{min-width:3rem;font-size:0.75rem;font-weight:600;color:var(--text-secondary);
+  text-align:center;font-variant-numeric:tabular-nums}
+html body #orgView .oc-controls .n520-sep{display:block;width:1px;height:18px;margin:0 2px;background:var(--border);flex:0 0 auto}
+html body #orgView .oc-controls [aria-disabled="true"]{opacity:.42;cursor:default}
+html body #orgView .oc-controls .n520-zoom[data-list="true"] .n520-zl{opacity:.42}
+/* Chart | List: the chosen one in the chosen-filter look (n519) */
+html body.dark #orgView .oc-controls .n520-seg [aria-checked="true"]{background:rgba(56,189,210,.13);color:#38BDD2;box-shadow:inset 0 0 0 1px rgba(56,189,210,.28)}
+html body:not(.dark) #orgView .oc-controls .n520-seg [aria-checked="true"]{background:rgba(44,184,210,.1);color:#0F6B82;box-shadow:inset 0 0 0 1px rgba(15,107,130,.28)}
+html body #orgView .oc-controls .n516-side{height:36px;box-sizing:border-box}
+@media (pointer:coarse){
+  html body #orgView .oc-controls .n520-zoom,
+  html body #orgView .oc-controls .n520-seg{height:46px;padding:0}
+  html body #orgView .oc-controls .n520-zoom button,
+  html body #orgView .oc-controls .n520-seg button{height:44px;min-width:44px}
+  html body #orgView .oc-controls .n516-side{height:46px;min-height:46px}
+}
+@media (prefers-contrast:more){
+  html body #orgView .oc-controls .n520-zoom,html body #orgView .oc-controls .n520-seg{border-color:currentColor}
+  html body #orgView .oc-controls .n520-sep{background:currentColor}
+}
+@media (forced-colors:active){
+  html body #orgView .oc-controls .n520-seg [aria-checked="true"]{forced-color-adjust:none;background:Highlight;color:HighlightText}
+}
+/* on an iPhone the details button is its symbol; its name stays for VoiceOver */
+@media (max-width:600px){
+  html body #orgView .oc-controls{justify-content:flex-start}
+  html body #orgView .oc-controls .n516-side{width:46px;padding:0;justify-content:center}
+  html body #orgView .oc-controls .n516-side span{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+}
+
+/* ── the profile's bar: favorite · share · report as one group, Email at the trailing edge ── */
+html body #drawerActions{align-items:center}
+html body #drawerActions .n520-acts{display:inline-flex;align-items:center;flex:0 0 auto;padding:0;gap:0;border-radius:var(--radius-md,12px);
+  border:1px solid var(--border-subtle);background:var(--surface-1)}
+html body #drawerActions .n520-acts .drawer-action-btn{flex:0 0 auto;border:0!important;background:transparent!important;box-shadow:none!important;
+  padding:0;width:2.75rem;height:2.75rem;border-radius:calc(var(--radius-md,12px) - 1px)}
+html body #drawerActions .n520-acts .drawer-action-btn:hover{background:var(--surface-2)!important;color:var(--brand-cyan)}
+html body #drawerActions > .drawer-action-btn.primary{flex:1 1 auto;min-height:2.875rem;box-sizing:border-box}
+@media (prefers-contrast:more){ html body #drawerActions .n520-acts{border-color:currentColor} }
+
+/* ── the shortcuts card, grouped like a menu bar: File, Edit, View, People, Help ── */
+html body #shortcutsOverlay .kbd-card{max-height:calc(100dvh - 48px);overflow:auto;overscroll-behavior:contain}
+html body #shortcutsOverlay .n520-kbd-h{font-size:0.6875rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--text-secondary);
+  margin:8px 0 -2px;padding-top:8px;border-top:1px solid var(--border-subtle)}
+html body #shortcutsOverlay .n520-kbd-h:first-child{margin-top:0;padding-top:0;border-top:0}
+</style>
+<script id="pvx-n520-js">
+/* PVX-N520 · Directory against Apple's HIG: The menu bar, Toolbars, Path controls (see n520/patch_n520.py) */
+(function(){
+  var MAC=/Mac|iPhone|iPad/.test(navigator.platform||'') || /Macintosh/.test(navigator.userAgent||'');
+  var OPT=MAC?'⌥':'Alt';
+
+  /* ── Toolbars · Titles: the window's title names what's on screen, not the app ──
+     "All team members", "Doctors", "Oncology", "Favorites", "Speaks Spanish", "Organization", or the open person.
+     It was "Directory · VCA Shoreline" everywhere, so two Directory windows or tabs couldn't be told apart. */
+  var BASE=document.title, last=null, printing=false;
+  var NAMES={all:'All team members',Doctors:'Doctors',Interns:'Interns',Favorites:'Favorites',Specialists:'Specialists'};
+  function deptName(f){
+    var c=document.querySelector('.dept-menu [data-filter="'+(window.CSS&&CSS.escape?CSS.escape(f):f)+'"]');
+    var t=c?(c.firstChild&&c.firstChild.nodeType===3?c.firstChild.textContent:c.textContent):'';
+    t=String(t||'').replace(/\s*\d+\s*$/,'').trim();
+    return t||f;
+  }
+  function want(){
+    var d=document.getElementById('drawer');
+    if(d && d.classList.contains('open')){
+      var n=d.querySelector('.drawer-name'); var nm=n?n.textContent.trim():'';
+      if(nm) return nm;
+    }
+    var v='directory'; try{ v=dirView; }catch(e){}
+    if(v==='org') return 'Organization';
+    if(v==='reports') return 'Problem reports';
+    var f='all', lang=''; try{ f=activeFilter||'all'; }catch(e){} try{ lang=activeLang||''; }catch(e){}
+    var t=NAMES[f]||deptName(f);
+    if(lang) t = f==='all' ? 'Speaks '+lang : t+' · '+lang;
+    return t;
+  }
+  function title(){
+    if(printing) return;
+    var cur=document.title;
+    if(cur!==BASE && cur!==last) return;                 /* set by someone else (printing names the file) */
+    var w=want(); if(w && w!==cur){ document.title=w; last=w; }
+  }
+  var q=0; function soon(){ if(q) return; q=requestAnimationFrame(function(){ q=0; try{ title(); }catch(e){} try{ orgBar(); }catch(e){} try{ acts(); }catch(e){} }); }
+  window.pvxN520Title=title;
+  addEventListener('beforeprint',function(){ printing=true; });
+  addEventListener('afterprint',function(){ printing=false; setTimeout(soon,300); });
+
+  ['setView','setFilter','setLang','openDrawer','closeDrawer'].forEach(function(nm){
+    var f=window[nm]; if(typeof f!=='function' || f.__n520) return;
+    var g=function(){ var r=f.apply(this,arguments); soon(); return r; }; g.__n520=1;
+    if(f.__n518) g.__n518=1; if(f.__n519) g.__n519=1;
+    window[nm]=g;
+  });
+
+  /* ── Toolbars: Organization's chart controls in three groups ──
+     zoom (smaller · level · larger · Fit · Actual size), Chart | List, and the details pane at the trailing edge.
+     In List the zoom and the details have nothing to act on, so they're dimmed rather than switching back to the chart. */
+  function orgBar(){
+    var ov=document.getElementById('orgView'); if(!ov) return;
+    var ctl=ov.querySelector('.oc-controls'); if(!ctl) return;
+    var lb=ctl.querySelector('[data-oclist]'), list=!!(lb && lb.getAttribute('aria-checked')==='true');   /* the chart's own state is private to its script */
+    var side=ctl.querySelector('[data-ocside]');
+    if(side){
+      if(list) side.setAttribute('aria-disabled','true'); else side.removeAttribute('aria-disabled');
+      if(side.getAttribute('aria-keyshortcuts')!=='Alt+I') side.setAttribute('aria-keyshortcuts','Alt+I');
+    }
+  }
+  /* a dimmed control does nothing (the details button is n516's; its click is stopped before it arrives) */
+  document.addEventListener('click',function(e){
+    var b=e.target&&e.target.closest&&e.target.closest('#orgView .oc-controls [aria-disabled="true"]');
+    if(b){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); }
+  },true);
+  /* Chart | List is one control: the arrow keys choose */
+  document.addEventListener('keydown',function(e){
+    var r=e.target&&e.target.closest&&e.target.closest('#orgView .n520-seg [role=radio]'); if(!r) return;
+    if(!/^(ArrowLeft|ArrowRight|ArrowUp|ArrowDown|Home|End)$/.test(e.key)) return;
+    e.preventDefault(); e.stopPropagation();
+    var toList=(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key==='End');
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'||e.key==='ArrowUp'||e.key==='ArrowDown') toList=!r.hasAttribute('data-oclist');
+    var t=document.querySelector(toList?'#orgView [data-oclist]':'#orgView [data-occhart]');
+    if(t){ t.click(); var n=document.querySelector(toList?'#orgView [data-oclist]':'#orgView [data-occhart]'); if(n) n.focus(); }
+  },true);
+
+  /* ── Toolbars · Actions: the profile's main action at the trailing edge, the others in one group ──
+     Email led the bar and favorite, share and report were each a box of their own. */
+  function acts(){
+    var a=document.getElementById('drawerActions'); if(!a) return;
+    var g=a.querySelector(':scope > .n520-acts');
+    var loose=[].filter.call(a.children,function(c){ return c.classList.contains('drawer-action-btn') && c.classList.contains('secondary'); });
+    if(!loose.length && g) { var p0=a.querySelector(':scope > .drawer-action-btn.primary'); if(p0 && p0!==a.lastElementChild) a.appendChild(p0); return; }
+    if(!loose.length) return;
+    if(!g){ g=document.createElement('div'); g.className='n520-acts'; g.setAttribute('role','group'); g.setAttribute('aria-label','Profile actions'); a.insertBefore(g,a.firstChild); }
+    loose.forEach(function(c){ g.appendChild(c); });
+    var p=a.querySelector(':scope > .drawer-action-btn.primary'); if(p) a.appendChild(p);
+  }
+
+  /* ── The menu bar: Directory's own commands have keys, listed in the shortcuts card ──
+     ⌥1 people, ⌥2 organization, ⌥+ ⌥− ⌥0 ⌥9 the chart's zoom, ⌥I the details (Alt off a Mac) */
+  function typing(){ var a=document.activeElement; return !!(a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)); }
+  function blocked(){
+    try{ if(typeof dxAnyOpen==='function' && dxAnyOpen()) return true; }catch(e){}
+    var d=document.getElementById('drawer'); if(d && d.classList.contains('open')) return true;
+    return ['addModalOverlay','schedScrim','shortcutsOverlay'].some(function(id){ var e=document.getElementById(id); return e && (e.classList.contains('open')||e.classList.contains('show')) && !e.classList.contains('pvx-closed'); })
+      || !!document.querySelector('details.dept-menu[open], details.lang-menu[open]');
+  }
+  function press(sel){ var b=document.querySelector(sel); if(b && b.getAttribute('aria-disabled')!=='true'){ b.click(); return true; } return false; }
+  addEventListener('keydown',function(e){
+    if(e.defaultPrevented || !e.altKey || e.ctrlKey || e.metaKey) return;
+    if(typing() || blocked()) return;
+    var c=e.code, v='directory'; try{ v=dirView; }catch(x){}
+    var act=null;
+    if(c==='Digit1'||c==='Numpad1') act=function(){ if(v!=='directory'){ var t=document.getElementById('viewTabDir'); if(t) t.click(); else setView('directory'); } };
+    else if(c==='Digit2'||c==='Numpad2') act=function(){ if(v!=='org'){ var t=document.getElementById('viewTabOrg'); if(t) t.click(); else setView('org'); } };
+    else if(v==='org'){
+      if(c==='Equal'||c==='NumpadAdd') act=function(){ press('#orgView [data-zoom="in"]'); };
+      else if(c==='Minus'||c==='NumpadSubtract') act=function(){ press('#orgView [data-zoom="out"]'); };
+      else if(c==='Digit0'||c==='Numpad0') act=function(){ press('#orgView [data-zoom="100"]'); };
+      else if(c==='Digit9'||c==='Numpad9') act=function(){ press('#orgView [data-zoom="fit"]'); };
+      else if(c==='KeyI') act=function(){ press('#orgView [data-ocside]'); };
+    }
+    if(!act) return;
+    e.preventDefault(); act(); soon();
+  });
+  /* ? shows the shortcuts in Organization and over a profile too, as the help line says ("anytime, outside a text field") */
+  addEventListener('keydown',function(e){
+    if(e.key!=='?' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || typing()) return;
+    var so=document.getElementById('shortcutsOverlay'); if(!so || so.classList.contains('show')) return;
+    try{ if(typeof dxAnyOpen==='function' && dxAnyOpen()) return; }catch(x){}
+    if(['addModalOverlay','schedScrim'].some(function(id){ var el=document.getElementById(id); return el && (el.classList.contains('open')||el.classList.contains('show')) && !el.classList.contains('pvx-closed'); })) return;
+    e.preventDefault(); e.stopPropagation(); toggleShortcuts(true);
+  },true);
+
+  /* the view tabs say their keys */
+  function tabKeys(){
+    var a=document.getElementById('viewTabDir'), b=document.getElementById('viewTabOrg');
+    if(a && a.getAttribute('aria-keyshortcuts')!=='Alt+1') a.setAttribute('aria-keyshortcuts','Alt+1');
+    if(b && b.getAttribute('aria-keyshortcuts')!=='Alt+2') b.setAttribute('aria-keyshortcuts','Alt+2');
+  }
+
+  function start(){
+    tabKeys(); soon();
+    var ov=document.getElementById('orgView'); if(ov) new MutationObserver(soon).observe(ov,{childList:true});
+    var d=document.getElementById('drawer'); if(d) new MutationObserver(soon).observe(d,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});
+    var c=document.getElementById('filterChips'); if(c) new MutationObserver(soon).observe(c,{attributes:true,subtree:true,attributeFilter:['class','aria-checked']});
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
+  window.pvxN520OPT=OPT;
+})();
+</script>
+<style id="pvx-n521-css">
+/* PVX-N521 · HIG Search fields, Sidebars, Tab bars: the search field stays above the list it searches while scrolling,
+   and on an iPhone Directory | Organization is a tab bar at the bottom */
+
+/* ── the search field is pinned as the list scrolls (its wrapper lets it stick to the page, not to itself) ── */
+html body .search-wrap.apple-search-wrap{display:contents}
+html body .apple-search-wrap #filterChips{margin-bottom:20px}
+html body .apple-search-wrap .fs-search{position:sticky;top:0;z-index:30;width:auto!important;max-width:none!important;box-sizing:border-box;
+  display:flex;align-items:center;gap:12px;margin:0 -8px 12px;padding:8px;border-radius:0 0 18px 18px;transition:box-shadow .2s ease}
+html body .apple-search-wrap .fs-search>.fs-shell{flex:1 1 auto;min-width:0}
+html body .apple-search-wrap .fs-search>#viewSeg{flex:0 0 auto}
+/* the glass is drawn behind the field (a layer of its own), so the band never becomes the box a fixed tab bar is placed in */
+html body .apple-search-wrap .fs-search::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;opacity:0;
+  background:var(--pvx-glass-strong);-webkit-backdrop-filter:var(--pvx-glass-blur);backdrop-filter:var(--pvx-glass-blur);transition:opacity .2s ease}
+html body .apple-search-wrap .fs-search.n521-stuck::before{opacity:1}
+html body .apple-search-wrap .fs-search.n521-stuck{box-shadow:0 1px 0 var(--pvx-glass-edge),0 8px 24px rgba(0,0,0,.18)}
+html body:not(.dark) .apple-search-wrap .fs-search.n521-stuck{box-shadow:0 1px 0 rgba(0,0,0,.08),0 8px 24px rgba(15,23,42,.08)}
+html.pvx-noblur body .apple-search-wrap .fs-search::before{background:var(--pvx-glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none}
+@media (prefers-reduced-transparency:reduce){ html body .apple-search-wrap .fs-search::before{background:var(--pvx-glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none} }
+@media (prefers-contrast:more){ html body .apple-search-wrap .fs-search::before{background:var(--pvx-glass-solid);-webkit-backdrop-filter:none;backdrop-filter:none} html body .apple-search-wrap .fs-search.n521-stuck{box-shadow:0 1px 0 currentColor} }
+@media (forced-colors:active){ html body .apple-search-wrap .fs-search::before{background:Canvas} html body .apple-search-wrap .fs-search.n521-stuck{border-bottom:1px solid CanvasText} }
+@media (prefers-reduced-motion:reduce){ html body .apple-search-wrap .fs-search,html body .apple-search-wrap .fs-search::before{transition:none} }
+@media print{ html body .apple-search-wrap .fs-search{position:static} }
+@media (max-width:600px){ html body .apple-search-wrap .fs-search{margin:0 -16px 12px;padding:8px 16px;border-radius:0} }
+/* what the page scrolls to (a letter, a found person) lands below the pinned field */
+html{scroll-padding-top:var(--n521-pin,0px)}
+
+/* ── iPhone: Directory | Organization is the tab bar at the bottom, symbol over label, on the floating glass ── */
+@media (max-width:600px){
+  html.n521 body{padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+  html.n521 #viewSeg{position:fixed!important;left:0;right:0;bottom:0;z-index:40;display:grid!important;grid-template-columns:1fr 1fr;gap:0;
+    margin:0!important;padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px))!important;border:0!important;border-radius:0!important;
+    background:var(--pvx-glass-strong)!important;-webkit-backdrop-filter:var(--pvx-glass-blur);backdrop-filter:var(--pvx-glass-blur);
+    box-shadow:0 -1px 0 var(--pvx-glass-edge),0 -8px 24px rgba(0,0,0,.18)!important}
+  html.n521 body:not(.dark) #viewSeg{box-shadow:0 -1px 0 rgba(0,0,0,.08),0 -8px 24px rgba(15,23,42,.08)!important}
+  html.n521 #viewSeg .seg-btn{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;padding:4px 2px!important;
+    border-radius:12px;background:transparent!important;box-shadow:none!important;font-size:.6875rem!important;font-weight:600;line-height:1.1;white-space:nowrap;color:#A9BBCF!important}
+  html.n521 body:not(.dark) #viewSeg .seg-btn{color:#6E6E73!important}
+  html.n521 #viewSeg .seg-btn svg{width:24px!important;height:24px!important;stroke-width:1.8}
+  html.n521 #viewSeg .seg-btn[aria-selected="true"]{color:#38BDD2!important}
+  html.n521 body:not(.dark) #viewSeg .seg-btn[aria-selected="true"]{color:#0B6F86!important}
+  html.n521 #viewSeg .seg-btn:focus-visible{outline:2px solid #38BDD2;outline-offset:-2px}
+  /* messages sit above the tab bar */
+  html.n521 body .toast{bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+  /* while typing, the keyboard needs the room: the bar steps aside (as Flow n374, OR n414) */
+  html.n521.n521-typing #viewSeg{display:none!important}
+  html.n521.n521-typing body{padding-bottom:0}
+  html.pvx-noblur.n521 #viewSeg{background:var(--pvx-glass-solid)!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@media (max-width:600px) and (prefers-reduced-transparency:reduce){ html.n521 #viewSeg{background:var(--pvx-glass-solid)!important;-webkit-backdrop-filter:none;backdrop-filter:none} }
+@media (max-width:600px) and (prefers-contrast:more){ html.n521 #viewSeg{background:var(--pvx-glass-solid)!important;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 -1px 0 currentColor!important} }
+@media (max-width:600px) and (forced-colors:active){ html.n521 #viewSeg{border-top:1px solid CanvasText!important} }
+/* the selected tab uses the fill variant on touch, as Flow's, Treatment's, Rounds' and OR's do (n227) */
+@media (max-width:600px) and (hover:none) and (pointer:coarse){
+  html.n521 #viewSeg .seg-btn[aria-selected="true"] svg :is(path,rect,circle){fill:currentColor;fill-opacity:.5}
+}
+@media print{ html.n521 #viewSeg{display:none!important} }
+</style>
+<script id="pvx-n521-js">
+/* PVX-N521 · Directory against Apple's HIG: Search fields, Sidebars, Tab bars (see n521/patch_n521.py) */
+(function(){
+  var D=document, root=D.documentElement;
+  root.classList.add('n521');
+
+  /* ── Search fields: the field stays above the list it searches while scrolling; when pinned it floats on the glass ── */
+  function pin(){
+    var f=D.querySelector('.apple-search-wrap .fs-search'); if(!f) return;
+    /* the view tabs ride with the search field, so the sections stay in reach (on an iPhone they're the tab bar) */
+    var seg=D.getElementById('viewSeg'); if(seg && seg.parentNode!==f) f.appendChild(seg);
+    var h=Math.round(f.getBoundingClientRect().height);
+    if(h) root.style.setProperty('--n521-pin',(h+8)+'px');
+    var s=D.getElementById('n521Sentinel');
+    if(!s){ s=D.createElement('div'); s.id='n521Sentinel'; s.setAttribute('aria-hidden','true'); s.style.cssText='height:1px;margin-bottom:-1px;pointer-events:none';
+      f.parentNode.insertBefore(s,f);
+      if('IntersectionObserver' in window){
+        new IntersectionObserver(function(es){ es.forEach(function(e){ f.classList.toggle('n521-stuck', !e.isIntersecting && e.boundingClientRect.top<0); }); },{threshold:0}).observe(s);
+      } }
+  }
+
+  /* ── Tab bars: each section keeps its place; choosing the section you're on takes it to its top ── */
+  var POS={}, viaTab=0;
+  function view(){ try{ return dirView||'directory'; }catch(e){ return 'directory'; } }
+  function grab(v){ var o={y:window.scrollY};
+    if(v==='org'){ var p=D.querySelector('#orgView .oc-viewport'); if(p){ o.ox=p.scrollLeft; o.oy=p.scrollTop; } }
+    return o; }
+  function jump(y){ var h=root.style.scrollBehavior; root.style.scrollBehavior='auto'; window.scrollTo(0,y); root.style.scrollBehavior=h; }
+  function put(v,o){ if(!o){ jump(0); return; }
+    jump(o.y);
+    if(v==='org' && o.ox!=null){ var p=D.querySelector('#orgView .oc-viewport'); if(p){ p.scrollLeft=o.ox; p.scrollTop=o.oy; } } }
+  function mark(e){ var b=e.target&&e.target.closest&&e.target.closest('#viewSeg .seg-btn[data-view]'); if(!b) return;
+    if(e.type==='click' && b.getAttribute('data-view')===view()){ POS[view()]=null; jump(0); var p=D.querySelector('#orgView .oc-viewport'); if(view()==='org'&&p){ p.scrollLeft=0; p.scrollTop=0; } return; }
+    viaTab=Date.now(); }
+  D.addEventListener('click',mark,true);
+  D.addEventListener('keydown',function(e){ if(/^Arrow(Left|Right)$/.test(e.key)) mark(e); },true);
+  /* the Directory list and the chart draw over several frames, so the place is held until the page is tall
+     enough and has stayed put for a moment — and let go the moment the person scrolls, touches or types */
+  var holding=0;
+  function hold(v,o){
+    var id=++holding, t0=performance.now(), ok=0, touched=false,
+        evs=['wheel','touchstart','keydown','pointerdown'],
+        hit=function(){ touched=true; },
+        stop=function(){ evs.forEach(function(k){ window.removeEventListener(k,hit,true); }); };
+    evs.forEach(function(k){ window.addEventListener(k,hit,{passive:true,capture:true}); });
+    put(v,o);
+    (function step(){
+      if(id!==holding||touched||view()!==v){ stop(); return; }
+      var y=o?o.y:0, p=(v==='org'&&o&&o.ox!=null)?D.querySelector('#orgView .oc-viewport'):null;
+      var good=Math.abs(window.scrollY-y)<2 && (!p || (Math.abs(p.scrollLeft-o.ox)<2 && Math.abs(p.scrollTop-o.oy)<2));
+      if(!good){ ok=0; put(v,o); } else ok++;
+      if(ok>=12 || performance.now()-t0>2500){ stop(); return; }
+      requestAnimationFrame(step);
+    })();
+  }
+  var sv=window.setView;
+  if(typeof sv==='function' && !sv.__n521){
+    var g=function(v){
+      var from=view(), tab=Date.now()-viaTab<400; viaTab=0;
+      if(from!==v) POS[from]=grab(from);
+      var r=sv.apply(this,arguments);
+      if(tab && from!==v){
+        hold(v,POS[v]);
+      }
+      return r;
+    };
+    for(var k in sv) try{ g[k]=sv[k]; }catch(e){}
+    g.__n521=1; window.setView=g;
+  }
+
+  /* ── on an iPhone the tab bar steps aside while the keyboard is up ── */
+  function typing(t){ return !!(t && t.matches && t.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select,[contenteditable=""],[contenteditable="true"]')); }
+  D.addEventListener('focusin',function(e){ root.classList.toggle('n521-typing',typing(e.target)); });
+  D.addEventListener('focusout',function(){ setTimeout(function(){ root.classList.toggle('n521-typing',typing(D.activeElement)); },0); });
+
+  function start(){ pin(); addEventListener('resize',function(){ pin(); }); }
+  if(D.readyState==='loading') D.addEventListener('DOMContentLoaded',start); else start();
 })();
 </script>
 <script id="pvx-n500-js">
