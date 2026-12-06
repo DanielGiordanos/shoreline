@@ -2689,3 +2689,215 @@ html body .bc-opt.ci-sel .bc-name{font-weight:700}
   refresh();
 })();
 </script>
+
+<!-- PVX-N480 · Buttons: a press state on every button, 44 pt calendar and suggestion on touch, the month arrows always visible -->
+<style id="pvx-n480-css">
+/* PVX-N480 - HIG Buttons (Dec 5 2026). */
+/* press states: plain buttons dim; Continue, the language button, the date field, the days and the signature boxes keep their own */
+html body :is(.dob-mode-btn,.nav.back,.normal-btn,.vca-cal-nav,.vca-cal-title,.consent-edit,#ciRestart,.ci-fix,#addProblem){transition:opacity .08s ease-out}
+html body :is(.dob-mode-btn,.nav.back,.normal-btn,.vca-cal-nav,.vca-cal-title,.consent-edit,#ciRestart,.ci-fix,#addProblem):not(:disabled):active{opacity:.55}
+html body label.choice{transition:transform .12s cubic-bezier(.2,.8,.2,1)}
+html body label.choice:active{transform:scale(.985)}
+html body :is(.lang-option,.bc-opt):active{background:rgba(127,160,200,.20)!important}
+@media (prefers-reduced-motion:reduce){html body label.choice:active{transform:none;opacity:.8}}
+/* the month arrows are always visible (they showed only while a pointer hovered the calendar) */
+html body .vca-cal-nav{opacity:1}
+@media (pointer:coarse){
+  html body .vca-calendar{width:min(344px,calc(100vw - 32px));padding:14px 12px 12px}
+  html body .vca-cal-head{grid-template-columns:44px 1fr 44px;margin:0 0 4px}
+  html body .vca-cal-nav{width:44px;height:44px}
+  html body .vca-cal-title{min-height:44px;text-align:center}
+  html body :is(.vca-cal-week,.vca-cal-grid){gap:0}
+  html body .vca-cal-day{width:44px;height:44px;min-width:44px;justify-self:center;font-size:0.9375rem}
+  /* "Did you mean …?": a 44 pt hit region around the suggestion, the text doesn't move */
+  html body .ci-fix{position:relative;z-index:1}
+  html body .ci-fix::after{content:"";position:absolute;inset:-6px -8px -19px -8px}
+}
+</style>
+<script id="pvx-n480-js">
+/* PVX-N480 - Safari on iPhone and iPad shows :active only when the page listens for touches. */
+(function(){ try{ document.addEventListener('touchstart',function(){},{passive:true}); }catch(e){} })();
+/* PVX-N480 - the wider touch calendar stays on screen: shifted to keep 16 px from either edge of the window. */
+(function(){
+  var cal=document.getElementById('birthdayCalendar'); if(!cal) return;
+  function fit(){
+    if(!cal.classList.contains('open')) return;
+    cal.style.marginLeft=''; cal.style.marginRight='';
+    var op=cal.offsetParent; if(!op) return;
+    var left=op.getBoundingClientRect().left+op.clientLeft+cal.offsetLeft, right=left+cal.offsetWidth; /* offsets ignore the opening animation's scale */
+    var vw=document.documentElement.clientWidth, dx=0;
+    if(right>vw-16) dx=(vw-16)-right;
+    if(left+dx<16) dx=16-left;
+    if(!dx) return;
+    if(getComputedStyle(cal).left==='auto') cal.style.marginRight=(-dx)+'px'; else cal.style.marginLeft=dx+'px';
+  }
+  new MutationObserver(fit).observe(cal,{attributes:true,attributeFilter:['class']});
+  window.addEventListener('resize',fit);
+})();
+</script>
+
+<!-- PVX-N481 · Menus and Edit menus: the language and species lists work from the keyboard like the sex list; controls don't select their words; a pasted email is cleaned -->
+<style id="pvx-n481-css">
+/* PVX-N481 - HIG Menus / Edit menus (Dec 5 2026). */
+/* the item the keyboard is on is ringed */
+html body :is(.lang-option,.bc-opt):focus-visible{outline:2px solid var(--cyan);outline-offset:-2px;background:rgba(56,189,210,.12)}
+/* control labels aren't selectable: holding a control presses it instead of opening the edit menu; content stays selectable */
+html body :is(button,[role=button],[role=option],.bc-opt,.lang-option,label.choice,.dob-mode-btn,.normal-btn,.sigbox,.consent-edit){-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html body :is(label.choice,.sigbox) :is(input[type=text],input:not([type]),textarea){-webkit-user-select:text;user-select:text}
+</style>
+<script id="pvx-n481-js">
+/* PVX-N481 - HIG Menus: one keyboard behaviour for every list (Dec 5 2026). */
+(function(){
+  function $i(id){ return document.getElementById(id); }
+  function opts(menu, sel){ return Array.prototype.filter.call(menu.querySelectorAll(sel), function(o){ return o.getClientRects().length; }); }
+  function txt(o){ var n=o.querySelector('.lang-option-name,.bc-name'); return ((n||o).textContent||'').trim().toLocaleLowerCase(); }
+  /* arrows, Home/End and type-to-jump inside a list whose items take focus */
+  function rove(menu, sel, close){
+    menu.addEventListener('keydown', function(e){
+      if(e.altKey||e.metaKey||e.ctrlKey) return;
+      var it=opts(menu, sel); if(!it.length) return;
+      var i=it.indexOf(document.activeElement), k=e.key, n=null;
+      if(k==='ArrowDown') n=i<0?0:Math.min(i+1,it.length-1);
+      else if(k==='ArrowUp') n=i<0?0:Math.max(i-1,0);
+      else if(k==='Home') n=0;
+      else if(k==='End') n=it.length-1;
+      else if(k==='Escape'){ e.preventDefault(); e.stopPropagation(); close(true); return; }
+      else if(k.length===1&&/\S/.test(k)){
+        var c=k.toLocaleLowerCase();
+        for(var s=1;s<=it.length;s++){ var j=(Math.max(i,0)+s)%it.length; if(txt(it[j]).charAt(0)===c){ n=j; break; } }
+        if(n===null) return;
+      }
+      if(n===null) return;
+      e.preventDefault(); e.stopPropagation(); it[n].focus({preventScroll:false});
+    });
+    /* Tab out of the list closes it (a click outside already did) */
+    menu.addEventListener('focusout', function(e){
+      var to=e.relatedTarget; if(!to) return;
+      if(menu.contains(to)) return;
+      close(false, to);
+    });
+  }
+
+  /* a closed list's items are out of the Tab order at once (the menu fades out for 0.3 s and Tab could land on a hidden item) */
+  function tabOnlyWhenOpen(menu, sel){
+    var f=function(){ var o=menu.classList.contains('open'); Array.prototype.forEach.call(menu.querySelectorAll(sel), function(x){ if(o){ if(x.getAttribute('tabindex')==='-1') x.removeAttribute('tabindex'); } else x.setAttribute('tabindex','-1'); }); };
+    new MutationObserver(f).observe(menu,{attributes:true,attributeFilter:['class'],childList:true,subtree:true}); f();
+  }
+
+  /* ---- the language menu ---- */
+  var menu=$i('langMenu'), trig=$i('langTrigger');
+  if(menu&&trig){
+    var isOpen=function(){ return menu.classList.contains('open'); };
+    var shut=function(back){ if(!isOpen()) return; menu.classList.remove('open'); trig.classList.remove('open'); trig.setAttribute('aria-expanded','false'); if(back) trig.focus(); };
+    var toChosen=function(){ var it=opts(menu,'.lang-option'); var a=menu.querySelector('.lang-option.active')||it[0]; if(a) a.focus(); };
+    tabOnlyWhenOpen(menu, '.lang-option');
+    rove(menu, '.lang-option', function(back, to){ if(to===trig){ shut(false); return; } shut(back); });
+    /* opened from the keyboard (Return or Space: a click with no pointer), focus goes to the current language */
+    trig.addEventListener('click', function(e){ if(e.detail===0&&isOpen()) setTimeout(toChosen, 0); });
+    /* after a language is chosen from inside the menu, focus goes back to the button (it was left on a hidden item) */
+    menu.addEventListener('click', function(){ setTimeout(function(){ var a=document.activeElement; if(a&&menu.contains(a)&&!isOpen()) trig.focus(); }, 0); }, true); /* capture: each language stops its click from bubbling */
+    trig.addEventListener('keydown', function(e){
+      if(e.key!=='ArrowDown'&&e.key!=='ArrowUp') return;
+      e.preventDefault(); if(!isOpen()) trig.click(); setTimeout(toChosen, 0);
+    });
+  }
+
+  /* ---- the species list ---- */
+  var sp=$i('species'), spp=$i('speciesPanel');
+  if(sp&&spp){
+    var spShut=function(back){ spp.classList.remove('open'); if(back) sp.focus(); };
+    tabOnlyWhenOpen(spp, '.bc-opt');
+    rove(spp, '.bc-opt', function(back, to){ if(to===sp&&!back){ spShut(false); return; } spShut(back); });
+    /* the page's own handler opens it on Dog: start on the chosen species instead */
+    sp.addEventListener('keydown', function(e){
+      if(e.key!=='Enter'&&e.key!==' '&&e.key!=='ArrowDown') return;
+      setTimeout(function(){ var s=spp.querySelector('.bc-opt.ci-sel'); if(s&&spp.classList.contains('open')) s.focus(); }, 0);
+    });
+  }
+
+  /* ---- the sex list: Home and End too ---- */
+  var sx=$i('sex');
+  if(sx) sx.addEventListener('keydown', function(e){
+    if((e.key!=='Home'&&e.key!=='End')||e.altKey||e.metaKey||e.ctrlKey) return;
+    try{ if(!sexOpen||!sexResults.length) return; e.preventDefault(); sexHl=e.key==='Home'?0:sexResults.length-1; sexHls(); }catch(err){}
+  });
+
+  /* ---- Edit menus, Paste: a pasted email loses spaces around it and a leading mailto: ---- */
+  var em=$i('email');
+  if(em){
+    var clean=function(){ var v=em.value, w=v.trim().replace(/^mailto:/i,'').trim(); if(w!==v){ em.value=w; em.dispatchEvent(new Event('input',{bubbles:true})); } };
+    em.addEventListener('paste', function(){ setTimeout(clean, 0); });
+    em.addEventListener('blur', clean);
+  }
+})();
+</script>
+
+<!-- PVX-N482 · Pop-up buttons: a species tap chooses it in WebKit; Species, Sex and the age unit show a chevron; Other asks what kind of animal -->
+<style id="pvx-n482-css">
+/* PVX-N482 - HIG Pop-up buttons (Dec 5 2026). */
+html body :is(#species,#sex,#approxAgeUnit){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='16' viewBox='0 0 12 16' fill='none' stroke='%23839EB6' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6l3-3 3 3M3 10l3 3 3-3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;background-size:12px 16px;padding-right:38px}
+html body.rtl-lang :is(#species,#sex,#approxAgeUnit),html[dir=rtl] body :is(#species,#sex,#approxAgeUnit){background-position:left 14px center;padding-right:14px;padding-left:38px}
+/* the fields fade their background on focus; the chevron itself doesn't slide across when the page turns right to left */
+html body :is(#species,#sex,#approxAgeUnit){transition-property:border-color,box-shadow,background-color}
+@media (prefers-color-scheme:light){html body :is(#species,#sex,#approxAgeUnit){background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='16' viewBox='0 0 12 16' fill='none' stroke='%235E6F86' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6l3-3 3 3M3 10l3 3 3-3'/%3E%3C/svg%3E")}}
+@media (forced-colors:active){html body :is(#species,#sex,#approxAgeUnit){background-image:none}}
+</style>
+<script id="pvx-n482-js">
+/* PVX-N482 - HIG Pop-up buttons (Dec 5 2026). */
+(function(){
+  function $i(id){ return document.getElementById(id); }
+  function lang(){ try{ return activeLang; }catch(e){ return 'English'; } }
+
+  /* a tapped species is chosen in WebKit too: its options cancel the press (so the field keeps focus), and WebKit then sends no click */
+  var spp=$i('speciesPanel');
+  if(spp){
+    var down=null, last=0;
+    spp.addEventListener('pointerdown', function(e){ down=(e.pointerType!=='mouse')&&e.target.closest?e.target.closest('.bc-opt'):null; }, true);
+    spp.addEventListener('pointerup', function(e){
+      if(e.pointerType==='mouse') return;
+      var b=e.target.closest?e.target.closest('.bc-opt'):null;
+      if(!b||b!==down||!spp.contains(b)) return;
+      down=null; last=Date.now(); b.click();
+    }, true);
+    /* the browser's own click, where it comes, isn't counted twice */
+    spp.addEventListener('click', function(e){ if(e.isTrusted&&Date.now()-last<700){ e.stopPropagation(); e.preventDefault(); } }, true);
+  }
+
+  /* Other: the next field asks what kind of animal */
+  var T={
+    English:['Kind of animal','e.g. Rabbit, ferret, parrot','Tell us what kind of animal your pet is before continuing.'],
+    'Français':['Type d’animal','ex. Lapin, furet, perroquet','Indiquez le type d’animal avant de continuer.'],
+    'Español':['Tipo de animal','p. ej., Conejo, hurón, loro','Indique qué tipo de animal es su mascota antes de continuar.'],
+    '中文':['动物种类','例如：兔子、雪貂、鹦鹉','请先填写您的宠物是什么动物，再继续。'],
+    'Português':['Tipo de animal','ex.: Coelho, furão, papagaio','Informe que tipo de animal é seu pet antes de continuar.'],
+    'Русский':['Вид животного','напр. кролик, хорёк, попугай','Укажите, какое это животное, прежде чем продолжить.'],
+    '한국어':['동물 종류','예: 토끼, 페럿, 앵무새','계속하기 전에 어떤 동물인지 입력하세요.'],
+    'العربية':['نوع الحيوان','مثال: أرنب، نمس، ببغاء','اكتب نوع حيوانك قبل المتابعة.'],
+    '日本語':['動物の種類','例：ウサギ、フェレット、インコ','続ける前に、動物の種類を入力してください。']
+  };
+  var lab=document.querySelector('label[for="breed"]'), br=$i('breed'), err=$i('breedError');
+  function isOther(){ try{ return speciesCanonicalValue==='Other'; }catch(e){ return false; } }
+  function i18v(k){ try{ return i18nCurrent[k]; }catch(e){ return null; } }
+  function vcBreed(){ try{ return (validationCopy[lang()]||validationCopy.English).breed; }catch(e){ return null; } }
+  var busy=false;
+  function sync(){
+    if(busy||!br) return; busy=true;
+    try{
+      var t=T[lang()]||T.English, o=isOther();
+      var wantL=o?t[0]:i18v('breed'), wantE=o?t[2]:vcBreed();
+      if(lab&&wantL&&lab.textContent!==wantL) lab.textContent=wantL;
+      if(o){ if(br.placeholder!==t[1]) br.placeholder=t[1]; }
+      else if(br.placeholder===t[1]||Object.keys(T).some(function(k){ return T[k][1]===br.placeholder; })){ var ph=i18v('breedPH'); if(ph) br.placeholder=ph; }
+      if(err&&wantE&&err.textContent!==wantE) err.textContent=wantE;
+    }finally{ busy=false; }
+  }
+  var sp=$i('species');
+  if(sp) sp.addEventListener('change', function(){ setTimeout(sync,0); });
+  var _al=window.applyLanguage;
+  if(typeof _al==='function') window.applyLanguage=applyLanguage=function(){ var r=_al.apply(this,arguments); setTimeout(sync,0); return r; };
+  if(br) new MutationObserver(function(){ if(isOther()) sync(); }).observe(br,{attributes:true,attributeFilter:['placeholder']});
+  if(lab) new MutationObserver(function(){ sync(); }).observe(lab,{childList:true,characterData:true,subtree:true});
+  if(err) new MutationObserver(function(){ sync(); }).observe(err,{childList:true,characterData:true,subtree:true});
+  sync();
+})();
+</script>
