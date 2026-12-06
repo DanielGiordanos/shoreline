@@ -117,7 +117,7 @@ async def s_t510(br):
     ok('in Organization, ⌘P prints the reporting structure as its outline, every team open (it printed one cut-off dark screen of the chart)', s['h1'] == 'Reporting structure' and s['others'] == [] and s['ctrls'] == 0 and all(x in s['text'] for x in ('Joe Beck', 'Gregory Lalka', 'Jordan Hanson')) and await pg.evaluate("!document.querySelector('#n510-print details')"), (s['h1'], s['others'], s['ctrls']))
     await pg.emulate_media(media='null')
     await pg.evaluate(AFTER)
-    back = await pg.evaluate("[document.querySelector('.oc-controls [data-oclist]').getAttribute('aria-pressed'),document.activeElement.getAttribute('data-zoom'),Math.round(document.querySelector('.oc-viewport').scrollLeft)]")
+    back = await pg.evaluate("[(document.querySelector('.oc-controls [data-oclist]').getAttribute('aria-checked')||document.querySelector('.oc-controls [data-oclist]').getAttribute('aria-pressed')),document.activeElement.getAttribute('data-zoom'),Math.round(document.querySelector('.oc-viewport').scrollLeft)]")
     ok('after printing, the chart on screen is as it was: still the chart, same place, focus on the same button', back[0] == 'false' and back[1] == 'in' and back[2] == 300, back)
     ok('no errors', not errs, errs)
     await ctx.close()

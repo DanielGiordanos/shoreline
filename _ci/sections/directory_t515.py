@@ -30,7 +30,7 @@ async def s_t515(br):
     n = await pg.evaluate("document.querySelectorAll('#orgView details.oc-o-group').length")
     await pg.click('#orgView details.oc-o-group >> nth=1 >> summary'); await pg.wait_for_timeout(300)
     a = await pg.evaluate(OPEN515)
-    await pg.click('#orgView [data-oclist]'); await pg.wait_for_timeout(500); await pg.click('#orgView [data-oclist]'); await pg.wait_for_timeout(600)
+    await pg.click('#orgView [data-occhart]' if await pg.evaluate("!!document.querySelector('#orgView [data-occhart]')") else '#orgView [data-oclist]'); await pg.wait_for_timeout(500); await pg.click('#orgView [data-oclist]'); await pg.wait_for_timeout(600)  # n520: Chart | List
     b = await pg.evaluate(OPEN515)
     await pg.evaluate("setView('directory')"); await pg.wait_for_timeout(400); await list515(pg)
     c = await pg.evaluate(OPEN515)

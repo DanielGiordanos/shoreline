@@ -83,10 +83,10 @@ async def s_t517(br):
     await pg.evaluate("toggleDirEditModal()"); await pg.wait_for_timeout(500)
     await card.click(button='right', position={'x': 60, 'y': 60}); await pg.wait_for_timeout(300)
     m3 = await menu517(pg)
-    ok('while editing, Remove from the directory comes last, in red, after a separator', m3 and m3['items'][-1] == 'Remove from the directory (red)' and m3['items'][-2] == '—', m3)
-    await pg.locator('.pvx-cx [role=menuitem]', has_text='Remove from the directory').click(); await pg.wait_for_timeout(500)
+    ok('while editing, Remove from directory comes last, in red, after a separator', m3 and m3['items'][-1] == 'Remove from directory (red)' and m3['items'][-2] == '—', m3)
+    await pg.locator('.pvx-cx [role=menuitem]', has_text='Remove from directory').click(); await pg.wait_for_timeout(500)
     rm = await pg.evaluate("[!!document.querySelector('#empGrid .emp-card[data-id=\"3\"]'), document.getElementById('toast').innerText]")
-    ok('Remove from the directory takes the person off and offers Undo, like the card’s Remove', not rm[0] and 'Undo' in rm[1], rm)
+    ok('Remove from directory takes the person off and offers Undo, like the card’s Remove', not rm[0] and 'Undo' in rm[1], rm)
     await pg.evaluate("toggleDirEditModal()"); await pg.wait_for_timeout(500)
     # a selection inside a card keeps the browser's menu (Copy)
     await pg.evaluate("""(()=>{const t=document.querySelector('#empGrid .emp-card[data-id="4"] .emp-contact, #empGrid .emp-card[data-id="4"] .qa-row')||document.querySelector('#empGrid .emp-card[data-id="4"]');const r=document.createRange();r.selectNodeContents(t);getSelection().removeAllRanges();getSelection().addRange(r);
