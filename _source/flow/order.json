@@ -182,6 +182,7 @@
   {"file": "hig.n374-text-fields-and-keyboards.js", "title": "pvx-n374-js"},
   {"file": "hig.n375-shortcuts.js", "title": "pvx-n375-js"},
   {"file": "hig.n376-notifications.js", "title": "pvx-n376-js"},
-  {"file": "app.n380-listeners.js", "title": "pvx-n380-js"}
+  {"file": "app.n380-listeners.js", "title": "pvx-n380-js"},
+  {"file": "privacy.session-guard.js", "title": "pvx-session-guard-js"}
  ]
 }

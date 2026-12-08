@@ -30,6 +30,12 @@ try{ if(window.firebase && !firebase.apps.length) firebase.initializeApp(FIREBAS
 const DB   = (window.firebase && firebase.firestore) ? firebase.firestore() : null;
 /* Offline: keep a local copy of the board so Flow opens and keeps working without a connection. */
 try{ if(DB && DB.settings) DB.settings({experimentalAutoDetectLongPolling:true, merge:true}); }catch(e){}   /* n92: Safari and SSL-inspection proxies stall Firestore's stream; long-polling keeps it live */
-try{ if(DB && DB.enablePersistence && !(window.pvxFsMem&&pvxFsMem())) DB.enablePersistence({synchronizeTabs:true}).catch(function(){}); else if(window.pvxFsMem&&pvxFsMem()) console.warn('[flow-n249] running without the offline copy for this session'); }catch(e){}   /* n249: not after Safari lost its local database */
+function pvxFsOpen(){ try{ if(DB && DB.enablePersistence && !(window.pvxFsMem&&pvxFsMem())) DB.enablePersistence({synchronizeTabs:true}).catch(function(){}); else if(window.pvxFsMem&&pvxFsMem()) console.warn('[flow-n249] running without the offline copy for this session'); }catch(e){} }   /* n249: not after Safari lost its local database */
+/* Session guard: a sign-out that couldn't remove the offline copy (another tab still had it open) leaves this mark.
+   Remove the copy before it is opened again, then open a fresh one. See privacy.session-guard.js. */
+(function(){ var due=false; try{ due=localStorage.getItem('pvx:fs:purge')==='1'; }catch(e){}
+  if(due && DB && DB.clearPersistence){ var open=function(){ pvxFsOpen(); };
+    try{ DB.clearPersistence().then(function(){ try{ localStorage.removeItem('pvx:fs:purge'); }catch(e){} },function(){}).then(open,open); }catch(e){ open(); } }
+  else pvxFsOpen(); })();
 const AUTH = (window.firebase && firebase.auth)      ? firebase.auth()      : null;
 const SB   = DB;

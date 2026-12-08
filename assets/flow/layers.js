@@ -3,14 +3,14 @@
    The blocks that follow the main script (assets/flow/app.js), up to where the Yakuri library loads, in the order they run.
    A block that throws doesn't stop the ones after it: it runs inside try/catch and the error is thrown again on its own,
    so it still shows in the console. What a block declares for the whole page stays outside the try.
-   body sha256: ae2208a8f110e542 */
+   body sha256: 6bc51d4fbb283c27 */
 
-/* ━━━━━ 1 of 104 · no id ━━━━━ */
+/* ━━━━━ 1 of 105 · no id ━━━━━ */
 try{
 window.PV3={"tenant":"shoreline","roster":[{"id":1,"staffId":"shoreline-staff-1","name":"Heather Galano","title":"Medical Director","dept":"Administration","initials":"HG","active":true,"flowIds":["heather-galano"]},{"id":2,"staffId":"shoreline-staff-2","name":"Daniel Giordano","title":"Graduate Veterinarian Program Coordinator","dept":"Administration","initials":"DG","active":true,"flowIds":["daniel-giordano"]},{"id":3,"staffId":"shoreline-staff-3","name":"Alexa Marucci","title":"Client Service Supervisor","dept":"Administration","initials":"AM","active":true,"flowIds":["alexa-marucci"]},{"id":4,"staffId":"shoreline-staff-4","name":"Alexandra Rimkus","title":"Liaison","dept":"Emergency Medicine","initials":"AR","active":true,"flowIds":["alexandra-rimkus"]},{"id":5,"staffId":"shoreline-staff-5","name":"Alexis Distasio","title":"Technician","dept":"Intensive Care Unit","initials":"AD","active":true,"flowIds":["alexis-distasio"]},{"id":6,"staffId":"shoreline-staff-6","name":"Allie Rodriguez","title":"Technician","dept":"Intensive Care Unit","initials":"AR","active":true,"flowIds":["allie-rodriguez"]},{"id":7,"staffId":"shoreline-staff-7","name":"Ally Tewksbury","title":"CVT, Technician","dept":"Oncology","initials":"AT","active":true,"flowIds":["ally-tewksbury"]},{"id":8,"staffId":"shoreline-staff-8","name":"Amanda Inzitari","title":"CVT, Technician","dept":"Oncology","initials":"AI","active":true,"flowIds":["amanda-inzitari"]},{"id":9,"staffId":"shoreline-staff-9","name":"Amanda Van Kuren","title":"Technician","dept":"Intensive Care Unit","initials":"AK","active":true,"flowIds":["amanda-van-kuren"]},{"id":10,"staffId":"shoreline-staff-10","name":"Amber Horvath","title":"CVT, Technician","dept":"Intensive Care Unit","initials":"AH","active":true,"flowIds":["amber-horvath"]},{"id":11,"staffId":"shoreline-staff-11","name":"Amber Koch","title":"Emergency Veterinarian","dept":"Emergency Medicine","initials":"AK","active":true,"flowIds":["amber-koch"]},{"id":12,"staffId":"shoreline-staff-12","name":"Angela Bulkley","title":"Liaison","dept":"Surgery","initials":"AB","active":true,"flowIds":["angela-bulkley"]},{"id":13,"staffId":"shoreline-staff-13","name":"Ann LeStrange","title":"Surgery Prep Assistant","dept":"Surgery","initials":"AL","active":true,"flowIds":["ann-lestrange"]},{"id":14,"staffId":"shoreline-staff-14","name":"Annie Downes","title":"Urgent Care Veterinarian","dept":"Urgent Care","initials":"AD","active":true,"flowIds":["annie-downes"]},{"id":15,"staffId":"shoreline-staff-15","name":"Anthony Roccisano","title":"Relief Veterinarian","dept":"Emergency Medicine","initials":"AR","active":true,"flowIds":["anthony-roccisano"]},{"id":16,"staffId":"shoreline-staff-16","name":"Ariana Phommarath","title":"Client Service Representative","dept":"Client Services","initials":"AP","active":true,"flowIds":["ariana-phommarath"]},{"id":17,"staffId":"shoreline-staff-17","name":"Bethany Oczkowski","title":"Triage Technician","dept":"Emergency Medicine","initials":"BO","active":true,"flowIds":["bethany-oczkowski"]},{"id":18,"staffId":"shoreline-staff-18","name":"Brandy Fellin","title":"Technician Supervisor","dept":"Administration","initials":"BF","active":true,"flowIds":["brandy-fellin"]},{"id":100,"staffId":"shoreline-staff-100","name":"Brian Reynoso","title":"Liaison","dept":"Emergency Medicine","initials":"BR","active":true,"flowIds":["brian-reynoso"]},{"id":19,"staffId":"shoreline-staff-19","name":"Carly Kudola","title":"CVT, Technician","dept":"Neurology","initials":"CK","active":true,"flowIds":["carly-kudola"]},{"id":20,"staffId":"shoreline-staff-20","name":"Cassandra Battaglino","title":"Client Service Representative","dept":"Client Services","initials":"CB","active":true,"flowIds":["cassandra-battaglino"]},{"id":21,"staffId":"shoreline-staff-21","name":"Catherine Fappiano","title":"Technician","dept":"Neurology","initials":"CF","active":true,"flowIds":["catherine-fappiano"]},{"id":22,"staffId":"shoreline-staff-22","name":"Chelsea Marko","title":"Relief Veterinarian","dept":"Emergency Medicine","initials":"CM","active":true,"flowIds":["chelsea-marko"]},{"id":23,"staffId":"shoreline-staff-23","name":"Chris Densky","title":"CVT, Technician","dept":"Internal Medicine","initials":"CD","active":true,"flowIds":["chris-densky"]},{"id":24,"staffId":"shoreline-staff-24","name":"Christina Rodriguez","title":"Technician Assistant","dept":"Emergency Medicine","initials":"CR","active":true,"flowIds":["christina-rodriguez"]},{"id":25,"staffId":"shoreline-staff-25","name":"Christine Fitzgerald","title":"Liaison","dept":"Surgery","initials":"CF","active":true,"flowIds":["christine-fitzgerald"]},{"id":26,"staffId":"shoreline-staff-26","name":"Courtney Thieke","title":"Technician","dept":"Intensive Care Unit","initials":"CT","active":true,"flowIds":["courtney-thieke"]},{"id":27,"staffId":"shoreline-staff-27","name":"Danelle Provost","title":"Relief Veterinarian","dept":"Emergency Medicine","initials":"DP","active":true,"flowIds":["danelle-provost"]},{"id":28,"staffId":"shoreline-staff-28","name":"Danielle Infante","title":"Hospital Assistant","dept":"Client Services","initials":"DI","active":true,"flowIds":["danielle-infante"]},{"id":29,"staffId":"shoreline-staff-29","name":"Danielle Kiley","title":"Technician","dept":"Internal Medicine","initials":"DK","active":true,"flowIds":["danielle-kiley"]},{"id":30,"staffId":"shoreline-staff-30","name":"Danielle Splawski","title":"Relief Veterinarian","dept":"Emergency Medicine","initials":"DS","active":true,"flowIds":["danielle-splawski"]},{"id":31,"staffId":"shoreline-staff-31","name":"Dawn Anderson","title":"Client Service Representative","dept":"Client Services","initials":"DA","active":true,"flowIds":["dawn-anderson"]},{"id":32,"staffId":"shoreline-staff-32","name":"Dawn Nolte","title":"Surgeon","dept":"Surgery","initials":"DN","active":true,"flowIds":["dawn-nolte"]},{"id":33,"staffId":"shoreline-staff-33","name":"Delahla Rosario","title":"Technician","dept":"Emergency Medicine","initials":"DR","active":true,"flowIds":["delahla-rosario"]},{"id":34,"staffId":"shoreline-staff-34","name":"Dharianna Villa","title":"Technician Assistant","dept":"Emergency Medicine","initials":"DV","active":true,"flowIds":["dharianna-villa"]},{"id":35,"staffId":"shoreline-staff-35","name":"Dianne Kittrell","title":"Internist","dept":"Internal Medicine","initials":"DK","active":true,"flowIds":["dianne-kittrell"]},{"id":36,"staffId":"shoreline-staff-36","name":"Elizabeth DeLauri","title":"Client Service Manager","dept":"Administration","initials":"ED","active":true,"flowIds":["elizabeth-delauri"]},{"id":37,"staffId":"shoreline-staff-37","name":"Erin Cummings","title":"Technician Assistant","dept":"Emergency Medicine","initials":"EC","active":true,"flowIds":["erin-cummings"]},{"id":38,"staffId":"shoreline-staff-38","name":"Felisha Barnes","title":"CVT, Technician","dept":"Intensive Care Unit","initials":"FB","active":true,"flowIds":["felisha-barnes"]},{"id":39,"staffId":"shoreline-staff-39","name":"Gabriella Palumbo","title":"Technician","dept":"Emergency Medicine","initials":"GP","active":true,"flowIds":["gabriella-palumbo"]},{"id":40,"staffId":"shoreline-staff-40","name":"Gabrielle Lungarini","title":"Technician","dept":"Neurology","initials":"GL","active":true,"flowIds":["gabrielle-lungarini"]},{"id":41,"staffId":"shoreline-staff-41","name":"Genesis Veloz","title":"Client Service Representative","dept":"Client Services","initials":"GV","active":true,"flowIds":["genesis-veloz"]},{"id":42,"staffId":"shoreline-staff-42","name":"Gregory Lalka","title":"Hospital Director","dept":"Administration","initials":"GL","active":true,"flowIds":["gregory-lalka"]},{"id":43,"staffId":"shoreline-staff-43","name":"Jamie Pinto","title":"Liaison","dept":"Internal Medicine","initials":"JP","active":true,"flowIds":["jamie-pinto"]},{"id":44,"staffId":"shoreline-staff-44","name":"Janitza Lopez","title":"Technician","dept":"Intensive Care Unit","initials":"JL","active":true,"flowIds":["janitza-lopez"]},{"id":45,"staffId":"shoreline-staff-45","name":"Jeffrey Sorraco","title":"Regional Referral Manager","dept":"Administration","initials":"JS","active":true,"flowIds":["jeffrey-sorraco"]},{"id":46,"staffId":"shoreline-staff-46","name":"Jessica Giannetto","title":"Surgeon","dept":"Surgery","initials":"JG","active":true,"flowIds":["jessica-giannetto"]},{"id":47,"staffId":"shoreline-staff-47","name":"Jordain Williams","title":"Technician","dept":"Emergency Medicine","initials":"JW","active":true,"flowIds":["jordain-williams"]},{"id":48,"staffId":"shoreline-staff-48","name":"Julie Humiston","title":"Office Manager","dept":"Administration","initials":"JH","active":true,"flowIds":["julie-humiston"]},{"id":49,"staffId":"shoreline-staff-49","name":"Kate Taikowski","title":"Oncologist","dept":"Oncology","initials":"KT","active":true,"flowIds":["kate-taikowski"]},{"id":50,"staffId":"shoreline-staff-50","name":"Kate Walsh","title":"Relief Veterinarian","dept":"Emergency Medicine","initials":"KW","active":true,"flowIds":["kate-walsh"]},{"id":51,"staffId":"shoreline-staff-51","name":"Kelley Harpin","title":"Emergency Veterinarian","dept":"Administration","initials":"KH2","active":true,"flowIds":["kelley-harpin"]},{"id":52,"staffId":"shoreline-staff-52","name":"Kimberly Hulme","title":"Technician Supervisor","dept":"Administration","initials":"KH","active":true,"flowIds":["kimberly-hulme"]},{"id":53,"staffId":"shoreline-staff-53","name":"Klaudia Polak","title":"Relief Veterinarian","dept":"Emergency Medicine","initials":"KP","active":true,"flowIds":["klaudia-polak"]},{"id":54,"staffId":"shoreline-staff-54","name":"Kristina Staff","title":"Hospital Manager","dept":"Administration","initials":"KS","active":true,"flowIds":["kristina-staff"]},{"id":55,"staffId":"shoreline-staff-55","name":"Larry Berkwitt","title":"Internist","dept":"Internal Medicine","initials":"LB","active":true,"flowIds":["larry-berkwitt"]},{"id":56,"staffId":"shoreline-staff-56","name":"Lauren Francione","title":"Technician","dept":"Intensive Care Unit","initials":"LF","active":true,"flowIds":["lauren-francione"]},{"id":57,"staffId":"shoreline-staff-57","name":"Lauren Whitney","title":"Triage Technician","dept":"Emergency Medicine","initials":"LW","active":true,"flowIds":["lauren-whitney"]},{"id":58,"staffId":"shoreline-staff-58","name":"Leah Bamford","title":"Liaison","dept":"Emergency Medicine","initials":"LB","active":true,"flowIds":["leah-bamford"]},{"id":59,"staffId":"shoreline-staff-59","name":"Leza Miller","title":"Client Service Representative","dept":"Client Services","initials":"LM","active":true,"flowIds":["leza-miller"]},{"id":60,"staffId":"shoreline-staff-60","name":"Lindsay Martin","title":"CVT, Technician","dept":"Administration","initials":"LM","active":true,"flowIds":["lindsay-martin"]},{"id":61,"staffId":"shoreline-staff-61","name":"Lizzy Dixon","title":"CVT, Technician","dept":"Intensive Care Unit","initials":"LD","active":true,"flowIds":["lizzy-dixon"]},{"id":62,"staffId":"shoreline-staff-62","name":"Louise Zona","title":"Client Service Representative","dept":"Client Services","initials":"LZ","active":true,"flowIds":["louise-zona"]},{"id":63,"staffId":"shoreline-staff-63","name":"Madison Roche","title":"Relief Veterinarian","dept":"Emergency Medicine","initials":"MR","active":true,"flowIds":["madison-roche"]},{"id":64,"staffId":"shoreline-staff-64","name":"Malachi Quinones","title":"Technician Assistant","dept":"Emergency Medicine","initials":"MQ","active":true,"flowIds":["malachi-quinones"]},{"id":65,"staffId":"shoreline-staff-65","name":"Malyssa Kubik","title":"Triage Technician","dept":"Emergency Medicine","initials":"MK","active":true,"flowIds":["malyssa-kubik"]},{"id":66,"staffId":"shoreline-staff-66","name":"Mara Kraenzlin","title":"Criticalist","dept":"Emergency Medicine","initials":"MK","active":true,"flowIds":["mara-kraenzlin"]},{"id":67,"staffId":"shoreline-staff-67","name":"Marissa Marinaccio","title":"Emergency Veterinarian","dept":"Emergency Medicine","initials":"MM2","active":true,"flowIds":["marissa-marinaccio"]},{"id":68,"staffId":"shoreline-staff-68","name":"Mary Dunn","title":"Client Service Representative","dept":"Client Services","initials":"MD","active":true,"flowIds":["mary-dunn"]},{"id":69,"staffId":"shoreline-staff-69","name":"Melissa Hamilton","title":"Liaison","dept":"Emergency Medicine","initials":"MH","active":true,"flowIds":["melissa-hamilton"]},{"id":70,"staffId":"shoreline-staff-70","name":"Michael McCann","title":"Emergency Veterinarian","dept":"Emergency Medicine","initials":"MM","active":true,"flowIds":["michael-mccann"]},{"id":71,"staffId":"shoreline-staff-71","name":"Miranda Stone","title":"Relief Veterinarian","dept":"Emergency Medicine","initials":"MS","active":true,"flowIds":["miranda-stone"]},{"id":72,"staffId":"shoreline-staff-72","name":"Morgan Vrana","title":"Relief Veterinarian","dept":"Emergency Medicine","initials":"MV","active":true,"flowIds":["morgan-vrana"]},{"id":73,"staffId":"shoreline-staff-73","name":"Myranda May","title":"Technician","dept":"Surgery","initials":"MM","active":true,"flowIds":["myranda-may"]},{"id":74,"staffId":"shoreline-staff-74","name":"Nelson Diaz","title":"Hospital Assistant","dept":"Client Services","initials":"ND","active":true,"flowIds":["nelson-diaz"]},{"id":75,"staffId":"shoreline-staff-75","name":"Nyla Chase","title":"Liaison","dept":"Oncology","initials":"NC","active":true,"flowIds":["nyla-chase"]},{"id":76,"staffId":"shoreline-staff-76","name":"Paola Velazquez","title":"Technician","dept":"Intensive Care Unit","initials":"PV","active":true,"flowIds":["paola-velazquez"]},{"id":77,"staffId":"shoreline-staff-77","name":"Rachel Pieger","title":"Assistant Technician Supervisor","dept":"Administration","initials":"RP","active":true,"flowIds":["rachel-pieger"]},{"id":78,"staffId":"shoreline-staff-78","name":"Rhiannon Cappannelli","title":"Liaison","dept":"Surgery","initials":"RC","active":true,"flowIds":["rhiannon-cappannelli"]},{"id":79,"staffId":"shoreline-staff-79","name":"Sam Mitchell","title":"Technician","dept":"Intensive Care Unit","initials":"SM","active":true,"flowIds":["sam-mitchell"]},{"id":80,"staffId":"shoreline-staff-80","name":"Samantha Corrado","title":"Relief Veterinarian","dept":"Emergency Medicine","initials":"SC","active":true,"flowIds":["samantha-corrado"]},{"id":81,"staffId":"shoreline-staff-81","name":"Sara Devitto","title":"Liaison","dept":"Emergency Medicine","initials":"SD","active":true,"flowIds":["sara-devitto"]},{"id":82,"staffId":"shoreline-staff-82","name":"Sarah Schiff","title":"Emergency Veterinarian","dept":"Emergency Medicine","initials":"SS","active":true,"flowIds":["sarah-schiff"]},{"id":83,"staffId":"shoreline-staff-83","name":"Shaylan Meyer","title":"Criticalist","dept":"Emergency Medicine","initials":"SM","active":true,"flowIds":["shaylan-meyer"]},{"id":84,"staffId":"shoreline-staff-84","name":"Shelsey Vega","title":"Technician","dept":"Emergency Medicine","initials":"SV","active":true,"flowIds":["shelsey-vega"]},{"id":85,"staffId":"shoreline-staff-85","name":"Stacey Smith","title":"Technician","dept":"Emergency Medicine","initials":"SS","active":true,"flowIds":["stacey-smith"]},{"id":86,"staffId":"shoreline-staff-86","name":"Stephanie Bamford","title":"Liaison","dept":"Emergency Medicine","initials":"SB","active":true,"flowIds":["stephanie-bamford"]},{"id":87,"staffId":"shoreline-staff-87","name":"Stephanie Cseh","title":"Head Purchaser","dept":"Administration","initials":"SC","active":true,"flowIds":["stephanie-cseh"]},{"id":88,"staffId":"shoreline-staff-88","name":"Tammy Guinto","title":"Liaison","dept":"Neurology","initials":"TG","active":true,"flowIds":["tammy-guinto"]},{"id":89,"staffId":"shoreline-staff-89","name":"Tanneil Buchanan","title":"Technician","dept":"Emergency Medicine","initials":"TB","active":true,"flowIds":["tanneil-buchanan"]},{"id":90,"staffId":"shoreline-staff-90","name":"Tara Fowler","title":"Relief Veterinarian","dept":"Emergency Medicine","initials":"TF","active":true,"flowIds":["tara-fowler"]},{"id":91,"staffId":"shoreline-staff-91","name":"Vanessa Ruiz","title":"Technician","dept":"Intensive Care Unit","initials":"VR","active":true,"flowIds":["vanessa-ruiz"]},{"id":92,"staffId":"shoreline-staff-92","name":"Viviana Fonseca","title":"Technician","dept":"Intensive Care Unit","initials":"VF","active":true,"flowIds":["viviana-fonseca"]},{"id":93,"staffId":"shoreline-staff-93","name":"Jordan Hanson","title":"Graduate Veterinarian Intern","dept":"Interns","initials":"JH2","active":true,"flowIds":["jordan-hanson"]},{"id":94,"staffId":"shoreline-staff-94","name":"Alexa Vander Ploeg","title":"Graduate Veterinarian Intern","dept":"Interns","initials":"AV","active":true,"flowIds":["alexa-vander-ploeg"]},{"id":95,"staffId":"shoreline-staff-95","name":"Rachel Eberle","title":"Graduate Veterinarian Intern","dept":"Interns","initials":"RE","active":true,"flowIds":["rachel-eberle"]},{"id":96,"staffId":"shoreline-staff-96","name":"Marissa Peck","title":"Graduate Veterinarian Intern","dept":"Interns","initials":"MP","active":true,"flowIds":["marissa-peck"]},{"id":97,"staffId":"shoreline-staff-97","name":"Benjamin Kerns","title":"Graduate Veterinarian Intern","dept":"Interns","initials":"BK","active":true,"flowIds":["benjamin-kerns"]},{"id":98,"staffId":"shoreline-staff-98","name":"Kristi Wenger","title":"Graduate Veterinarian Intern","dept":"Interns","initials":"KW","active":true,"flowIds":["kristen-wenger"]},{"id":99,"staffId":"shoreline-staff-99","name":"Sarah Herron","title":"Graduate Veterinarian Intern","dept":"Interns","initials":"SH","active":true,"flowIds":["sarah-herron"]}],"firebase":{"apiKey":"AIzaSyCf8iXW_wWRLvHi1G4YnYRH-iLpaDufZQE","authDomain":"shoreline-flow.firebaseapp.com","projectId":"shoreline-flow","storageBucket":"shoreline-flow.firebasestorage.app","messagingSenderId":"237404385636","appId":"1:237404385636:web:1ee3ba27f22c946f748a71"}};
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 2 of 104 · no id ━━━━━ */
+/* ━━━━━ 2 of 105 · no id ━━━━━ */
 try{
  
 (function(root){
@@ -42,7 +42,7 @@ if(typeof module!=='undefined')module.exports=root.PravixActivity;
 })(typeof window==='undefined'?globalThis:window);
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 3 of 104 · no id ━━━━━ */
+/* ━━━━━ 3 of 105 · no id ━━━━━ */
 try{
 (function(){
 const X=window.PV3,A=PravixActivity;let roster=X.roster,rosterStatus='Showing the saved Directory list — live updates aren’t connected',stopRoster=null,stopHistory=null,sharedHistory=[],historyLive=false;
@@ -74,7 +74,7 @@ drawFilter();window.PVFlow={getRoster:()=>roster,mount,assign,openEncounter};
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 4 of 104 · luna-alert-bundled ━━━━━ */
+/* ━━━━━ 4 of 105 · luna-alert-bundled ━━━━━ */
 try{
 (() => {
 const alertBody = document.getElementById('alertBody');
@@ -227,7 +227,7 @@ if (event.data?.type ==='luna-announcement-error') error.hidden = false;
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 5 of 104 · no id ━━━━━ */
+/* ━━━━━ 5 of 105 · no id ━━━━━ */
 try{
 /* Critical Patient alert. One banner, one sound. Shows on every staff screen while an
    active P1 patient has no doctor and nobody has taken the case. Take Case picks a doctor
@@ -512,7 +512,7 @@ window.__shiftReset={filtered:filtered, dayKey:dayKey, cycKey:cycKey};
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 6 of 104 · no id ━━━━━ */
+/* ━━━━━ 6 of 105 · no id ━━━━━ */
 try{
 /* Offline support and automatic updates.
    - Registers the service worker so Flow opens and shows the last board with no connection.
@@ -630,7 +630,7 @@ window.__flowNet={state:state, checkUpdate:checkUpdate, loadedTag:function(){ re
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 7 of 104 · no id ━━━━━ */
+/* ━━━━━ 7 of 105 · no id ━━━━━ */
 try{
 /* Voice commands. On for every workstation (approved by VCA IT). Click the mic in the search bar
    (stops after a pause), or hold Space when not typing, speak, release. Flow shows what it understood;
@@ -1142,7 +1142,7 @@ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded'
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 8 of 104 · no id ━━━━━ */
+/* ━━━━━ 8 of 105 · no id ━━━━━ */
 try{
 /* Flow operations layer
    1. Safer saving: only the fields that changed are written, so two screens never erase each other's work.
@@ -1286,7 +1286,7 @@ window.__fvOps={staleList:staleList, openSheet:openSheet, ranked:ranked, viewers
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 9 of 104 · no id ━━━━━ */
+/* ━━━━━ 9 of 105 · no id ━━━━━ */
 try{
 /* ═════════ patient-flags-oct7 ═════════
    Staff-only patient flags (Safety · Handling · Medical · Isolation · Owner). Stored on visits/{id}.flags
@@ -1455,7 +1455,7 @@ if(typeof openDrawer==='function'){ pvxBefore('openDrawer',function(pid){ PULSE=
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 10 of 104 · no id ━━━━━ */
+/* ━━━━━ 10 of 105 · no id ━━━━━ */
 try{
 /* ═════════ FLOW — Diagnostics → treatment sheet · Admit · Rounds pre-fill · lb→kg as you type (Oct 2026) ═════════
    · A patient moved to Diagnostics gets an outpatient treatment sheet; from an exam room (Room 1–7, Comfort Room) they also move to Treatment.
@@ -1556,7 +1556,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 11 of 104 · no id ━━━━━ */
+/* ━━━━━ 11 of 105 · no id ━━━━━ */
 try{
 /* ═════════ FLOW — admits sent from an outpatient treatment sheet (Oct 2026) ═════════
    Treatment Sheets' Admit moves the sheet to the IP Board and leaves visits/{id}.admit_request. The first staff Flow screen that sees it
@@ -1581,12 +1581,12 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 12 of 104 · no id ━━━━━ */
+/* ━━━━━ 12 of 105 · no id ━━━━━ */
 try{
 /* n114 Grid link: only for accounts Grid lets in (keep in step with grid/index.html ALLOWED) */(function(){var a=document.getElementById("navGrid");if(!a)return;var OK=["daniel.giordano@pravix.app"];function set(u){var e=u&&u.email?String(u.email).toLowerCase():"";a.style.display=OK.indexOf(e)>-1?"":"none";}try{if(typeof AUTH!=="undefined"&&AUTH&&AUTH.onAuthStateChanged){set(AUTH.currentUser);AUTH.onAuthStateChanged(set);}}catch(e){}})();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 13 of 104 · no id ━━━━━ */
+/* ━━━━━ 13 of 105 · no id ━━━━━ */
 try{
 /* ═════════ n116 — Rounds follows the treatment sheet ═════════
    One listener per Rounds patient with a sheet. Current treatment = the sheet's active meds, fluids and CRIs (tagged oid);
@@ -1661,7 +1661,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 14 of 104 · no id ━━━━━ */
+/* ━━━━━ 14 of 105 · no id ━━━━━ */
 try{
 /* ═════════ ROUNDS n118 — two people on one patient's rounds, and undo for removals (Oct 2026) ═════════
    1. Saving rounds merges instead of replacing. Before, a patient's whole `rounds` was one field: when two people changed different
@@ -1774,7 +1774,7 @@ window.rdmUndoHide=hide;
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 15 of 104 · no id ━━━━━ */
+/* ━━━━━ 15 of 105 · no id ━━━━━ */
 try{
 /* ===== TRACKER CODES n118 — a check-in code opens the family tracker only with the pet's name, and only while the visit is open =====
    Flow used to write codes/{CODE} = {public_token}, readable by anyone forever: every code ever given out could be guessed.
@@ -1832,7 +1832,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 16 of 104 · no id ━━━━━ */
+/* ━━━━━ 16 of 105 · no id ━━━━━ */
 try{
 /* ===== FLOYD LEFTOVERS n118 (Flow + Rounds) — what the Oct 11 end-to-end test found =====
    1. Rounds lists a problem once: the triage / intake complaint that check-in already turned into a problem
@@ -1899,7 +1899,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 17 of 104 · no id ━━━━━ */
+/* ━━━━━ 17 of 105 · no id ━━━━━ */
 try{
 /* ===== ENDINGS n120 (Oct 12 2026) — euthanasia and died, from the patient drawer =====
    Daniel's choices: a quiet "Other ending…" under Admit / Discharge; Died as well as Euthanasia; record aftercare,
@@ -2252,7 +2252,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 18 of 104 · no id ━━━━━ */
+/* ━━━━━ 18 of 105 · no id ━━━━━ */
 try{
 /* ===== AFTERCARE FORMS n120 (Oct 12 2026) — the euthanasia / aftercare form on the reception iPad =====
    Daniel: "clicking on Euthanasia adds them to a queue where reception goes in with an iPad to fill our version of this form"
@@ -2642,7 +2642,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 19 of 104 · no id ━━━━━ */
+/* ━━━━━ 19 of 105 · no id ━━━━━ */
 try{
 /* ===== DOCUMENTS n122 (Oct 13 2026) — Pravix Forms inside Flow =====
    Daniel: "Build it" (the Pravix Forms prototype). Staff always go into the room with the iPad.
@@ -3006,12 +3006,12 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 20 of 104 · no id ━━━━━ */
+/* ━━━━━ 20 of 105 · no id ━━━━━ */
 try{
 /* n122 Forms link: only for accounts Forms lets in (keep in step with forms/index.html ALLOWED) */(function(){var a=document.getElementById("navForms");if(!a)return;var OK=["daniel.giordano@pravix.app"];function set(u){var e=u&&u.email?String(u.email).toLowerCase():"";a.style.display=OK.indexOf(e)>-1?"":"none";}try{if(typeof AUTH!=="undefined"&&AUTH&&AUTH.onAuthStateChanged){set(AUTH.currentUser);AUTH.onAuthStateChanged(set);}}catch(e){}})();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 21 of 104 · no id ━━━━━ */
+/* ━━━━━ 21 of 105 · no id ━━━━━ */
 try{
 /* ═══ INCOMING n127 — "On the way" (Oct 13 2026) ═══
    A family calls: "we're coming in". Reception adds the patient as On the way from Add patient: pet, owner, the town
@@ -3337,12 +3337,12 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 22 of 104 · no id ━━━━━ */
+/* ━━━━━ 22 of 105 · no id ━━━━━ */
 try{
 window.FV_TECHS=["Felisha Barnes", "Tanneil Buchanan", "Stephanie Cseh", "Erin Cummings", "Chris Densky", "Nelson Diaz", "Alexis Distasio", "Lizzy Dixon", "Catherine Fappiano", "Brandy Fellin", "Viviana Fonseca", "Lauren Francione", "Amber Horvath", "Kimberly Hulme", "Danielle Infante", "Amanda Inzitari", "Danielle Kiley", "Malyssa Kubik", "Carly Kudola", "Amanda Van Kuren", "Ann LeStrange", "Janitza Lopez", "Gabrielle Lungarini", "Lindsay Martin", "Myranda May", "Sam Mitchell", "Bethany Oczkowski", "Gabriella Palumbo", "Rachel Pieger", "Malachi Quinones", "Allie Rodriguez", "Christina Rodriguez", "Delahla Rosario", "Vanessa Ruiz", "Stacey Smith", "Ally Tewksbury", "Courtney Thieke", "Shelsey Vega", "Paola Velazquez", "Dharianna Villa", "Lauren Whitney", "Jordain Williams"];
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 23 of 104 · no id ━━━━━ */
+/* ━━━━━ 23 of 105 · no id ━━━━━ */
 try{
 /* ═══ FLOW → TREATMENT SHEETS ═══
    One sheet per visit in the shared `sheets` collection (doc id v_<visitId>), on one of two boards:
@@ -3686,7 +3686,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 24 of 104 · no id ━━━━━ */
+/* ━━━━━ 24 of 105 · no id ━━━━━ */
 try{
 /* ═════════ FLOW ⇄ OR (Oct 2026) ═════════
    A surgical case lives on the patient's treatment sheet (sheets/{id}.surgery) — the record Flow, Treatment Sheets and Pravix OR share.
@@ -3841,7 +3841,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 25 of 104 · no id ━━━━━ */
+/* ━━━━━ 25 of 105 · no id ━━━━━ */
 try{
 /* ═════════ ROUNDS ⇄ TREATMENT SHEET — discharge (Oct 2026) ═════════
    The doctor plans the discharge in Rounds; whoever is with the patient discharges on the treatment sheet. One Discharge button.
@@ -3938,7 +3938,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 26 of 104 · no id · PVX-OVERLAY n133 (n132 + initial ':self' + refocus after re-render): closed overlays are hidden and inert; ope ━━━━━ */
+/* ━━━━━ 26 of 105 · no id · PVX-OVERLAY n133 (n132 + initial ':self' + refocus after re-render): closed overlays are hidden and inert; ope ━━━━━ */
 try{
 /* ═══ Pravix shared overlay primitive · n132 ═══
    One behaviour for every modal, drawer, popover and scrim in the suite (audit FL-01, FL-06, DTA-S02, DTA-A05, DTA-C05, DTA-M01, CL-T05, CL-O11):
@@ -4038,7 +4038,7 @@ try{
 pvxOverlay.register([{"sel": ".addpt-modal,.intake-modal,.us-modal", "open": "open", "modal": true, "close": ".close,.btn.ghost,[data-fvor-x]"}, {"sel": ".confirm", "open": "open", "modal": true, "close": "#confirmCancel,.btn.ghost", "label": "Confirm"}, {"sel": "aside.drawer,#drawer,#locDrawer", "open": "open", "modal": true, "close": ".drawer-head .close,.close", "initial": ":self"}, {"sel": ".scrim,.confirm-scrim,.ops-scrim,.us-scrim,.intake-scrim,.addpt-scrim", "open": "open", "modal": false}, {"sel": ".ops-menu", "open": "open", "modal": false, "escape": false}, {"sel": "#fvPanel", "open": "show", "modal": false, "escape": false}, {"sel": ".dd-panel", "open": "open", "modal": false, "escape": false}]);
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 27 of 104 · pvx-app-links-js · PVX-TOPBAR n132: brand and controls keep their width; app links overflow into a More menu; Grid and Forms in e ━━━━━ */
+/* ━━━━━ 27 of 105 · pvx-app-links-js · PVX-TOPBAR n132: brand and controls keep their width; app links overflow into a More menu; Grid and Forms in e ━━━━━ */
 try{
 /* n132: Grid and Forms links show only for the accounts those apps let in (keep in step with grid/index.html and forms/index.html ALLOWED) */
 (function(){var OK={navGrid:["daniel.giordano@pravix.app"],navForms:["daniel.giordano@pravix.app"]};
@@ -4048,7 +4048,7 @@ var hooked=false;function live(){if(hooked)return;try{if(window.firebase&&fireba
 fromStore();live();window.addEventListener("load",function(){live();setTimeout(live,1500)})})();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 28 of 104 · no id ━━━━━ */
+/* ━━━━━ 28 of 105 · no id ━━━━━ */
 try{
 /* ═══ Pravix shared top bar · n132 (audit RX-01, FL-07, DTA-S01, CL-X02, US-04) ═══
    The same nav.topnav lives in every app. This block makes it fit any width without collisions:
@@ -4105,7 +4105,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 29 of 104 · no id · PVX-N133: labels for every field (FL-05), keyboard entry points and a Move… menu in place of dragging (FL-02), ━━━━━ */
+/* ━━━━━ 29 of 105 · no id · PVX-N133: labels for every field (FL-05), keyboard entry points and a Move… menu in place of dragging (FL-02), ━━━━━ */
 var PVX_MOVE_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>';
 try{
 (function(){
@@ -4141,7 +4141,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 30 of 104 · no id · PVX-N136: Rounds row toggle + keyboard for Rounds' role=button controls (RD-02); ultrasound queue keyboard reo ━━━━━ */
+/* ━━━━━ 30 of 105 · no id · PVX-N136: Rounds row toggle + keyboard for Rounds' role=button controls (RD-02); ultrasound queue keyboard reo ━━━━━ */
 try{
 (function(){
   function say(t){ var l=document.getElementById('pvxN136Live'); if(!l) return; l.textContent=''; setTimeout(function(){ l.textContent=t; },30); }
@@ -4184,7 +4184,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 31 of 104 · pvx-n144-js · PVX-N144 · Flow: tables, rooms, drawer, critical alert, New Patient, Client Display, selected state ━━━━━ */
+/* ━━━━━ 31 of 105 · pvx-n144-js · PVX-N144 · Flow: tables, rooms, drawer, critical alert, New Patient, Client Display, selected state ━━━━━ */
 try{
 (function(){
   var $=function(s,r){ return (r||document).querySelector(s); }, $$=function(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
@@ -4223,7 +4223,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 32 of 104 · pvx-n145-us-js · PVX-N145 · Ultrasound: focus return, request button, KPI badges ━━━━━ */
+/* ━━━━━ 32 of 105 · pvx-n145-us-js · PVX-N145 · Ultrasound: focus return, request button, KPI badges ━━━━━ */
 /* the case workspace / request editor re-render the queue and the board when they close, so the opening control is a new element:
    find it again by patient (the request button, the case row/card, then the patient's name) and focus it */
 function pvxUsRefocus(pid,kind){ if(!pid) return; var a=document.activeElement; if(a&&a!==document.body&&a.id!=='stage'&&!(a.closest&&a.closest('.pvx-closed'))&&document.contains(a)&&a.offsetParent) return;
@@ -4243,7 +4243,7 @@ try{
   var raf=0; pvxWatch(function(){ if(!raf) raf=requestAnimationFrame(function(){ raf=0; wire(); }); },{childList:true,subtree:true},document.body); wire(); })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 33 of 104 · pvx-n148-rd-js · PVX-N148 · Rounds: "Saved" after the server confirms; the Tomorrow list on the server ━━━━━ */
+/* ━━━━━ 33 of 105 · pvx-n148-rd-js · PVX-N148 · Rounds: "Saved" after the server confirms; the Tomorrow list on the server ━━━━━ */
 /* the chip: Saving… → Saved (only on the server's word) · Offline · Not saved */
 
 
@@ -4260,12 +4260,12 @@ function rdQRef(id){ return rdQDb().collection('rounds_queue').doc(String(id)); 
 function rdQAdd(key,x){ var d=rdQDb(); if(!d) return; var now=new Date().toISOString();
   rdQWrite(rdQRef(x.id).set({tenant_id:TENANT_ID,key:key,text:String(x.text).slice(0,200),done:!!x.done,done_at:x.doneAt||null,created_at:x.at||now,created_by:rdQWho(),updated_at:now,updated_by:rdQWho()})); }
 
-/* ━━━━━ 34 of 104 · pvx-n149-flow-js · PVX-N149 · personal sign-in: the lobby account opens only the lobby display ━━━━━ */
+/* ━━━━━ 34 of 105 · pvx-n149-flow-js · PVX-N149 · personal sign-in: the lobby account opens only the lobby display ━━━━━ */
 try{
 /* pvxLobbyAccountCard lives next to the account list in Flow's main script (the sign-in handler can run before this point) */
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 35 of 104 · pvx-n184-js ━━━━━ */
+/* ━━━━━ 35 of 105 · pvx-n184-js ━━━━━ */
 try{
 /* PVX-N184 - 1. Dynamic Type on iPhone and iPad: -apple-system-body is 17 pt at the default size; the root follows it. */
 (function(){
@@ -4316,7 +4316,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 36 of 104 · pvx-n185-js ━━━━━ */
+/* ━━━━━ 36 of 105 · pvx-n185-js ━━━━━ */
 try{
 /* PVX-N185 - Anesia's glass guard, shared on this device (same key): blur stays on only while the device keeps up. */
 (function(){
@@ -4344,7 +4344,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 37 of 104 · pvx-n188-js ━━━━━ */
+/* ━━━━━ 37 of 105 · pvx-n188-js ━━━━━ */
 try{
 /* PVX-N188 - with Reduce Motion, scripted smooth scrolling jumps instead */
 (function(){
@@ -4357,7 +4357,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 38 of 104 · pvx-n189-js ━━━━━ */
+/* ━━━━━ 38 of 105 · pvx-n189-js ━━━━━ */
 try{
 /* PVX-N189 - weight matching, Anesia's table: stroke on the 24-pt grid = W(weight) x font size x 0.05 x 24 / icon size,
    i.e. the same stroke-to-text ratio as Anesia's 1.2 em symbols */
@@ -4387,7 +4387,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 39 of 104 · pvx-n191-js ━━━━━ */
+/* ━━━━━ 39 of 105 · pvx-n191-js ━━━━━ */
 try{
 /* PVX-N191 - bars read their value: capacity rails, status bars and utilisation bars become meters */
 (function(){
@@ -4410,7 +4410,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 40 of 104 · pvx-n192-js ━━━━━ */
+/* ━━━━━ 40 of 105 · pvx-n192-js ━━━━━ */
 try{
 /* PVX-N192 - drag and drop: Undo after a move, Escape cancels a Rounds drag, spoken refusals */
 (function(){
@@ -4502,7 +4502,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 41 of 104 · pvx-n192-guard ━━━━━ */
+/* ━━━━━ 41 of 105 · pvx-n192-guard ━━━━━ */
 try{
 /* PVX-N192 - a file or link dropped where nothing takes it does nothing (the page stays); text fields still take text */
 (function(){
@@ -4512,7 +4512,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 42 of 104 · pvx-n193-js ━━━━━ */
+/* ━━━━━ 42 of 105 · pvx-n193-js ━━━━━ */
 try{
 /* PVX-N193 - entering data: labels tied to fields, required data before Create, checks as you leave a field, units as
    choices, the signed-in user as the triager, an in-app hours sheet, full text of clipped fields on hover */
@@ -4612,7 +4612,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 43 of 104 · pvx-n194-js ━━━━━ */
+/* ━━━━━ 43 of 105 · pvx-n194-js ━━━━━ */
 try{
 /* PVX-N194 - full screen: Rounds Display stays in Rounds and follows full screen; the lobby TV's controls come back with a tap */
 (function(){
@@ -4639,7 +4639,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 44 of 104 · pvx-n195-js ━━━━━ */
+/* ━━━━━ 44 of 105 · pvx-n195-js ━━━━━ */
 try{
 /* PVX-N195 - launching: theme transitions back on once the first screen is up; remember and restore where you were;
    the status bar follows the theme */
@@ -4678,7 +4678,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 45 of 104 · pvx-n196-js ━━━━━ */
+/* ━━━━━ 45 of 105 · pvx-n196-js ━━━━━ */
 try{
 /* PVX-N196 - offering help: Tap on touch, Click with a mouse; money fields edit with one click, tap or Return */
 (function(){
@@ -4691,7 +4691,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 46 of 104 · pvx-n197-js ━━━━━ */
+/* ━━━━━ 46 of 105 · pvx-n197-js ━━━━━ */
 try{
 /* PVX-N197 - notifications: failures stay; critical ultrasound findings reach the board; Reminder chime setting */
 (function(){
@@ -4744,7 +4744,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 47 of 104 · no id ━━━━━ */
+/* ━━━━━ 47 of 105 · no id ━━━━━ */
 try{
 /* PVX-N198 - action sheets: confirmations and Rounds menus */
 (function(){
@@ -4833,7 +4833,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 48 of 104 · no id ━━━━━ */
+/* ━━━━━ 48 of 105 · no id ━━━━━ */
 try{
 /* PVX-CTX n201 (n204: checked options) - one Pravix context menu (HIG Context menus; claude/hig-audit-context-menus.md).
    Shared by Flow and Anesia. Self-contained: it injects its own styles on first use.
@@ -5063,7 +5063,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 49 of 104 · pvx-n202-js ━━━━━ */
+/* ━━━━━ 49 of 105 · pvx-n202-js ━━━━━ */
 try{
 /* PVX-N202 - Cmd-Z / Shift-Cmd-Z (Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y) undo and redo the last change that offered Undo */
 (function(){
@@ -5079,7 +5079,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 50 of 104 · pvx-n203-js ━━━━━ */
+/* ━━━━━ 50 of 105 · pvx-n203-js ━━━━━ */
 try{
 /* PVX-N203 - the Operations menu works from the keyboard and gives focus back to + */
 (function(){
@@ -5100,7 +5100,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 51 of 104 · no id ━━━━━ */
+/* ━━━━━ 51 of 105 · no id ━━━━━ */
 try{
 /* PVX-KEYS n207 - the Keyboard shortcuts sheet, shared by Flow and Anesia (HIG The menu bar; claude/hig-audit-menu-bar.md).
    A web app can't put its commands in the Mac menu bar, so this sheet does the menu bar's other job: it lists every
@@ -5253,7 +5253,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 52 of 104 · no id · PVX-N207: keyboard and menu bar ━━━━━ */
+/* ━━━━━ 52 of 105 · no id · PVX-N207: keyboard and menu bar ━━━━━ */
 try{
 /* PVX-N209 - alerts: a second action (opts.alt), a description for VoiceOver, Cancel is always Cancel */
 (function(){
@@ -5276,7 +5276,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 53 of 104 · no id · PVX-N209: alerts ━━━━━ */
+/* ━━━━━ 53 of 105 · no id · PVX-N209: alerts ━━━━━ */
 try{
 /* PVX-N211 - iPhone sheets: Flow's main sheets match Anesia's (HIG Sheets) */
 (function(){
@@ -5354,7 +5354,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 54 of 104 · no id · PVX-N211: sheets ━━━━━ */
+/* ━━━━━ 54 of 105 · no id · PVX-N211: sheets ━━━━━ */
 try{
 /* PVX-N212 - search fields (HIG Search fields) */
 (function(){
@@ -5443,7 +5443,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 55 of 104 · no id · PVX-N212: search fields and tab bars ━━━━━ */
+/* ━━━━━ 55 of 105 · no id · PVX-N212: search fields and tab bars ━━━━━ */
 try{
 /* PVX-N213 - a context menu on every token, and "Added ..." announced once */
 (function(){
@@ -5461,7 +5461,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 56 of 104 · no id · PVX-N213: tokens ━━━━━ */
+/* ━━━━━ 56 of 105 · no id · PVX-N213: tokens ━━━━━ */
 try{
 /* PVX-COMBO n214 - shared by Flow and Client Check-In (HIG Combo boxes) */
 (function(){
@@ -5498,7 +5498,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 57 of 104 · no id ━━━━━ */
+/* ━━━━━ 57 of 105 · no id ━━━━━ */
 try{
 /* PVX-N214 - combo boxes (HIG Combo boxes): best match first, VoiceOver semantics, Sex as a pop-up */
 (function(){
@@ -5520,7 +5520,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 58 of 104 · no id · PVX-N214: combo boxes ━━━━━ */
+/* ━━━━━ 58 of 105 · no id · PVX-N214: combo boxes ━━━━━ */
 try{
 /* PVX-SEG (n215, shared) - single-choice segmented controls (HIG Segmented controls).
    pvxSeg(selector, {label, item, mode, isOn})
@@ -5575,7 +5575,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 59 of 104 · no id ━━━━━ */
+/* ━━━━━ 59 of 105 · no id ━━━━━ */
 try{
 /* PVX-N215 - the review time as Day + Time; single-choice segmented controls are radiogroups */
 (function(){
@@ -5616,7 +5616,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 60 of 104 · pvx-n227-a11y · PVX-N215: pickers and segmented controls ━━━━━ */
+/* ━━━━━ 60 of 105 · pvx-n227-a11y · PVX-N215: pickers and segmented controls ━━━━━ */
 try{
 /* PVX-N227 - an icon beside its label is decorative: VoiceOver reads the label, not "image". Icons that stand alone keep
    whatever name they have (their button's name). Runs on icons drawn later too. The shared top bar is left as it is. */
@@ -5638,7 +5638,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 61 of 104 · pvx-n242-flow ━━━━━ */
+/* ━━━━━ 61 of 105 · pvx-n242-flow ━━━━━ */
 try{
 /* n242: a sheet started in Treatment Sheets joins Flow and Rounds */
 (function(){
@@ -5710,7 +5710,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 62 of 104 · pvx-n252-net ━━━━━ */
+/* ━━━━━ 62 of 105 · pvx-n252-net ━━━━━ */
 try{
 /* PVX-N252 - every ending acts on the current patient; admissions that never reached Rounds are added (see patch_n252.py) */
 (function(){
@@ -5750,7 +5750,7 @@ try{
 })();
 }catch(e){setTimeout(function(){throw e})}
 
-/* ━━━━━ 63 of 104 · pvx-n253-admit ━━━━━ */
+/* ━━━━━ 63 of 105 · pvx-n253-admit ━━━━━ */
 try{
 /* PVX-N253 - only doctors, liaisons and management admit (see patch_n253.py) */
 (function(){

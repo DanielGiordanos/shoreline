@@ -30,6 +30,7 @@ Each piece is `feature.piece.js` in this folder. `order.json` lists them in the 
 | `model` | 6 | 25 KB |
 | `or-link` | 1 | 20 KB |
 | `patients` | 4 | 14 KB |
+| `privacy` | 1 | 5 KB |
 | `rooms` | 3 | 13 KB |
 | `rounds-link` | 5 | 68 KB |
 | `search` | 1 | 7 KB |
@@ -78,7 +79,7 @@ Each piece is `feature.piece.js` in this folder. `order.json` lists them in the 
 
 | Piece | Built into | Size | What is in it |
 | --- | --- | ---: | --- |
-| `backend.firebase.js` | app.js, piece 9 | 2.9 KB | pvxIsLobbyAccount, pvxLobbyAccountCard |
+| `backend.firebase.js` | app.js, piece 9 | 3.5 KB | pvxIsLobbyAccount, pvxLobbyAccountCard, pvxFsOpen |
 | `backend.sign-in.js` | app.js, piece 10 | 7.3 KB | pvxAaCss, pvxAuthAlert, pvxAuthTone, pvxAuthNote, pvxActivateApprovedStaffMember |
 | `backend.mapping.js` | app.js, piece 11 | 13.1 KB | _toISO, _fromTS, genTrackCode, genToken, fxVisitEnd, safeProjection, recToDb … and 8 more |
 | `backend.backend.js` | app.js, piece 12 | 11.9 KB | Backend, map, cfg, el, label, dot, snap … and 16 more |
@@ -285,6 +286,12 @@ Each piece is `feature.piece.js` in this folder. `order.json` lists them in the 
 | `patients.filter.js` | app.js, piece 21 | 1.0 KB | pvxBoardFiltered, filtered |
 | `patients.list.js` | app.js, piece 25 | 5.0 KB | renderFilterBar, renderTable |
 | `patients.preview.js` | app.js, piece 67 | 5.9 KB | previewHtml, showPreview, hidePreview |
+
+### privacy
+
+| Piece | Built into | Size | What is in it |
+| --- | --- | ---: | --- |
+| `privacy.session-guard.js` | layers2.js, piece 42 | 4.6 KB | Session guard - shared hospital computers (security audit of Dec 7 2026, finding H3). 1. Signing out removes F |
 
 ### rooms
 
