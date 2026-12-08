@@ -18,7 +18,7 @@
 <link rel="icon" href="/assets/img/favicon.png">
 <script src="/assets/pvx-appearance.js?v=110011ea35"></script>
 <script src="/command/boot.js?v=b5c0041dae"></script>
-<link rel="stylesheet" href="/command/app.css?v=9050e42ed4">
+<link rel="stylesheet" href="/command/app.css?v=ccf11797d1">
 </head>
 <body>
 <a class="cc-skip" href="#ccMain">Skip to content</a>
@@ -50,6 +50,8 @@
 </header>
 <nav class="cc-tabs" id="ccTabs" aria-label="Command Center sections" hidden>
   <a href="#home" data-view="home">Home</a>
+  <a href="#people" data-view="people">People</a>
+  <a href="#roles" data-view="roles">Roles</a>
   <a href="#settings" data-view="settings">Settings<span class="cc-count" id="ccStagedCount" hidden></span></a>
   <a href="#activity" data-view="activity">Activity</a>
 </nav>
@@ -111,7 +113,8 @@
 <script src="/assets/vendor/firebase-10.12.5/firebase-firestore-compat.js"></script>
 <script src="/assets/vendor/firebase-10.12.5/firebase-auth-compat.js"></script>
 <script src="/assets/pvx-config.js?v=08f5127c36"></script>
-<script src="/command/settings.js?v=d49460c73e"></script>
-<script src="/command/app.js?v=e64e8a5be1"></script>
+<script src="/assets/pvx-admit.js"></script><!-- cc3: the Directory's list of who may admit, to warn where it disagrees with an account's role. It is rebuilt with the Directory, so it is named without a ?v= and is at most ten minutes old -->
+<script src="/command/settings.js?v=c3a9be8e79"></script>
+<script src="/command/app.js?v=968f63e083"></script>
 </body>
 </html>

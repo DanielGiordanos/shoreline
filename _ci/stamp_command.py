@@ -9,11 +9,15 @@ browser or service worker keeps serving the old one. Two files name the others:
   assets/pvx-appearance.js   names assets/pvx-config.js and assets/pvx-apply.js (it loads them on every staff page)
 cc2 added assets/pvx-apply.js, and the pages that name the two files themselves because they don't load
 pvx-appearance.js: client check-in, the family tracker, the form-verification page and Yakuri's pages.
+cc3 added assets/pvx-scope.js (what a person's record lets them open, on screen), which two files load:
+assets/pvx-appearance.js and yakuri/pvx-guard-n243.js. Yakuri's three pages name that guard beside them
+("pvx-guard-n243.js?v="), so they are stamped after it.
 """
 import sys, os, re, hashlib
 
 NAMES = {'command/index.html': ['command/boot.js', 'command/app.css', 'command/settings.js', 'command/app.js', 'assets/pvx-config.js'],
-         'assets/pvx-appearance.js': ['assets/pvx-config.js', 'assets/pvx-apply.js']}
+         'assets/pvx-appearance.js': ['assets/pvx-config.js', 'assets/pvx-apply.js', 'assets/pvx-scope.js'],
+         'yakuri/pvx-guard-n243.js': ['assets/pvx-scope.js']}
 # cc2: the pages without a sign-in, and Yakuri's pages, name the reader and the applier themselves
 for _page in ('checkin/index.html', 'flow-client-checkin.html', 'track.html', 'v/index.html',
               'yakuri/index.html', 'yakuri/interactions.html', 'yakuri/medical.html'):
@@ -32,6 +36,15 @@ def stamp(site, write=True):
             if any(x != v for x in found): stale.append(f'{holder}: {f} should be ?v={v}, is ?v={found[0]}')
             new = re.sub(r'(/' + re.escape(f) + r'\?v=)[0-9a-f]{10}', r'\g<1>' + v, new)
         if write and new != t: open(p, 'w', encoding='utf-8').write(new)
+    # cc3: Yakuri's pages name their guard by a relative address; the guard was stamped just above, so its own ?v= is final
+    g = hashlib.sha256(open(os.path.join(site, 'yakuri/pvx-guard-n243.js'), 'rb').read()).hexdigest()[:10]
+    for page in ('yakuri/index.html', 'yakuri/interactions.html', 'yakuri/medical.html'):
+        p = os.path.join(site, page); t = open(p, encoding='utf-8').read()
+        found = re.findall(r'pvx-guard-n243\.js\?v=([0-9a-f]{10})', t)
+        if not found: stale.append(f'{page}: pvx-guard-n243.js is not named with a ?v='); continue
+        if any(x != g for x in found):
+            stale.append(f'{page}: pvx-guard-n243.js should be ?v={g}, is ?v={found[0]}')
+            if write: open(p, 'w', encoding='utf-8').write(re.sub(r'(pvx-guard-n243\.js\?v=)[0-9a-f]{10}', r'\g<1>' + g, t))
     return stale
 
 

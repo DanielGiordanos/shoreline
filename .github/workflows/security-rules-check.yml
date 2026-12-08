@@ -63,8 +63,9 @@ jobs:
         run: node security/browser-policy-source.test.cjs
       # ro1 (Nov 4 2026): review-only accounts are checked in the same emulator run
       # cc1 (Dec 8 2026): so are the Command Center's settings, change log and draft
+      # cc3 (Dec 8 2026): and its people and roles
       - name: Run Firestore rule tests in local emulator
         run: >
           npx --yes firebase-tools@13.29.1 emulators:exec
           --only firestore --project demo-pravix-security
-          "node security/firestore.rules.test.cjs && node security/sgvp-review-only.test.cjs && node security/command-center.test.cjs"
+          "node security/firestore.rules.test.cjs && node security/sgvp-review-only.test.cjs && node security/command-center.test.cjs && node security/people-roles.test.cjs"

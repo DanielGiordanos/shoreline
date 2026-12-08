@@ -54,7 +54,9 @@ async def s_ro1(br):
     p, e = await page(c, '/sgvp/assessment/'); s = await p.evaluate(STATE)
     ok('A reviewer opens Intern reviews: no card, and the top bar and sub-nav show only Assessments', s['ro'] and not s['box'] and s['navs'] == ['/sgvp/assessment/'], s)
     ok('…the page itself loads (My reviews)', await p.evaluate("/My reviews|No reviews assigned/.test(document.body.innerText)"), await p.evaluate("document.body.innerText.slice(0,300)"))
-    ok('…her role comes from her own staff_members record', c._reads[:1] == ['staff_members/rv1'], c._reads)
+    # cc3: the settings reader asks for its own document at the same moment, so the order of the two isn't fixed; and once the record is read, the page says who she is (pvx_people/…/who, for the owner's People list)
+    ok('…her role comes from her own staff_members record', [r for r in c._reads if r.startswith('staff_members/')][:1] == ['staff_members/rv1'], c._reads)
+    ok('…and the page writes who she is, once, to her own record in the people list (cc3)', len([r for r in c._reads if r.endswith('documents:commit')]) == 1, c._reads)
     ok('no page errors', not newerr(e), e[:3]); await p.close()
     for path in ['/', '/rounds/', '/treatment/', '/sgvp/', '/yakuri/']:
         p, e = await page(c, path); s = await p.evaluate(STATE)
