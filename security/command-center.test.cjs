@@ -1,17 +1,21 @@
 'use strict';
 /*
- * cc1 (Dec 8 2026): Command Center foundation. pvx_config/{hospital} is the hospital's live settings, with one
+ * cc1 and cc2 (Dec 8 2026): Command Center foundation, then hospital and navigation (the public copy and logos). pvx_config/{hospital} is the hospital's live settings, with one
  * change-log entry per version and the owner's staged draft. Emulator only (demo-pravix-security); synthetic users.
  *
  * What these prove:
  *   - staff of the hospital read the live settings; nobody else does, and nobody lists them;
  *   - only the owner publishes, only with a recent sign-in, one version at a time, and never without its log entry;
  *   - a log entry cannot be written without its version, forged, changed or deleted;
- *   - the draft is the owner's alone.
+ *   - the draft is the owner's alone;
+ *   - (cc2) the public copy moves with every version, holds the hospital and navigation groups of the live settings
+ *     and nothing else, is read by anyone and written only by the owner; a logo is stored once, under the SHA-256
+ *     of its content, by the owner only.
  */
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
+const crypto = require('node:crypto');
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
 const { doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp } = require('firebase/firestore');
 
@@ -28,6 +32,12 @@ async function main() {
   const live = (db) => doc(db, 'pvx_config', 'shoreline');
   const log = (db, id) => doc(db, 'pvx_config', 'shoreline', 'log', id);
   const draft = (db, id) => doc(db, 'pvx_config', 'shoreline', 'draft', id || 'current');
+  const pub = (db) => doc(db, 'pvx_public', 'shoreline');
+  const asset = (db, id) => doc(db, 'pvx_public', 'shoreline', 'assets', id);
+  const pubDoc = (seq, extra) => Object.assign({ tenant_id: 'shoreline', seq, values: {}, updated_at: serverTimestamp() }, extra || {});
+  const sha = (text) => crypto.createHash('sha256').update(text, 'utf8').digest('hex');
+  const imgDoc = (b64, uid, extra) => Object.assign({ mime: 'image/png', b64, w: 240, h: 58, bytes: Math.floor(b64.length * 3 / 4),
+    created_at: serverTimestamp(), created_by_uid: uid || 'owner-a' }, extra || {});
   const liveDoc = (seq, uid, email, extra) => Object.assign({
     tenant_id: 'shoreline', seq, log_id: pad(seq), values: { system: { test_note: 'v' + seq } },
     published_at: serverTimestamp(), published_by: email || OWNER, published_by_uid: uid || 'owner-a',
@@ -36,11 +46,12 @@ async function main() {
     seq, at: serverTimestamp(), by: email || OWNER, by_uid: uid || 'owner-a', kind: 'publish',
     summary: 'Test note', changes: [{ id: 'system.test_note', after: 'v' + seq }],
   }, extra || {});
-  /* one publish, as the command center writes it: the live document and its log entry in one batch */
+  /* one publish, as the command center writes it: the live document, its log entry and the public copy in one batch */
   const publish = (db, seq, opt) => {
     const o = opt || {}, b = writeBatch(db);
     if (!o.noLive) b.set(live(db), liveDoc(seq, o.uid, o.email, o.live));
     if (!o.noLog) b.set(log(db, o.logId || pad(seq)), logDoc(o.logSeq || seq, o.uid, o.email, o.log));
+    if (!o.noPub) b.set(pub(db), pubDoc(o.pubSeq || seq, o.pub));
     return b.commit();
   };
   try {
@@ -188,7 +199,104 @@ async function main() {
     });
     await check('a publish that clears the draft in the same batch goes through', async () => {
       const b = writeBatch(owner);
-      b.set(live(owner), liveDoc(4)); b.set(log(owner, pad(4)), logDoc(4)); b.delete(draft(owner));
+      b.set(live(owner), liveDoc(4)); b.set(log(owner, pad(4)), logDoc(4)); b.set(pub(owner), pubDoc(4)); b.delete(draft(owner));
+      await assertSucceeds(b.commit());
+    });
+
+    /* ── cc2: the public copy ── */
+    const HOSP = { name: 'Synthetic Animal Hospital', full_name: 'Synthetic Animal Hospital & Emergency Center', logo_dark: { asset: 'a'.repeat(64), w: 240, h: 58 } };
+    const NAV = { bar: { order: ['navFlow', 'navRounds', 'navDirectory'], more: ['navDirectory'] } };
+    const V5 = { hospital: HOSP, nav: NAV, announce: { banner: { text: 'Staff only: Flow restarts at 6 PM', tone: 'warning' } }, system: { test_note: 'v5' } };
+    await check('the live settings cannot be published without the public copy', () => assertFails(publish(owner, 5, { noPub: true })));
+    await check('the public copy must be at the same version as the live settings', async () => {
+      await assertFails(publish(owner, 5, { pubSeq: 4 }));
+      await assertFails(publish(owner, 5, { pubSeq: 6 }));
+      await assertFails(setDoc(pub(owner), pubDoc(9)));
+    });
+    await check('the public copy must hold the hospital and navigation groups exactly as the live settings have them', async () => {
+      await assertFails(publish(owner, 5, { live: { values: V5 } }));                                                   /* both groups missing */
+      await assertFails(publish(owner, 5, { live: { values: V5 }, pub: { values: { hospital: HOSP } } }));               /* navigation missing */
+      await assertFails(publish(owner, 5, { live: { values: V5 }, pub: { values: { hospital: Object.assign({}, HOSP, { name: 'Another name' }), nav: NAV } } }));
+      await assertFails(publish(owner, 5, { live: { values: V5 }, pub: { values: { hospital: HOSP, nav: { bar: { order: ['navFlow'], more: [] } } } } }));
+      await assertFails(publish(owner, 5, { pub: { values: { hospital: HOSP } } }));                                     /* a group the live settings don't have */
+    });
+    await check('a staff-only setting can never be copied to the public copy', async () => {
+      await assertFails(publish(owner, 5, { live: { values: V5 }, pub: { values: { hospital: HOSP, nav: NAV, announce: V5.announce } } }));
+      await assertFails(publish(owner, 5, { live: { values: V5 }, pub: { values: { hospital: HOSP, nav: NAV, system: V5.system } } }));
+    });
+    await check('no extra fields, another hospital or an old date on the public copy', async () => {
+      await assertFails(publish(owner, 5, { live: { values: V5 }, pub: { values: { hospital: HOSP, nav: NAV }, published_by: OWNER } }));
+      await assertFails(publish(owner, 5, { live: { values: V5 }, pub: { values: { hospital: HOSP, nav: NAV }, tenant_id: 'another-hospital' } }));
+      await assertFails(publish(owner, 5, { live: { values: V5 }, pub: { values: { hospital: HOSP, nav: NAV }, updated_at: new Date('2020-01-01') } }));
+    });
+    await check('the owner publishes version 5 with the hospital and navigation groups in the public copy', () =>
+      assertSucceeds(publish(owner, 5, { live: { values: V5 }, pub: { values: { hospital: HOSP, nav: NAV } } })));
+    await check('anyone reads the public copy, signed in or not', async () => {
+      for (const db of [anon, unlisted, rev, lobby, dr, owner]) await assertSucceeds(getDoc(pub(db)));
+      const d = (await getDoc(pub(anon))).data();
+      assert.deepEqual(Object.keys(d.values).sort(), ['hospital', 'nav']);
+      assert.equal(d.values.hospital.name, 'Synthetic Animal Hospital');
+    });
+    await check('signed-out visitors still cannot read the live settings, the log or the draft', async () => {
+      await assertFails(getDoc(live(anon))); await assertFails(getDoc(log(anon, pad(5)))); await assertFails(getDoc(draft(anon)));
+    });
+    await check('nobody lists the public copies of every hospital', async () => {
+      for (const db of [anon, dr, owner]) await assertFails(getDocs(collection(db, 'pvx_public')));
+    });
+    await check('nobody but the owner, on a recent sign-in, writes the public copy', async () => {
+      const same = pubDoc(5, { values: { hospital: HOSP, nav: NAV } });
+      for (const db of [admin, mgmt, dr, rev, lobby, unlisted, ownerOff, ownerOther, anon, ownerStale]) await assertFails(setDoc(pub(db), same));
+      await assertSucceeds(setDoc(pub(owner), same));          /* the same copy again, at the live version: allowed, and changes nothing */
+      await assertFails(setDoc(pub(owner), pubDoc(5, { values: { hospital: Object.assign({}, HOSP, { name: 'Quiet change' }), nav: NAV } })));
+    });
+    await check('the public copy is never deleted, by the owner either', () => assertFails(deleteDoc(pub(owner))));
+    await check('a later version that removes the groups empties the public copy with it', async () => {
+      await assertFails(publish(owner, 6, { pub: { values: { hospital: HOSP, nav: NAV } } }));
+      await assertSucceeds(publish(owner, 6));
+      assert.deepEqual((await getDoc(pub(anon))).data().values, {});
+    });
+
+    /* ── cc2: logos ── */
+    const B64 = Buffer.from('synthetic image bytes, not a real picture, long enough to store').toString('base64');
+    const ID = sha(B64);
+    await check('nobody but the owner, on a recent sign-in, stores a logo', async () => {
+      for (const [db, uid] of [[admin, 'admin-a'], [mgmt, 'mgmt-a'], [dr, 'doc-a'], [rev, 'rev-a'], [lobby, 'lobby-uid'], [unlisted, 'nobody'],
+        [ownerOff, 'owner-off'], [ownerOther, 'owner-other'], [ownerStale, 'owner-a']])
+        await assertFails(setDoc(asset(db, ID), imgDoc(B64, uid)));
+      await assertFails(setDoc(asset(anon, ID), imgDoc(B64)));
+    });
+    await check('a logo is stored only under the SHA-256 of its own content', async () => {
+      await assertFails(setDoc(asset(owner, sha(B64 + 'x')), imgDoc(B64)));
+      await assertFails(setDoc(asset(owner, 'logo-dark'), imgDoc(B64)));
+      await assertFails(setDoc(asset(owner, ID.toUpperCase()), imgDoc(B64)));
+    });
+    await check('a logo has a fixed shape: a PNG, a size, truthful stamps, nothing extra', async () => {
+      await assertFails(setDoc(asset(owner, ID), imgDoc(B64, 'owner-a', { mime: 'image/svg+xml' })));
+      await assertFails(setDoc(asset(owner, ID), imgDoc(B64, 'owner-a', { mime: 'text/html' })));
+      await assertFails(setDoc(asset(owner, ID), imgDoc(B64, 'owner-a', { w: 0 })));
+      await assertFails(setDoc(asset(owner, ID), imgDoc(B64, 'owner-a', { h: 5000 })));
+      await assertFails(setDoc(asset(owner, ID), imgDoc(B64, 'someone-else')));
+      await assertFails(setDoc(asset(owner, ID), imgDoc(B64, 'owner-a', { created_at: new Date('2020-01-01') })));
+      await assertFails(setDoc(asset(owner, ID), imgDoc(B64, 'owner-a', { script: 'x' })));
+      const big = 'A'.repeat(400001);
+      await assertFails(setDoc(asset(owner, sha(big)), imgDoc(big)));
+    });
+    await check('the owner stores a logo', () => assertSucceeds(setDoc(asset(owner, ID), imgDoc(B64))));
+    await check('a stored logo is never changed or deleted, by the owner either', async () => {
+      await assertFails(setDoc(asset(owner, ID), imgDoc(B64)));
+      await assertFails(updateDoc(asset(owner, ID), { w: 100 }));
+      await assertFails(deleteDoc(asset(owner, ID)));
+    });
+    await check('anyone reads a logo by its address; nobody lists the logos', async () => {
+      for (const db of [anon, unlisted, dr, owner]) await assertSucceeds(getDoc(asset(db, ID)));
+      for (const db of [anon, dr, owner]) await assertFails(getDocs(collection(db, 'pvx_public', 'shoreline', 'assets')));
+    });
+    await check('a publish that stores a new logo and points the settings at it goes through in one batch', async () => {
+      const b2 = Buffer.from('a second synthetic image, also long enough to be stored here').toString('base64'), id2 = sha(b2);
+      const h = { name: 'Synthetic Animal Hospital', logo_dark: { asset: id2, w: 240, h: 58 } };
+      const b = writeBatch(owner);
+      b.set(live(owner), liveDoc(7, null, null, { values: { hospital: h } })); b.set(log(owner, pad(7)), logDoc(7));
+      b.set(pub(owner), pubDoc(7, { values: { hospital: h } })); b.set(asset(owner, id2), imgDoc(b2)); b.delete(draft(owner));
       await assertSucceeds(b.commit());
     });
     process.stdout.write('Passed ' + passed + ' Command Center authorization tests.\n');

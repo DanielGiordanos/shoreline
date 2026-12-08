@@ -427,7 +427,7 @@ async def s_cc1_reader(br):
                           "miss:pvxConfig.get('hospital.logo','built-in'),grp:pvxConfig.get('hospital',null),ev:window.__cfgEv.slice(-1)[0],n:window.__cfgEv.length})")
     ok('Published settings arrive as plain values (text, number, yes/no, list, group), and a setting that isn’t there is still the built-in value',
        st['v'] == 7 and st['name'] == 'Shoreline East' and st['beds'] == 24 and st['open'] is True and st['wards'] == ['ICU', 'Ward'] and st['miss'] == 'built-in' and st['grp']['name'] == 'Shoreline East', st)
-    ok('The page is told once: a pvx-config event with the version', st['n'] == n0 + 1 and st['ev'] == {'seq': 7, 'preview': False}, st)
+    ok('The page is told once: a pvx-config event with the version', st['n'] == n0 + 1 and st['ev'] == {'seq': 7, 'preview': False, 'signedIn': True}, st)
     await p.evaluate("pvxConfig.refresh()")
     ok('Reading the same settings again tells nobody', await p.evaluate("window.__cfgEv.length") == st['n'])
     ok('What a page gets is a copy: changing it changes nothing', await p.evaluate("(function(){ var w=pvxConfig.get('hospital.wards',[]); w.push('x'); var g=pvxConfig.all(); g.hospital.name='y'; return pvxConfig.get('hospital.wards',[]).length===2 && pvxConfig.get('hospital.name','')==='Shoreline East'; })()"))
@@ -445,7 +445,7 @@ async def s_cc1_reader(br):
     await until(p, "!!document.querySelector('.pvx-cfg-bar')")
     st = await p.evaluate("({p:pvxConfig.preview(),note:pvxConfig.get('system.test_note',''),name:pvxConfig.get('hospital.name','VCA Shoreline'),bar:document.querySelector('.pvx-cfg-bar span').textContent,btn:document.querySelector('.pvx-cfg-bar button').textContent,ev:window.__cfgEv.slice(-1)[0]})")
     ok('Preview · the staged value shows, a staged “back to built-in” gives the built-in value, and a bar says “Preview · 2 staged changes, only you see them” (an item that isn’t a setting’s address is left out)',
-       st == {'p': True, 'note': 'Staged', 'name': 'VCA Shoreline', 'bar': 'Preview · 2 staged changes, only you see them', 'btn': 'Exit preview', 'ev': {'seq': 7, 'preview': True}}, st)
+       st == {'p': True, 'note': 'Staged', 'name': 'VCA Shoreline', 'bar': 'Preview · 2 staged changes, only you see them', 'btn': 'Exit preview', 'ev': {'seq': 7, 'preview': True, 'signedIn': True}}, st)
     await p.click('.pvx-cfg-bar button'); await p.wait_for_timeout(200)
     st = await p.evaluate("({p:pvxConfig.preview(),note:pvxConfig.get('system.test_note',''),name:pvxConfig.get('hospital.name',''),bar:!!document.querySelector('.pvx-cfg-bar'),flag:sessionStorage.getItem('pvx:cfg:preview')})")
     ok('Exit preview · the live settings are back and the bar is gone', st == {'p': False, 'note': 'Hi', 'name': 'Shoreline East', 'bar': False, 'flag': None}, st)

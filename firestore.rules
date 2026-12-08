@@ -814,6 +814,12 @@ match /client_intakes/{docId} {
     function ccLogPath(hospital, entry) {
       return /databases/$(database)/documents/pvx_config/$(hospital)/log/$(entry);
     }
+    function ccLivePath(hospital) {
+      return /databases/$(database)/documents/pvx_config/$(hospital);
+    }
+    function ccPubPath(hospital) {
+      return /databases/$(database)/documents/pvx_public/$(hospital);
+    }
     function ccValidLive(hospital) {
       return request.resource.data.keys().hasOnly(
            ['tenant_id', 'seq', 'log_id', 'values', 'published_at', 'published_by', 'published_by_uid'])
@@ -828,7 +834,10 @@ match /client_intakes/{docId} {
         && request.resource.data.published_by_uid == request.auth.uid
         && request.resource.data.published_by == request.auth.token.get('email', '').lower()
         && existsAfter(ccLogPath(hospital, request.resource.data.log_id))
-        && getAfter(ccLogPath(hospital, request.resource.data.log_id)).data.seq == request.resource.data.seq;
+        && getAfter(ccLogPath(hospital, request.resource.data.log_id)).data.seq == request.resource.data.seq
+        // cc2: the public copy (below) moves with every version, so it can never fall behind the live settings
+        && existsAfter(ccPubPath(hospital))
+        && getAfter(ccPubPath(hospital)).data.seq == request.resource.data.seq;
     }
     match /pvx_config/{hospital} {
       allow get: if staff() && membership().get('tenant_id', '') == hospital;
@@ -869,6 +878,55 @@ match /client_intakes/{docId} {
           && request.resource.data.items is list
           && request.resource.data.items.size() <= 200
           && request.resource.data.updated_by_uid == request.auth.uid;
+      }
+    }
+
+    // cc2 (Dec 8 2026) — Command Center, hospital and navigation.
+    //   pvx_public/{hospital}: a copy of two groups of the live settings, "hospital" (name, address, logos) and "nav"
+    //     (the order of the top bar and what sits in More), for the pages that have no sign-in: client check-in, the
+    //     family tracker, the form-verification page, Yakuri, and every sign-in screen. Anyone may read it. Nothing
+    //     else is ever in it: the two groups must equal the live settings' own after the same write, and no other
+    //     group is allowed, so a staff-only setting (an announcement, anything added later) cannot be copied here.
+    //     Only the owner writes it, with a recent sign-in, at the live settings' version. Never deleted.
+    //   pvx_public/{hospital}/assets/{sha256}: a hospital logo, as the Command Center re-drew it (a PNG, base64).
+    //     Its address is the SHA-256 of its content, checked here, so an image can't be swapped under a published
+    //     address. Anyone may read one by its address; nobody lists them. Written once by the owner; never changed
+    //     or deleted, so an older version of the settings can always be put back.
+    match /pvx_public/{hospital} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if ccOwner(hospital) && ccFresh()
+        && request.resource.data.keys().hasOnly(['tenant_id', 'seq', 'values', 'updated_at'])
+        && request.resource.data.keys().hasAll(['tenant_id', 'seq', 'values', 'updated_at'])
+        && request.resource.data.tenant_id == hospital
+        && request.resource.data.seq is int
+        && request.resource.data.values is map
+        && request.resource.data.values.keys().hasOnly(['hospital', 'nav'])
+        && request.resource.data.updated_at == request.time
+        && existsAfter(ccLivePath(hospital))
+        && getAfter(ccLivePath(hospital)).data.seq == request.resource.data.seq
+        && request.resource.data.values.get('hospital', null) == getAfter(ccLivePath(hospital)).data.values.get('hospital', null)
+        && request.resource.data.values.get('nav', null) == getAfter(ccLivePath(hospital)).data.values.get('nav', null);
+      allow delete: if false;
+      match /assets/{asset} {
+        allow get: if true;
+        allow list: if false;
+        allow create: if ccOwner(hospital) && ccFresh()
+          && asset.matches('^[0-9a-f]{64}$')
+          && request.resource.data.keys().hasOnly(['mime', 'b64', 'w', 'h', 'bytes', 'created_at', 'created_by_uid'])
+          && request.resource.data.keys().hasAll(['mime', 'b64', 'w', 'h', 'bytes', 'created_at', 'created_by_uid'])
+          && request.resource.data.mime == 'image/png'
+          && request.resource.data.b64 is string
+          && request.resource.data.b64.size() >= 16
+          && request.resource.data.b64.size() <= 400000
+          && request.resource.data.w is int && request.resource.data.w >= 1 && request.resource.data.w <= 4096
+          && request.resource.data.h is int && request.resource.data.h >= 1 && request.resource.data.h <= 4096
+          && request.resource.data.bytes is int
+          && request.resource.data.created_at == request.time
+          && request.resource.data.created_by_uid == request.auth.uid
+          // .lower(): the hash is compared as plain lower-case text (the emulator refuses the comparison without it)
+          && hashing.sha256(request.resource.data.b64).toHexString().lower() == asset;
+        allow update, delete: if false;
       }
     }
 

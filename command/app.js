@@ -1,4 +1,4 @@
-/* Pravix Command Center (cc1, Dec 8 2026) — the foundation.
+/* Pravix Command Center (cc1, Dec 8 2026 — the foundation; cc2 — hospital, top bar and announcement).
    The owner's page. From here a setting is staged, previewed, published to every staff app and, if needed, undone.
 
    What is where
@@ -12,6 +12,12 @@
    and the draft is cleared. The rules refuse either half without the other, a skipped or repeated version, and a
    sign-in older than 15 minutes, so the page asks for the password again before it publishes when it has to.
    Undo is a publish too: it puts back what one entry changed, as a new version, and leaves the history intact.
+
+   cc2: the same transaction also writes
+   - pvx_public/{hospital}                 the "hospital" and "nav" groups of the new version, for the pages with no
+                                           sign-in (the rules refuse a version without it, and anything else in it)
+   - pvx_public/{hospital}/assets/{sha256} a logo that was staged, stored once under the SHA-256 of its content; the
+                                           settings then hold {asset, w, h}, never the picture itself
 
    Everything on screen is built with createElement and textContent. No setting, name or log entry is ever parsed as
    HTML. */
@@ -32,6 +38,7 @@
   var liveRef = db.collection('pvx_config').doc(HOSPITAL.id);
   var draftRef = liveRef.collection('draft').doc('current');
   var logCol = liveRef.collection('log');
+  var pubRef = db.collection('pvx_public').doc(HOSPITAL.id);
 
   var S = { user: null, owner: false, view: 'home', blocked: false, busy: false,
             live: { seq: 0, values: {}, at: null, by: '' }, draft: [], log: [],
@@ -61,6 +68,8 @@
     return d.toLocaleDateString([], d.getFullYear() === n.getFullYear() ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' }) + ' at ' + t;
   }
   function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function isMap(x) { return !!x && typeof x === 'object' && !Array.isArray(x); }
+  function hospName() { var n = S && U.lookup(S.live.values, 'hospital.name'); return typeof n === 'string' && n.trim() ? n.trim() : HOSPITAL.name; }
   function meta(id) { for (var i = 0; i < REG.length; i++) if (REG[i].id === id) return REG[i]; return { id: id, label: id, area: 'Other', type: 'text', help: '' }; }
   function fullName(u) { return (u.displayName || '').trim() || String(u.email || '').split('@')[0].replace(/[._]+/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); }); }
   function initials(n) { var p = n.split(/\s+/).filter(Boolean); return ((p[0] || '').charAt(0) + (p.length > 1 ? p[p.length - 1].charAt(0) : '')).toUpperCase(); }
@@ -83,15 +92,33 @@
     return 'That didn’t go through. Try again.';
   }
 
-  /* a value on screen: the built-in value has no chip of its own, it says so */
-  function chip(v) {
-    if (v === undefined) return h('span', { class: 'cc-val is-builtin', text: 'Built-in' });
-    var t = typeof v === 'string' ? v : v === true ? 'On' : v === false ? 'Off' : JSON.stringify(v);
-    return h('span', { class: 'cc-val', text: t.length > 160 ? t.slice(0, 157) + '…' : t });
+  /* a value on screen, in words. The built-in value has no value of its own: it says so, with what the apps do then */
+  var TONES = { info: 'Info', warning: 'Warning', critical: 'Critical' };
+  function appLabel(m, id) { var a = (m.apps || []).filter(function (x) { return x.id === id; })[0]; return a ? a.label : id; }
+  function show(m, v) {
+    if (m.type === 'image') return isMap(v) ? 'Image · ' + (v.w || '?') + ' × ' + (v.h || '?') + ' px' : 'Image';
+    if (m.type === 'navbar' && isMap(v)) {
+      var more = Array.isArray(v.more) ? v.more : [], order = Array.isArray(v.order) ? v.order : [];
+      var bar = order.filter(function (id) { return more.indexOf(id) < 0; }).map(function (id) { return appLabel(m, id); });
+      var kept = order.filter(function (id) { return more.indexOf(id) > -1; }).map(function (id) { return appLabel(m, id); });
+      return 'Bar: ' + (bar.join(', ') || 'nothing') + ' · More: ' + (kept.join(', ') || 'nothing');
+    }
+    if (m.type === 'banner' && isMap(v)) return '“' + String(v.text || '') + '” · ' + (TONES[v.tone] || 'Info') + (v.until ? ' · until ' + when(v.until) : ' · no end time');
+    return typeof v === 'string' ? v : v === true ? 'On' : v === false ? 'Off' : JSON.stringify(v);
+  }
+  function chip(v, m) {
+    m = m || { type: 'text' };
+    if (v === undefined) {
+      var b = m.builtin !== undefined ? show(m, m.builtin) : m.type === 'banner' ? 'no announcement' : '';
+      return h('span', { class: 'cc-val is-builtin', text: b ? 'Built-in · ' + b : 'Built-in' });
+    }
+    var t = show(m, v);
+    return h('span', { class: m.type && m.type !== 'text' ? 'cc-val is-words' : 'cc-val', text: t.length > 220 ? t.slice(0, 217) + '…' : t });
   }
   function changeLine(c) {
-    return h('li', { class: 'cc-change' }, [h('b', { text: meta(c.id).label }), ': ',
-      chip('before' in c ? c.before : undefined), ' → ', chip('after' in c ? c.after : undefined)]);
+    var m = meta(c.id);
+    return h('li', { class: 'cc-change' }, [h('b', { text: m.label }), ': ',
+      chip('before' in c ? c.before : undefined, m), ' → ', chip('after' in c ? c.after : undefined, m)]);
   }
   /* what a set of staged items would really change, against the live settings */
   function changesFor(values, items) {
@@ -164,7 +191,7 @@
     var n = fullName(u);
     $('ccAvatar').textContent = initials(n); $('ccMeName').textContent = n;
     $('ccLogout').setAttribute('aria-label', 'Log out ' + n);
-    $('ccHospital').textContent = HOSPITAL.name;
+    $('ccHospital').textContent = hospName();
     gate('open'); route();
     function refused(e) { if (/permission-denied/.test(String((e && e.code) || ''))) { S.blocked = true; S.got = { live: true, draft: true, log: true }; draw(); } }
     offs.push(liveRef.onSnapshot(function (s) {
@@ -207,24 +234,53 @@
   /* one transaction: the next version of the live settings, its log entry and (for a publish) the cleared draft.
      `items` are the ones the sheet listed and `expect` the version they were listed against: if someone (another tab)
      published in between, nothing is written and the owner is told to look again. */
-  function write(kind, items, expect, undoOf) {
+  /* a staged logo is {data: 'data:image/png;base64,…'}. To publish it, the picture goes to its own document, named by
+     the SHA-256 of its content (the rules check the name), and the setting keeps only {asset, w, h}. */
+  function hex(buf) { return [].map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
+  function prepare(items) {
+    var out = [], assets = [], jobs = [];
+    (items || []).forEach(function (it, i) {
+      out.push(it);
+      var v = it && !it.unset ? it.value : null;
+      if (!isMap(v) || typeof v.data !== 'string') return;
+      var b64 = v.data.slice(v.data.indexOf(',') + 1);
+      jobs.push(crypto.subtle.digest('SHA-256', new TextEncoder().encode(b64)).then(function (d) {
+        var id = hex(d);
+        out[i] = { id: it.id, value: { asset: id, w: Number(v.w) || 1, h: Number(v.h) || 1 } };
+        if (!assets.some(function (a) { return a.id === id; })) assets.push({ id: id, b64: b64, w: Math.round(Number(v.w)) || 1, h: Math.round(Number(v.h)) || 1 });
+      }));
+    });
+    return Promise.all(jobs).then(function () { return { items: out, assets: assets }; });
+  }
+  function write(kind, items0, expect, undoOf) {
     var me = S.user, email = String(me.email || '').toLowerCase();
-    return db.runTransaction(function (tx) {
-      return tx.get(liveRef).then(function (ls) {
-        var cur = ls.exists ? ls.data() : null, values = cur && cur.values && typeof cur.values === 'object' ? cur.values : {};
-        var seq = cur ? Number(cur.seq) || 0 : 0;
-        if (seq !== expect) { var moved = new Error('moved'); moved.code = 'cc/moved'; throw moved; }
-        var changes = changesFor(values, items);
-        if (!changes.length) { var none = new Error('nothing'); none.code = 'cc/nothing'; throw none; }
-        var n = seq + 1, id = pad(n);
-        var entry = { seq: n, at: ts(), by: email, by_uid: me.uid, kind: kind, changes: changes,
-          summary: changes.map(function (c) { return meta(c.id).label; }).join(', ').slice(0, 300) };
-        if (undoOf) entry.undo_of = undoOf;
-        tx.set(liveRef, { tenant_id: HOSPITAL.id, seq: n, log_id: id, values: U.apply(values, items),
-          published_at: ts(), published_by: email, published_by_uid: me.uid });
-        tx.set(logCol.doc(id), entry);
-        if (kind === 'publish') tx.delete(draftRef);
-        return n;
+    return prepare(items0).then(function (ready) {
+      var items = ready.items;
+      return db.runTransaction(function (tx) {
+        var refs = ready.assets.map(function (a) { return pubRef.collection('assets').doc(a.id); });
+        return Promise.all([tx.get(liveRef)].concat(refs.map(function (r) { return tx.get(r); }))).then(function (got) {
+          var ls = got[0], cur = ls.exists ? ls.data() : null, values = cur && cur.values && typeof cur.values === 'object' ? cur.values : {};
+          var seq = cur ? Number(cur.seq) || 0 : 0;
+          if (seq !== expect) { var moved = new Error('moved'); moved.code = 'cc/moved'; throw moved; }
+          var changes = changesFor(values, items);
+          if (!changes.length) { var none = new Error('nothing'); none.code = 'cc/nothing'; throw none; }
+          var n = seq + 1, id = pad(n), next = U.apply(values, items), open = {};
+          var entry = { seq: n, at: ts(), by: email, by_uid: me.uid, kind: kind, changes: changes,
+            summary: changes.map(function (c) { return meta(c.id).label; }).join(', ').slice(0, 300) };
+          if (undoOf) entry.undo_of = undoOf;
+          tx.set(liveRef, { tenant_id: HOSPITAL.id, seq: n, log_id: id, values: next,
+            published_at: ts(), published_by: email, published_by_uid: me.uid });
+          tx.set(logCol.doc(id), entry);
+          /* the public copy: these two groups exactly as the live settings now have them, and nothing else */
+          ['hospital', 'nav'].forEach(function (g) { if (Object.prototype.hasOwnProperty.call(next, g)) open[g] = next[g]; });
+          tx.set(pubRef, { tenant_id: HOSPITAL.id, seq: n, values: open, updated_at: ts() });
+          ready.assets.forEach(function (a, i) {
+            if (got[i + 1].exists) return;        /* the same picture was published before: it is stored once */
+            tx.set(refs[i], { mime: 'image/png', b64: a.b64, w: a.w, h: a.h, bytes: Math.floor(a.b64.length * 3 / 4), created_at: ts(), created_by_uid: me.uid });
+          });
+          if (kind === 'publish') tx.delete(draftRef);
+          return n;
+        });
       });
     });
   }
@@ -342,7 +398,7 @@
     var ch = staged(); if (!ch.length) return;
     var items = S.draft.slice(), at = S.live.seq;
     confirmSheet({ title: 'Publish to every app?', action: 'Publish', changes: ch,
-      text: ch.length + ' change' + (ch.length === 1 ? '' : 's') + ' will reach every Pravix app at ' + HOSPITAL.name + '. You can undo ' + (ch.length === 1 ? 'it' : 'them') + ' from Activity.',
+      text: ch.length + ' change' + (ch.length === 1 ? '' : 's') + ' will reach every Pravix app at ' + hospName() + '. You can undo ' + (ch.length === 1 ? 'it' : 'them') + ' from Activity.',
       run: function () { return publish('publish', items, at); } });
   }
   function askUndo(entry) {
@@ -398,7 +454,7 @@
     var today = new Date().toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
     return [
       h('header', { class: 'cc-head' }, [
-        h('div', {}, [h('h1', { text: 'Command Center' }), h('p', { class: 'cc-sub', text: HOSPITAL.name + ' · ' + today })]),
+        h('div', {}, [h('h1', { text: 'Command Center' }), h('p', { class: 'cc-sub', text: hospName() + ' · ' + today })]),
         h('span', { class: 'cc-tag' }, [h('span', { class: 'cc-dot ' + (S.blocked ? 'is-warn' : 'is-ok'), 'aria-hidden': 'true' }), S.blocked ? 'Setup needed' : 'Ready'])
       ]),
       S.blocked ? blockedBanner() : null,
@@ -449,35 +505,207 @@
     ];
   }
 
-  function settingRow(m) {
-    var liveV = U.lookup(S.live.values, m.id), st = null;
-    S.draft.forEach(function (x) { if (x && x.id === m.id) st = x; });
+  /* ── one setting: its live and staged value, then the editor for its kind ── */
+  function stagedItem(id) { var st = null; S.draft.forEach(function (x) { if (x && x.id === id) st = x; }); return st; }
+  function rowShell(m, st, liveV, labelFor, edit) {
+    return h('li', { class: 'cc-setting', 'data-setting': m.id }, [
+      h('div', { class: 'cc-row-main' }, [
+        labelFor ? h('label', { class: 'cc-row-title', for: labelFor, text: m.label }) : h('div', { class: 'cc-row-title', id: labelId(m), text: m.label }),
+        h('div', { class: 'cc-row-sub', text: m.help || '' }),
+        h('div', { class: 'cc-kv' }, [h('span', { text: 'Live' }), h('span', {}, [chip(liveV, m)])]),
+        st ? h('div', { class: 'cc-kv' }, [h('span', { text: 'Staged' }), h('span', {}, [chip(st.unset ? undefined : st.value, m)])]) : null
+      ]),
+      h('div', { class: 'cc-setting-edit' }, edit)
+    ]);
+  }
+  function key(m) { return 'ccSet-' + m.id.replace(/\./g, '-'); }
+  function labelId(m) { return key(m) + '-label'; }
+  function endButtons(m, st, shownV, builtinWord) {
+    var k = key(m);
+    return [
+      st ? h('button', { type: 'button', class: 'cc-btn', id: k + '-discard', text: 'Discard staged', onclick: function () { unstage(m.id); } }) : null,
+      shownV !== undefined ? h('button', { type: 'button', class: 'cc-btn', id: k + '-builtin', text: builtinWord || 'Use built-in', onclick: function () { stage(m.id, undefined); } }) : null
+    ];
+  }
+
+  function textRow(m) {
+    var liveV = U.lookup(S.live.values, m.id), st = stagedItem(m.id);
     var shownV = st ? (st.unset ? undefined : st.value) : liveV;
     var text = m.id in S.edits ? S.edits[m.id] : (typeof shownV === 'string' ? shownV : '');
-    var inputId = 'ccSet-' + m.id.replace(/\./g, '-');
+    var inputId = key(m);
     function typed() { var v = String(S.edits[m.id] != null ? S.edits[m.id] : text).trim(); return v ? v.slice(0, m.max || 500) : undefined; }
     function changed() { var v = typed(); return !((v === undefined) === (shownV === undefined) && U.same(v, shownV)); }
     var stageBtn = h('button', { type: 'button', class: 'cc-btn is-primary', id: inputId + '-stage', text: 'Stage change', disabled: !changed(),
       onclick: function () { stage(m.id, typed()); } });
-    var input = h('input', { class: 'cc-input', id: inputId, type: 'text', maxlength: String(m.max || 500), value: text, autocomplete: 'off', placeholder: 'Built-in',
+    var input = h('input', { class: 'cc-input', id: inputId, type: 'text', maxlength: String(m.max || 500), value: text, autocomplete: 'off',
+      placeholder: typeof m.builtin === 'string' ? m.builtin : 'Built-in',
       oninput: function (e) { S.edits[m.id] = e.target.value; stageBtn.disabled = !changed(); },
       onkeydown: function (e) { if (e.key === 'Enter' && changed()) { e.preventDefault(); stage(m.id, typed()); } } });
-    return h('li', { class: 'cc-setting' }, [
-      h('div', { class: 'cc-row-main' }, [
-        h('label', { class: 'cc-row-title', for: inputId, text: m.label }),
-        h('div', { class: 'cc-row-sub', text: m.help || '' }),
-        h('div', { class: 'cc-kv' }, [h('span', { text: 'Live' }), h('span', {}, [chip(liveV)])]),
-        st ? h('div', { class: 'cc-kv' }, [h('span', { text: 'Staged' }), h('span', {}, [chip(st.unset ? undefined : st.value)])]) : null
-      ]),
-      h('div', { class: 'cc-setting-edit' }, [
-        input,
-        h('div', { class: 'cc-actions' }, [
-          stageBtn,
-          st ? h('button', { type: 'button', class: 'cc-btn', id: inputId + '-discard', text: 'Discard staged', onclick: function () { unstage(m.id); } }) : null,
-          shownV !== undefined ? h('button', { type: 'button', class: 'cc-btn', id: inputId + '-builtin', text: 'Use built-in', onclick: function () { stage(m.id, undefined); } }) : null
-        ])
-      ])
+    return rowShell(m, st, liveV, inputId, [input, h('div', { class: 'cc-actions' }, [stageBtn].concat(endButtons(m, st, shownV)))]);
+  }
+
+  /* a logo: redrawn here as a PNG (which drops anything a file could carry besides its picture), trimmed of empty
+     margins, no taller than four times the top bar's 58 px */
+  var LOGO_H = 232, LOGO_W = 960, LOGO_MAX = 300000;
+  function readLogo(file) {
+    return new Promise(function (done, fail) {
+      if (!/^image\/(png|jpeg|webp|svg\+xml)$/.test(file.type)) return fail({ code: 'cc/logo-type' });
+      if (file.size > 5 * 1024 * 1024) return fail({ code: 'cc/logo-big' });
+      var fr = new FileReader();
+      fr.onerror = function () { fail({ code: 'cc/logo-read' }); };
+      fr.onload = function () {
+        var img = new Image();
+        img.onerror = function () { fail({ code: 'cc/logo-read' }); };
+        img.onload = function () {
+          try {
+            var w0 = img.naturalWidth, h0 = img.naturalHeight, vector = file.type === 'image/svg+xml';
+            if (!w0 || !h0) return fail({ code: 'cc/logo-read' });
+            var scale = Math.min(LOGO_H / h0, LOGO_W / w0); if (!vector) scale = Math.min(1, scale);
+            for (var turn = 0; turn < 4; turn++, scale *= 0.7) {
+              var w = Math.max(1, Math.round(w0 * scale)), hh = Math.max(1, Math.round(h0 * scale));
+              var cv = doc.createElement('canvas'); cv.width = w; cv.height = hh;
+              var cx = cv.getContext('2d'); cx.drawImage(img, 0, 0, w, hh);
+              var box = trimBox(cx.getImageData(0, 0, w, hh));
+              if (!box) return fail({ code: 'cc/logo-empty' });
+              if (box.w !== w || box.h !== hh) {
+                var c2 = doc.createElement('canvas'); c2.width = box.w; c2.height = box.h;
+                c2.getContext('2d').drawImage(cv, box.x, box.y, box.w, box.h, 0, 0, box.w, box.h); cv = c2;
+              }
+              var url = cv.toDataURL('image/png');
+              if (url.length <= LOGO_MAX) return done({ data: url, w: cv.width, h: cv.height });
+            }
+            fail({ code: 'cc/logo-heavy' });
+          } catch (e) { fail({ code: 'cc/logo-read' }); }
+        };
+        img.src = fr.result;
+      };
+      fr.readAsDataURL(file);
+    });
+  }
+  function trimBox(d) {    /* the smallest box that holds every pixel that isn't clear */
+    var w = d.width, hh = d.height, a = d.data, x0 = w, y0 = hh, x1 = -1, y1 = -1;
+    for (var y = 0; y < hh; y++) for (var x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    return x1 < 0 ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  }
+  var LOGO_ERR = { 'cc/logo-type': 'That file isn’t a PNG, SVG, JPEG or WebP image.', 'cc/logo-big': 'That file is over 5 MB. Use a smaller one.',
+    'cc/logo-empty': 'That image is completely clear. Choose another.', 'cc/logo-heavy': 'That image is too detailed to store as a logo. Use a simpler one.',
+    'cc/logo-read': 'Couldn’t read that image. Try a PNG.' };
+  function imageRow(m) {
+    var liveV = U.lookup(S.live.values, m.id), st = stagedItem(m.id);
+    var shownV = st ? (st.unset ? undefined : st.value) : liveV, k = key(m);
+    var pic = h('img', { alt: shownV === undefined ? 'The built-in logo' : 'The ' + (st ? 'staged' : 'live') + ' logo', id: k + '-img' });
+    var now = shownV === undefined ? m.builtinSrc : window.pvxConfig.assetNow(shownV);
+    if (now) pic.src = now;
+    else window.pvxConfig.asset(shownV).then(function (u) { if (u) pic.src = u; });
+    var file = h('input', { class: 'cc-file', id: k, type: 'file', accept: 'image/png,image/svg+xml,image/jpeg,image/webp',
+      onchange: function (e) {
+        var f = e.target.files && e.target.files[0]; if (!f) return;
+        readLogo(f).then(function (v) { return stage(m.id, v); }, function (x) { toast(LOGO_ERR[x && x.code] || LOGO_ERR['cc/logo-read']); })
+          .then(function () { try { e.target.value = ''; } catch (x) {} });
+      } });
+    return rowShell(m, st, liveV, k, [
+      h('div', { class: 'cc-logo-prev is-' + (m.surface === 'light' ? 'light' : 'dark') }, [pic]),
+      h('div', { class: 'cc-note', text: shownV === undefined ? 'The built-in logo, as it sits in the top bar.' : 'As it will sit in the top bar.' }),
+      file,
+      h('div', { class: 'cc-actions' }, endButtons(m, st, shownV))
     ]);
+  }
+
+  /* the top bar: every app link in order, with Move up / Move down and a "Keep in More" tick */
+  function navRow(m) {
+    var liveV = U.lookup(S.live.values, m.id), st = stagedItem(m.id);
+    var shownV = st ? (st.unset ? undefined : st.value) : liveV, k = key(m), ids = m.apps.map(function (a) { return a.id; });
+    function norm(v) {     /* every known app exactly once, in the order given; unknown ids dropped */
+      v = isMap(v) ? v : m.builtin;
+      var order = (Array.isArray(v.order) ? v.order : []).filter(function (id, i, arr) { return ids.indexOf(id) > -1 && arr.indexOf(id) === i; });
+      ids.forEach(function (id) { if (order.indexOf(id) < 0) order.push(id); });
+      return { order: order, more: order.filter(function (id) { return Array.isArray(v.more) && v.more.indexOf(id) > -1; }) };
+    }
+    var base = norm(shownV), cur = S.edits[m.id] ? norm(S.edits[m.id]) : base;
+    function now() { return S.edits[m.id] ? norm(S.edits[m.id]) : base; }     /* what the editor holds at this moment: two quick presses both count */
+    function changed() { return !U.same(cur, base); }
+    function set(next) { S.edits[m.id] = next; draw(); }
+    function move(id, by) {
+      var c = now(), o = c.order.slice(), i = o.indexOf(id), j = i + by; if (j < 0 || j >= o.length) return;
+      o.splice(i, 1); o.splice(j, 0, id);
+      /* at either end the button just pressed can go no further and is switched off: focus goes to the app's other Move button, so the keyboard never loses its place */
+      if (j === 0) focusNext = k + '-down-' + id; else if (j === o.length - 1) focusNext = k + '-up-' + id;
+      set({ order: o, more: c.more });
+      say(appLabel(m, id) + ' is now ' + (j + 1) + ' of ' + o.length + '.');
+    }
+    function keep(id, on) { var c = now(); set({ order: c.order, more: c.order.filter(function (x) { return x === id ? on : c.more.indexOf(x) > -1; }) }); }
+    var list = h('ol', { class: 'cc-order', 'aria-labelledby': labelId(m) }, cur.order.map(function (id, i) {
+      var a = m.apps.filter(function (x) { return x.id === id; })[0], name = a.label, tick = k + '-more-' + id;
+      return h('li', { 'data-app': id }, [
+        h('span', { class: 'cc-order-n', 'aria-hidden': 'true', text: String(i + 1) }),
+        h('span', { class: 'cc-order-name' }, [name, a.note ? h('span', { class: 'cc-order-note', text: a.note }) : null]),
+        h('label', { class: 'cc-check', for: tick }, [h('input', { type: 'checkbox', id: tick, checked: cur.more.indexOf(id) > -1,
+          'aria-label': 'Keep ' + name + ' in More', onchange: function (e) { keep(id, e.target.checked); } }), h('span', { class: 'cc-tick', 'aria-hidden': 'true' }), 'More']),
+        h('button', { type: 'button', class: 'cc-icon', id: k + '-up-' + id, 'aria-label': 'Move ' + name + ' up', disabled: i === 0, onclick: function () { move(id, -1); } }, [arrow('M4 10l4-4 4 4')]),
+        h('button', { type: 'button', class: 'cc-icon', id: k + '-down-' + id, 'aria-label': 'Move ' + name + ' down', disabled: i === cur.order.length - 1, onclick: function () { move(id, 1); } }, [arrow('M4 6l4 4 4-4')])
+      ]);
+    }));
+    return rowShell(m, st, liveV, null, [list, h('div', { class: 'cc-actions' }, [
+      h('button', { type: 'button', class: 'cc-btn is-primary', id: k + '-stage', text: 'Stage change', disabled: !changed(),
+        onclick: function () { stage(m.id, U.same(cur, norm(m.builtin)) ? undefined : cur); } }),
+      S.edits[m.id] ? h('button', { type: 'button', class: 'cc-btn', id: k + '-reset', text: 'Reset', onclick: function () { delete S.edits[m.id]; draw(); } }) : null
+    ].concat(endButtons(m, st, shownV)))]);
+  }
+  function arrow(d) {
+    var NS = 'http://www.w3.org/2000/svg', s = doc.createElementNS(NS, 'svg'), pth = doc.createElementNS(NS, 'path');
+    s.setAttribute('viewBox', '0 0 16 16'); s.setAttribute('aria-hidden', 'true'); pth.setAttribute('d', d); s.appendChild(pth); return s;
+  }
+
+  /* the announcement: its words, how loud it is, and when it goes away by itself */
+  function localStamp(iso) {    /* an ISO time as the value of a "date and time" field, in this computer's time zone */
+    var d = toDate(iso); if (!d) return '';
+    function p(n) { return ('0' + n).slice(-2); }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function bannerRow(m) {
+    var liveV = U.lookup(S.live.values, m.id), st = stagedItem(m.id);
+    var shownV = st ? (st.unset ? undefined : st.value) : liveV, k = key(m), has = isMap(shownV);
+    var e0 = { text: has ? String(shownV.text || '') : '', tone: has && TONES[shownV.tone] ? shownV.tone : 'info', until: has && shownV.until ? localStamp(shownV.until) : '' };
+    function cur() { return S.edits[m.id] || e0; }       /* what the editor holds at this moment */
+    var e = cur();
+    function words() { return cur().text.trim().slice(0, m.max || 200); }
+    function value() {
+      var c = cur(), t = words(); if (!t) return undefined;
+      var v = { text: t, tone: c.tone }, d = c.until ? new Date(c.until) : null;
+      if (d && !isNaN(d)) v.until = d.toISOString();
+      return v;
+    }
+    function past() { var c = cur(), d = c.until ? new Date(c.until) : null; return !!d && !isNaN(d) && d.getTime() <= Date.now(); }
+    function changed() { var v = value(); return v !== undefined && !past() && !U.same(v, has ? shownV : undefined); }
+    function edit(patch) { S.edits[m.id] = Object.assign({}, cur(), patch); draw(); }
+    function leftText() { var n = (m.max || 200) - cur().text.length; return n + ' character' + (n === 1 ? '' : 's') + ' left'; }
+    var count = h('div', { class: 'cc-left', id: k + '-count', text: leftText() });
+    var sample = h('div', { class: 'cc-ann', 'data-tone': e.tone, 'aria-label': 'How it will look', hidden: !words() }, [h('span', { text: words() })]);
+    var stageBtn = h('button', { type: 'button', class: 'cc-btn is-primary', id: k + '-stage', text: 'Stage change', disabled: !changed(), onclick: function () { stage(m.id, value()); } });
+    return rowShell(m, st, liveV, k, [
+      /* typing doesn't redraw the row (a redraw would end a word being composed on a Japanese or Chinese keyboard): the count, the sample and the button follow in place */
+      h('input', { class: 'cc-input', id: k, type: 'text', maxlength: String(m.max || 200), value: e.text, autocomplete: 'off', placeholder: 'What staff should know', 'aria-describedby': k + '-count',
+        oninput: function (x) {
+          S.edits[m.id] = Object.assign({}, cur(), { text: x.target.value });
+          count.textContent = leftText(); sample.hidden = !words(); sample.firstChild.textContent = words(); stageBtn.disabled = !changed();
+        },
+        onkeydown: function (x) { if (x.key === 'Enter' && changed()) { x.preventDefault(); stage(m.id, value()); } } }),
+      count,
+      h('fieldset', { class: 'cc-seg' }, [h('legend', { text: 'Tone' })].concat(Object.keys(TONES).map(function (t) {
+        return h('label', { for: k + '-tone-' + t }, [h('input', { type: 'radio', name: k + '-tone', id: k + '-tone-' + t, value: t, checked: e.tone === t,
+          onchange: function () { edit({ tone: t }); } }), h('span', { text: TONES[t] })]);
+      }))),
+      h('div', { class: 'cc-note', text: e.tone === 'critical' ? 'Critical stays until it ends or you remove it. Staff can’t dismiss it.' : 'Each person can dismiss it for their session.' }),
+      h('label', { class: 'cc-field-label', for: k + '-until', text: 'Ends (optional)' }),
+      h('input', { class: 'cc-input', id: k + '-until', type: 'datetime-local', value: e.until, 'aria-describedby': past() ? k + '-past' : null,
+        onchange: function (x) { edit({ until: x.target.value }); } }),
+      past() ? h('div', { class: 'cc-warn-text', id: k + '-past', role: 'alert', text: 'That time has already passed.' }) : null,
+      sample,
+      h('div', { class: 'cc-actions' }, [stageBtn].concat(endButtons(m, st, shownV, 'Remove announcement')))
+    ]);
+  }
+  function settingRow(m) {
+    return m.type === 'image' ? imageRow(m) : m.type === 'navbar' ? navRow(m) : m.type === 'banner' ? bannerRow(m) : textRow(m);
   }
   function viewSettings() {
     var areas = [], by = {};
@@ -509,7 +737,7 @@
     ];
   }
 
-  var drawQ = 0;
+  var drawQ = 0, focusNext = '';
   function draw() { if (drawQ) return; drawQ = requestAnimationFrame(function () { drawQ = 0; paint(); }); }
   function paint() {
     if (!S.owner) return;
@@ -520,11 +748,13 @@
       if (a.getAttribute('data-view') === S.view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     doc.title = (S.view === 'home' ? '' : VIEWS[S.view] + ' · ') + 'Command Center · Pravix';
+    if ($('ccHospital').textContent !== hospName()) $('ccHospital').textContent = hospName();
     var v = $('ccView'), act = doc.activeElement, keep = act && act.id && v.contains(act) ? { id: act.id, a: act.selectionStart, b: act.selectionEnd } : null;
     var ready = S.got.live && S.got.draft && S.got.log;
     var kids = !ready ? [loading()] : S.view === 'settings' ? viewSettings() : S.view === 'activity' ? viewActivity() : viewHome();
     v.replaceChildren.apply(v, kids.filter(Boolean));
     if (keep) { var e = $(keep.id); if (e) { try { e.focus(); if (keep.a != null && e.setSelectionRange) e.setSelectionRange(keep.a, keep.b); } catch (x) {} } }
+    if (focusNext) { var f = $(focusNext); focusNext = ''; if (f) { try { f.focus(); } catch (x) {} } }
   }
   function route() {
     var want = (location.hash || '').replace('#', '');

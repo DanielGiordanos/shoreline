@@ -15,14 +15,26 @@
      (pvx_config/{hospital}/draft/current, which the rules give to nobody else) and lays them over the live settings in
      that tab, with a small "Preview" bar that says so and turns it off. Nobody else can turn preview on: for them the
      staged changes can't be read, so nothing changes.
-   Loaded by assets/pvx-appearance.js, which every staff page loads first, and by the Command Center itself. */
+   cc2 (Dec 8 2026 — hospital and navigation):
+   - Two groups of settings, "hospital" (name, address, logos) and "nav" (the top bar's order and More menu), are also
+     kept in a public copy, pvx_public/{hospital}, which needs no sign-in. Every page reads it: a sign-in screen,
+     client check-in, the family tracker, the form-verification page and Yakuri get the hospital's name, logo and
+     top bar from it; a signed-in staff page then lays the live settings over it. The copy is kept on this browser
+     (localStorage), so the next page has it at once. Nothing staff-only is ever in it (the rules refuse it).
+   - pvxConfig.list(id, fallback) gives a list setting; pvxConfig.asset(value) gives a logo as a data: address, from
+     this browser's copy when it has one (pvxConfig.assetNow, without waiting).
+   Loaded by assets/pvx-appearance.js, which every staff page loads first, by the Command Center itself, and by the
+   pages without a sign-in. assets/pvx-apply.js, loaded with it, is what puts the settings on a page. */
 (function () {
   'use strict';
   if (window.pvxConfig) return;
   var HOSPITAL = 'shoreline';            /* one hospital today; when there are more, this comes from the person's membership */
   var TTL = 10 * 60 * 1000;              /* how old this tab's copy may get before it is read again */
-  var CACHE = 'pvx:cfg:', PREVIEW = 'pvx:cfg:preview';
+  var CACHE = 'pvx:cfg:', PREVIEW = 'pvx:cfg:preview', PUB = 'pvx:pub:', ASSET = 'pvx:asset:';
+  /* the suite's own database, for a page that has no Firebase library to say so (Yakuri, the form-verification page) */
+  var PROJECT = 'shoreline-flow', KEY = 'AIzaSyCf8iXW_wWRLvHi1G4YnYRH-iLpaDufZQE';
   var live = {}, seq = 0, staged = null, shown = {}, user = null, readAt = 0, askedAt = 0, busy = null, subs = [];
+  var pub = {}, pubSeq = 0, pubAsked = 0, pubBusy = null;
   var settle, ready = new Promise(function (r) { settle = r; });
 
   /* ── values: plain nested data, a setting's id is its path ("hospital.name") ── */
@@ -90,6 +102,10 @@
     try { if (v === undefined) return sessionStorage.getItem(k); if (v === null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {}
     return null;
   }
+  function ls(k, v) {
+    try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {}
+    return null;
+  }
   function previewing() { return ss(PREVIEW) === '1'; }
   try {
     var q = /(?:^|[?&])pvx-preview=([01])(?:&|$)/.exec(location.search.slice(1));
@@ -98,11 +114,13 @@
 
   /* tell the page, when what it would get from get() has changed */
   function tell(why) {
-    var next = staged ? apply(live, staged) : live, changed = !same(next, shown);
+    var base = readAt ? live : pub;       /* the live settings once this person's have been read; until then, and for anyone signed out, the public copy */
+    var next = staged ? apply(base, staged) : base, changed = !same(next, shown);
     shown = next;
     bar();
     if (!changed && why !== 'first') return;
-    var info = { seq: seq, preview: !!staged };
+    if (changed) prune();
+    var info = { seq: readAt ? seq : pubSeq, preview: !!staged, signedIn: !!readAt };
     subs.slice().forEach(function (f) { try { f(info); } catch (e) {} });
     try { document.dispatchEvent(new CustomEvent('pvx-config', { detail: info })); } catch (e) {}
   }
@@ -132,6 +150,77 @@
       tell();
     }).catch(function () {}).then(function () { busy = null; });
     return busy;
+  }
+
+  /* ── the public copy: the hospital and navigation groups, for anyone ── */
+  function site() {
+    try { var o = firebase.app().options; return o && o.projectId && o.apiKey ? { pid: o.projectId, key: o.apiKey } : null; } catch (e) {}
+    return window.firebase ? null : { pid: PROJECT, key: KEY };   /* the library is there but not started yet: asked again shortly */
+  }
+  function docs(s) { return 'https://firestore.googleapis.com/v1/projects/' + encodeURIComponent(s.pid) + '/databases/(default)/documents'; }
+  function readPublic(force) {
+    if (!window.fetch) return Promise.resolve();
+    if (!force && Date.now() - pubAsked < TTL) return Promise.resolve();
+    if (pubBusy) return pubBusy;
+    var s = site(); if (!s) return Promise.resolve();
+    pubAsked = Date.now();
+    /* asked as a batch of one: the answer is "missing" (not an error in the page's console) while nothing is published */
+    pubBusy = fetch(docs(s) + ':batchGet?key=' + encodeURIComponent(s.key), { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ documents: ['projects/' + s.pid + '/databases/(default)/documents/pvx_public/' + HOSPITAL] }) })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var row = Array.isArray(j) ? j[0] : null; if (!row) return;
+        if (row.found) { var d = fields(row.found.fields); pub = isMap(d.values) ? d.values : {}; pubSeq = Number(d.seq) || 0; }
+        else if (row.missing) { pub = {}; pubSeq = 0; }
+        else return;
+        ls(PUB + HOSPITAL, JSON.stringify({ seq: pubSeq, values: pub, at: Date.now() }));
+        tell();
+      }).catch(function () {}).then(function () { pubBusy = null; });
+    return pubBusy;
+  }
+  try {   /* this browser's copy first: a page has its hospital's name, logo and top bar before the network answers */
+    var pc = JSON.parse(ls(PUB + HOSPITAL) || 'null');
+    if (pc && isMap(pc.values)) { pub = pc.values; pubSeq = Number(pc.seq) || 0; pubAsked = Number(pc.at) || 0; shown = pub; }
+  } catch (e) {}
+
+  /* ── logos: {data: 'data:image/png;base64,…'} while only staged (the owner's preview), {asset: '<sha256>'} once
+     published (pvx_public/{hospital}/assets/{sha256}, which anyone may read by its address) ── */
+  var HEX = /^[0-9a-f]{64}$/, IMG = /^data:image\/png;base64,[A-Za-z0-9+\/]+=*$/, mem = {}, asking = {};
+  function assetNow(v) {
+    if (!isMap(v)) return null;
+    if (typeof v.data === 'string') return IMG.test(v.data) ? v.data : null;
+    if (typeof v.asset !== 'string' || !HEX.test(v.asset)) return null;
+    if (mem[v.asset]) return mem[v.asset];
+    var c = ls(ASSET + v.asset);
+    if (c && IMG.test(c)) { mem[v.asset] = c; return c; }
+    return null;
+  }
+  function refs(x, out) {
+    if (Array.isArray(x)) x.forEach(function (y) { refs(y, out); });
+    else if (isMap(x)) { if (typeof x.asset === 'string') out[x.asset] = 1; Object.keys(x).forEach(function (k) { refs(x[k], out); }); }
+  }
+  function prune(also) {     /* this browser keeps the logos the settings use now, and drops the ones they no longer use */
+    try {
+      var want = {}, drop = []; refs(shown, want); refs(pub, want); refs(live, want); if (also) want[also] = 1;
+      for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k && k.indexOf(ASSET) === 0 && !want[k.slice(ASSET.length)]) drop.push(k); }
+      drop.forEach(function (k) { localStorage.removeItem(k); delete mem[k.slice(ASSET.length)]; });
+    } catch (e) {}
+  }
+  function keep(id, url) { ls(ASSET + id, url); prune(id); }
+  function asset(v) {
+    var now = assetNow(v); if (now) return Promise.resolve(now);
+    if (!isMap(v) || typeof v.asset !== 'string' || !HEX.test(v.asset) || !window.fetch) return Promise.resolve(null);
+    var id = v.asset; if (asking[id]) return asking[id];
+    var s = site(); if (!s) return Promise.resolve(null);
+    asking[id] = fetch(docs(s) + '/pvx_public/' + encodeURIComponent(HOSPITAL) + '/assets/' + id + '?key=' + encodeURIComponent(s.key))
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var d = j && j.fields ? fields(j.fields) : null;
+        var url = d && d.mime === 'image/png' && typeof d.b64 === 'string' ? 'data:image/png;base64,' + d.b64 : null;
+        if (!url || !IMG.test(url)) return null;
+        mem[id] = url; keep(id, url); return url;
+      }).catch(function () { return null; }).then(function (u) { delete asking[id]; return u; });
+    return asking[id];
   }
 
   /* ── the Preview bar (only in a tab the owner opened in preview) ── */
@@ -178,12 +267,18 @@
   }
   var tries = 0;
   (function poll() {
+    readPublic(false);     /* asks once it can (the page's Firebase app has started, or the page has none) */
     try {
       if (window.firebase && firebase.apps && firebase.apps.length && firebase.auth) { firebase.auth().onAuthStateChanged(signedIn); return; }
     } catch (e) {}
-    if (++tries < 100) setTimeout(poll, 150); else if (settle) { settle(); settle = null; }   /* a page without Firebase: built-in values only */
+    if (++tries < 100) setTimeout(poll, 150); else if (settle) { tell('first'); settle(); settle = null; }   /* a page without a sign-in: the public copy only */
   })();
-  function look() { if (document.visibilityState !== 'hidden') load(false); }
+  /* a page with no sign-in library at all doesn't wait those fifteen seconds: it is ready when the public copy has answered */
+  addEventListener('load', function () {
+    if (window.firebase && firebase.auth) return;
+    (readPublic(false) || Promise.resolve()).then(function () { if (settle && !user) { tell('first'); settle(); settle = null; } });
+  });
+  function look() { if (document.visibilityState !== 'hidden') { load(false); readPublic(false); } }
   document.addEventListener('visibilitychange', look);
   setInterval(look, 60 * 1000);
 
@@ -192,13 +287,17 @@
     get: function (id, fallback) { var v = lookup(shown, id); return v === undefined ? fallback : clone(v); },
     has: function (id) { return lookup(shown, id) !== undefined; },
     all: function () { return clone(shown); },
-    version: function () { return seq; },
+    version: function () { return readAt ? seq : pubSeq; },
+    /* a list setting (of text), or the fallback when it isn't set or isn't a list */
+    list: function (id, fallback) { var v = lookup(shown, id); return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string'; }) : fallback; },
+    /* a logo as a data: address: asset() waits for it, assetNow() gives it only if this browser already has it */
+    asset: asset, assetNow: assetNow,
     preview: function () { return !!staged; },
     hospital: function () { return HOSPITAL; },
     /* resolves once the settings have been read (or couldn't be): get() is safe before it, it just gives fallbacks */
     ready: ready,
     on: function (fn) { if (typeof fn !== 'function') return function () {}; subs.push(fn); return function () { var i = subs.indexOf(fn); if (i > -1) subs.splice(i, 1); }; },
-    refresh: function () { return load(true); },
+    refresh: function () { return Promise.all([load(true), readPublic(true)]); },
     util: { apply: apply, lookup: lookup, same: same, clone: clone, safeId: safeId }
   };
 })();
