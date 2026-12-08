@@ -62,6 +62,18 @@ async def s_t521(br):
         ok(f'{vp[0]} pt: choosing the section you’re on takes it to its top', await pg.evaluate("Math.round(scrollY)") == 0, await pg.evaluate("Math.round(scrollY)"))
         await tap(pg,'#viewTabDir'); await pg.wait_for_timeout(600)
         ok(f'{vp[0]} pt: …which is remembered as its place', await pg.evaluate("Math.round(scrollY)") == 2200, await pg.evaluate("Math.round(scrollY)"))
+        if not touch:
+            # Esc with the shortcuts card over a profile closes only the card, however often it's opened (n520's promise;
+            # the shared overlay layer sometimes took the profile for the top layer and closed it too)
+            kept = []
+            for w in (50, 150, 300, 50, 0, 150, 300, 50):
+                await pg.evaluate("openDrawer(1)"); await until(pg, "document.getElementById('drawer').classList.contains('open')", 3000)
+                await pg.wait_for_timeout(500); await pg.evaluate("document.activeElement.blur()")
+                await pg.keyboard.press('?'); await pg.wait_for_timeout(w)
+                await pg.keyboard.press('Escape'); await pg.wait_for_timeout(400)
+                kept.append(await pg.evaluate("[document.getElementById('shortcutsOverlay').classList.contains('show'),document.getElementById('drawer').classList.contains('open')]"))
+                await pg.evaluate("closeDrawer()"); await pg.wait_for_timeout(500)
+            ok(f'{vp[0]} pt: Esc with the shortcuts card over a profile closes only the card, every time (under load the profile closed too, about half the time)', all(k == [False, True] for k in kept), kept)
         ok(f'{vp[0]} pt: no page errors', not errs, errs)
         await ctx.close()
 

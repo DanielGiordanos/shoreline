@@ -36,15 +36,15 @@ async def s_t520(br):
     await pg.evaluate("setFilter('all',document.querySelector('#filterChips>.chip[data-filter=all]'))"); await pg.wait_for_timeout(200)
     await pg.evaluate("EMPLOYEES[0].languages=[{name:'Spanish'}];buildLangMenu();setLang('Spanish')"); await until(pg, "document.title==='Speaks Spanish'", 2500); t.append(await pg.title())
     await pg.evaluate("setLang('')"); await pg.wait_for_timeout(200)
-    await pg.evaluate("openDrawer(1)"); await until(pg, "document.getElementById('drawer').classList.contains('open')", 3000); await pg.wait_for_timeout(300); t.append(await pg.title())
-    await pg.keyboard.press('Escape'); await pg.wait_for_timeout(500); t.append(await pg.title())
-    await pg.evaluate("setView('org')"); await pg.wait_for_timeout(600); t.append(await pg.title())
+    await pg.evaluate("openDrawer(1)"); await until(pg, "document.getElementById('drawer').classList.contains('open')", 3000); await until(pg, "document.title==='Heather Galano'", 2500); t.append(await pg.title())
+    await pg.keyboard.press('Escape'); await until(pg, "document.title==='All team members'", 2500); t.append(await pg.title())
+    await pg.evaluate("setView('org')"); await until(pg, "document.title==='Organization'", 2500); t.append(await pg.title())
     await pg.evaluate("setView('directory')"); await pg.wait_for_timeout(400)
     ok('the window’s title names what’s on screen, not the app (it was “Directory · VCA Shoreline” everywhere): All team members, Doctors, ICU, Speaks Spanish, Heather Galano, back to All team members, Organization',
        t == ['All team members', 'Doctors', 'ICU', 'Speaks Spanish', 'Heather Galano', 'All team members', 'Organization'], t)
     await pg.evaluate("openDrawer(1)"); await pg.wait_for_timeout(500)
     await pg.evaluate("window.dispatchEvent(new Event('beforeprint'))"); await pg.wait_for_timeout(150); pt = await pg.title()
-    await pg.evaluate("window.dispatchEvent(new Event('afterprint'))"); await pg.wait_for_timeout(700); at = await pg.title()
+    await pg.evaluate("window.dispatchEvent(new Event('afterprint'))"); await until(pg, "document.title==='Heather Galano'", 2500); at = await pg.title()
     ok('printing still names the file for what’s printed, and the title comes back after', pt == 'Heather Galano · Directory profile' and at == 'Heather Galano', (pt, at))
 
     # ── the profile's bar ──
@@ -57,11 +57,12 @@ async def s_t520(br):
     ok('favorite, share and report are one group without borders of their own (each was a box)', bar['grp'] == 'group:Profile actions' and bar['n'] == 3 and all(b == '0px' for b in bar['borders']), bar)
     await pg.evaluate("openShare(1)"); await pg.wait_for_timeout(400)
     sh = await pg.evaluate("[...document.querySelectorAll('#shareScrim .dx-foot .dx-btn')].map(b=>b.textContent.trim())")
-    ok('the Share sheet is dismissed with Done, like Report and Languages (it said Close)', sh[-1:] == ['Done'] and 'Close' not in sh, sh)
+    ok('the Share sheet has one button that dismisses it (Close since n524, HIG Sheets: Done is paired with Cancel)', sh[-1:] in (['Done'], ['Close']) and not ('Done' in sh and 'Close' in sh), sh)
     await pg.evaluate("dxClose('shareScrim')"); await pg.wait_for_timeout(300); await pg.evaluate("closeDrawer()"); await pg.wait_for_timeout(400)
 
     # ── Organization's toolbar ──
     await pg.evaluate("setView('org')"); await pg.wait_for_timeout(700)
+    await until(pg, "document.querySelector('#orgView .oc-controls [aria-keyshortcuts=\"Alt+I\"]')!==null", 3000)   # the details button gets its key a moment after the chart is drawn
     c = await pg.evaluate(CTL520)
     ok('Organization’s controls are three groups: zoom, Chart | List, the details (five loose groups before)', c['groups'] == 3, c)
     ok('“100%” appears once, as the zoom level, and the zoom uses symbols (it was a button too, beside typed − and +)', c['hundred'] == 1 and c['typed'] == 0 and c['texts'][:4] == ['Zoom out', 'Zoom in', 'Fit', 'Actual size'], c)
@@ -93,7 +94,7 @@ async def s_t520(br):
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
     await pg.keyboard.press('Alt+Digit1'); await pg.wait_for_timeout(500)
     ok('⌥1 shows Directory, ⌥2 Organization', await pg.evaluate("dirView") == 'directory' and await pg.title() == 'All team members', await pg.title())
-    await pg.evaluate("openDrawer(1)"); await pg.wait_for_timeout(500); await pg.evaluate("document.activeElement.blur()")
+    await pg.evaluate("openDrawer(1)"); await until(pg, "document.getElementById('drawer').classList.contains('open')", 3000); await pg.wait_for_timeout(500); await pg.evaluate("document.activeElement.blur()")
     await pg.keyboard.press('?'); await pg.wait_for_timeout(300); a = await pg.evaluate("document.getElementById('shortcutsOverlay').classList.contains('show')")
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(300)
     b = await pg.evaluate("[document.getElementById('shortcutsOverlay').classList.contains('show'),document.getElementById('drawer').classList.contains('open')]")

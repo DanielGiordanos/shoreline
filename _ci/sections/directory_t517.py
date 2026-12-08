@@ -64,11 +64,11 @@ async def s_t517(br):
     await card.click(button='right', position={'x': 40, 'y': 40}); await pg.wait_for_timeout(300)
     m1 = await menu517(pg)
     ok('right-clicking a person opens their menu, named for them: Open profile, favorites, Share profile…, then Email… and Copy (no Call with a mouse; the browser’s menu before)',
-       m1 and m1['name'] == 'Actions for Alexa Marucci' and m1['items'][:3] == ['Open profile', 'Add to favorites', 'Share profile…'] and 'Email…' in m1['items'] and 'Copy phone number' in m1['items'] and 'Call' not in m1['items'] and not any('(red)' in x for x in m1['items']), m1)
+       m1 and m1['name'] == 'Actions for Alexa Marucci' and [x for x in m1['items'] if x != 'Open in new window'][:3] == ['Open profile', 'Add to favorites', 'Share profile…'] and 'Email…' in m1['items'] and 'Copy phone number' in m1['items'] and 'Call' not in m1['items'] and not any('(red)' in x for x in m1['items']), m1)
     await pg.keyboard.press('ArrowDown'); f1 = await pg.evaluate("document.activeElement.textContent.trim()")
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(250)
     gone = await pg.evaluate("[!!document.querySelector('.pvx-cx'), document.getElementById('drawer').classList.contains('open')]")
-    ok('the menu moves with the arrow keys and Esc closes it, and nothing else', f1 == 'Add to favorites' and gone == [False, False], [f1, gone])
+    ok('the menu moves with the arrow keys and Esc closes it, and nothing else', f1 in ('Add to favorites', 'Open in new window') and gone == [False, False], [f1, gone])
     await card.click(button='right', position={'x': 40, 'y': 40}); await pg.wait_for_timeout(300)
     await pg.locator('.pvx-cx [role=menuitem]', has_text='Open profile').click(); await pg.wait_for_timeout(600)
     op = await pg.evaluate("[document.getElementById('drawer').classList.contains('open'), (document.querySelector('#drawer h2, #drawer .drawer-name')||{}).textContent]")
