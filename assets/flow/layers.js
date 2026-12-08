@@ -3,7 +3,7 @@
    The blocks that follow the main script (assets/flow/app.js), up to where the Yakuri library loads, in the order they run.
    A block that throws doesn't stop the ones after it: it runs inside try/catch and the error is thrown again on its own,
    so it still shows in the console. What a block declares for the whole page stays outside the try.
-   body sha256: 6bc51d4fbb283c27 */
+   body sha256: 36722eacb60f2def */
 
 /* ━━━━━ 1 of 105 · no id ━━━━━ */
 try{
@@ -4070,9 +4070,9 @@ try{
   function shown(a){ return a.style.display!=='none'&&!a.hidden; }   /* account-gated links (Grid, Forms) are display:none until allowed */
   var gap=0, busy=false;
   function layout(){ if(busy) return; busy=true;
-    try{ var ORD=['navDirectory','navAssets','navCurriculum','navSchedule','navFlow','navUltrasound','navTreatment','navRounds','navOR','navAnesia','navYakuri','navGrid','navForms'], all=items(), k=function(a){ var i=ORD.indexOf(a.id); return i<0?1000+all.indexOf(a):i; }; all=all.slice().sort(function(x,y){ return k(x)-k(y); });   /* n281: the apps keep the suite's order wherever they sit (the bar, More), whichever was current before */
+    try{ var ORD0=['navDirectory','navAssets','navCurriculum','navSchedule','navFlow','navUltrasound','navTreatment','navRounds','navOR','navAnesia','navYakuri','navGrid','navForms'], ORD=window.pvxConfig&&window.pvxConfig.list?window.pvxConfig.list('nav.bar.order',ORD0):ORD0 /* cc2: the owner's order, from the Command Center */, all=items(), k=function(a){ var i=ORD.indexOf(a.id); return i<0?1000+all.indexOf(a):i; }; all=all.slice().sort(function(x,y){ return k(x)-k(y); });   /* n281: the apps keep the suite's order wherever they sit (the bar, More), whichever was current before */
       all.forEach(function(a){ center.insertBefore(a,more); a.removeAttribute('role'); });
-      var vis=all.filter(shown); var PIN=['navGrid','navDirectory','navAssets','navUltrasound','navAnesia'];   /* PVX-N150: Grid always in More (unless it is the current app) · n281: Directory, Assets, Ultrasound and Anesia too (Daniel) */
+      var vis=all.filter(shown); var PIN0=['navGrid','navDirectory','navAssets','navUltrasound','navAnesia'], PIN=window.pvxConfig&&window.pvxConfig.list?window.pvxConfig.list('nav.bar.more',PIN0):PIN0;   /* PVX-N150: Grid always in More (unless it is the current app) · n281: Directory, Assets, Ultrasound and Anesia too (Daniel) */
       var pin=vis.filter(function(a){ return PIN.indexOf(a.id)>-1&&!(a.classList.contains('active')||a.getAttribute('aria-current')); }); vis=vis.filter(function(a){ return pin.indexOf(a)<0; });
       if(!vis.length&&!pin.length){ more.hidden=true; return; }
       gap=parseFloat(getComputedStyle(center).columnGap||getComputedStyle(center).gap)||0;

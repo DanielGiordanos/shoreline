@@ -332,7 +332,7 @@ Each piece is `feature.piece.js` in this folder. `order.json` lists them in the 
 | `shell.grid-link.js` | layers.js, piece 12 | 0.4 KB | n114 Grid link: only for accounts Grid lets in (keep in step with grid/index.html ALLOWED) |
 | `shell.forms-link.js` | layers.js, piece 20 | 0.4 KB | n122 Forms link: only for accounts Forms lets in (keep in step with forms/index.html ALLOWED) |
 | `shell.app-links.js` | layers.js, piece 27 | 1.5 KB | n132: Grid and Forms links show only for the accounts those apps let in (keep in step with grid/index.html and |
-| `shell.top-bar.js` | layers.js, piece 28 | 6.2 KB | Pravix shared top bar · n132 (audit RX-01, FL-07, DTA-S01, CL-X02, US-04) ═══ The same nav.topnav lives in eve |
+| `shell.top-bar.js` | layers.js, piece 28 | 6.4 KB | Pravix shared top bar · n132 (audit RX-01, FL-07, DTA-S01, CL-X02, US-04) ═══ The same nav.topnav lives in eve |
 | `shell.n305-rounds-own-page.js` | layers2.js, piece 2 | 0.3 KB | n305: anything in Flow that still asks for Rounds opens Rounds' own page |
 | `shell.n309-open-patient.js` | layers2.js, piece 3 | 0.5 KB | n309: Rounds' "Show in Flow" opens that patient's drawer here (Flow is its own page since n305) |
 | `shell.n333-ultrasound-own-page.js` | layers2.js, piece 5 | 0.3 KB | n333: anything in Flow that still asks for Ultrasound opens Ultrasound's own page |

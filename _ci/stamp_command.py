@@ -6,12 +6,18 @@
 A file's address carries the start of its SHA-256, as Flow's do (n383), so a changed file is a new address and no
 browser or service worker keeps serving the old one. Two files name the others:
   command/index.html         names command/boot.js, app.css, settings.js, app.js and assets/pvx-config.js
-  assets/pvx-appearance.js   names assets/pvx-config.js (it loads it on every staff page)
+  assets/pvx-appearance.js   names assets/pvx-config.js and assets/pvx-apply.js (it loads them on every staff page)
+cc2 added assets/pvx-apply.js, and the pages that name the two files themselves because they don't load
+pvx-appearance.js: client check-in, the family tracker, the form-verification page and Yakuri's pages.
 """
 import sys, os, re, hashlib
 
 NAMES = {'command/index.html': ['command/boot.js', 'command/app.css', 'command/settings.js', 'command/app.js', 'assets/pvx-config.js'],
-         'assets/pvx-appearance.js': ['assets/pvx-config.js']}
+         'assets/pvx-appearance.js': ['assets/pvx-config.js', 'assets/pvx-apply.js']}
+# cc2: the pages without a sign-in, and Yakuri's pages, name the reader and the applier themselves
+for _page in ('checkin/index.html', 'flow-client-checkin.html', 'track.html', 'v/index.html',
+              'yakuri/index.html', 'yakuri/interactions.html', 'yakuri/medical.html'):
+    NAMES[_page] = ['assets/pvx-config.js', 'assets/pvx-apply.js']
 
 
 def stamp(site, write=True):
