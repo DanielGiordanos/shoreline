@@ -4075,7 +4075,7 @@ return`
       ${isEditMode ? `<button class="card-delete-btn" onclick="deleteContact(${emp.id},event)" title="Remove" aria-label="Remove ${escA(emp.name)}"><svg class="n517-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>` : ''}
 
       <div class="emp-visual">${introActive(emp)?newPillHTML():''}
-        <button class="star-btn ${fav?'active':''} ${emp.id===DIR_PINNED_ID?'locked':''}" onclick="toggleFav(${emp.id},event)" aria-pressed="${fav?'true':'false'}" title="${emp.id===DIR_PINNED_ID?'Pinned':(fav?'Remove favorite':'Add to favorites')}">${fav?`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>`:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>`}</button>
+        <button class="star-btn ${fav?'active':''} ${emp.id===DIR_PINNED_ID?'locked':''}" onclick="toggleFav(${emp.id},event)" aria-pressed="${fav?'true':'false'}" aria-label="Favorite ${escA(emp.name)}" title="${emp.id===DIR_PINNED_ID?'Pinned':(fav?'Remove favorite':'Add to favorites')}">${fav?`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>`:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg>`}</button>
         <div class="emp-avatar-wrap" onclick="${isEditMode ? `triggerPhotoUpload(${emp.id},event)` : ''}">
           ${avatarHTML(emp,'78')}
           ${isEditMode ? `<button type="button" class="emp-photo-overlay" data-pvx-n512 aria-label="${photos[emp.id]?escA('Change '+emp.name+'’s photo'):escA('Add a photo of '+emp.name)}" onclick="triggerPhotoUpload(${emp.id},event)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.2"/></svg><span class="n512-lab" aria-hidden="true">${photos[emp.id]?'Change':'Add photo'}</span></button>` : ''}
@@ -4109,7 +4109,7 @@ return`
           </div>
           <div class="emp-contact-item" style="color:var(--cyan-ink);font-size:0.6875rem;overflow:hidden;text-overflow:ellipsis;">
             ${isEditMode
-              ? `<input class="edit-field" data-id="${emp.id}" data-field="email" type="email" inputmode="email" autocapitalize="off" spellcheck="false" value="${escA(email||'')}" aria-label="Email of ${escA(emp.name)}" autocomplete="off" style="font-size:0.6875rem;color:var(--brand-cyan);" onclick="event.stopPropagation()" onchange="autoSaveField(${emp.id},'email',this.value)">`
+              ? `<input class="edit-field" data-id="${emp.id}" data-field="email" type="email" inputmode="email" autocapitalize="off" spellcheck="false" value="${escA(email||'')}" aria-label="Email of ${escA(emp.name)}" autocomplete="off" placeholder="Email" data-pvx-n527 style="font-size:0.6875rem;color:var(--brand-cyan);" onclick="event.stopPropagation()" onchange="autoSaveField(${emp.id},'email',this.value)">`
               : (escH(email||'')||'<span class="emp-none">No email on file</span>')}
           </div>
         </div>
@@ -4273,7 +4273,7 @@ document.getElementById('drawerActions').innerHTML =`
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
       Email
     </a>`:`<button type="button" class="drawer-action-btn primary" disabled title="No email on file">No email on file</button>`}
-    <button onclick="toggleFav(${emp.id},event)" class="drawer-action-btn secondary" style="flex:0 0 auto;${isFav(emp.id)?'color:var(--brand-amber);':''}" aria-label="${isFav(emp.id)?'Remove favorite':'Add to favorites'}" title="${isFav(emp.id)?'Favorited':'Favorite'}">
+    <button onclick="toggleFav(${emp.id},event)" class="drawer-action-btn secondary" style="flex:0 0 auto;${isFav(emp.id)?'color:var(--brand-amber);':''}" aria-label="Favorite ${escA(emp.name)}" aria-pressed="${isFav(emp.id)?'true':'false'}" title="${isFav(emp.id)?'Favorited':'Favorite'}">
       ${isFav(emp.id)?`<span class="qa-ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></span>`:`<span class="qa-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.6l2.5 5.2 5.7.8-4.1 4 1 5.7-5.1-2.7-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/></svg></span>`}
     </button>
   `;
@@ -7345,8 +7345,9 @@ saveEmployees(); render(); openDrawer(id); showToast('Introduction expired');
 }
 function introRemove(id){
 const emp=byId(id); if(!emp||!dirEditMode) return;
-if(!confirm('Remove this introduction? The directory record is kept.')) return;
-delete emp.intro; saveEmployees(); render(); openDrawer(id); showToast('Introduction removed');
+if(!emp.intro) return; const kept=JSON.parse(JSON.stringify(emp.intro)); /* PVX-N522: no question; Undo puts it back */
+delete emp.intro; saveEmployees(); render(); openDrawer(id);
+showToast('Introduction removed',{action:'Undo',run:function(){ const e=byId(id); if(!e||e.intro) return; e.intro=kept; saveEmployees(); render(); openDrawer(id); }});
 }
 
 
@@ -7466,6 +7467,7 @@ const ls=empLangs(emp);
 const rows = ls.length ? ls : [{name:'',level:'',help:false}];
 return`<div class="drawer-editor" id="langEditor" data-id="${emp.id}">
     <div class="drawer-editor-title">Edit languages (self-reported)</div>
+    <div class="n525-lhead" aria-hidden="true"><span>Language</span><span>Proficiency</span></div><!-- PVX-N525 -->
     <div id="langRows">${rows.map(langRowHTML).join('')}</div>
     <datalist id="langSuggest">${LANG_SUGGEST.map(n=>`<option value="${escA(n)}">`).join('')}</datalist>
     <div class="dx-foot"><button class="dx-btn" type="button" onclick="langAddRow()"><svg class="n517-plus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add language</button><span class="spacer"></span><span class="dx-hint" id="langSaveState" role="status" aria-live="polite" style="margin:0"></span><button class="dx-btn" type="button" onclick="langSave(${emp.id})">Done</button></div>
@@ -7474,7 +7476,7 @@ return`<div class="drawer-editor" id="langEditor" data-id="${emp.id}">
 }
 function langRowHTML(l){
 return`<div class="lang-editor-row">
-    <input class="form-input le-name" list="langSuggest" placeholder="Language" value="${escA(l.name||'')}" aria-label="Language" maxlength="40" onchange="langAutoSave()">
+    <input class="form-input le-name" list="langSuggest" placeholder="e.g. Spanish" value="${escA(l.name||'')}" aria-label="Language" maxlength="40" onchange="langAutoSave()">
     <select class="dx-select le-level" aria-label="Proficiency" onchange="langAutoSave()">${LANG_LEVELS.map(x=>`<option value="${x[0]}" ${x[0]===(l.level||'')?'selected':''}>${x[1]}</option>`).join('')}</select>
     <label class="dx-check"><input type="checkbox" class="le-help" ${l.help?'checked':''} onchange="langAutoSave()"> Can help</label>
     <button class="dx-btn" type="button" aria-label="Remove language" onclick="this.closest('.lang-editor-row').remove();langAutoSave()"><svg class="n517-x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
@@ -7639,7 +7641,7 @@ function openReviewView(){ if(!dirEditMode){ showToast('Unlock editing to review
 async function loadReview(){
 const host=document.getElementById('reviewBody'); if(!host) return;
 const mode=DirectoryBackend.mode();
-host.innerHTML='<div class="dx-note"><span class="dx-spinner" aria-hidden="true"></span> Loading reports…</div>';
+host.innerHTML='<div class="dx-note"><span class="dx-spinner" aria-hidden="true"></span> Getting problem reports…</div>';
 if(mode==='none'||mode==='email'){
 _reviewCache=null;
 host.innerHTML=`<div class="dx-note warn"><strong>Review queue not connected.</strong> ${mode==='email'?'Reports currently arrive as emails to the configured owner mailbox, so there is no shared queue to review here.':'No report service is configured.'} Set <code>DIR_CONFIG.reports.endpoint</code> to a directory-owner queue that supports GET (list) and PATCH /{id} (status, notes, applied correction) to enable this view.</div>`;
@@ -7690,7 +7692,13 @@ const r=(_reviewCache||[]).find(x=>x.id===id); const emp=r&&byId(r.personId); co
 if(!r||!emp||!c.apply||!r.suggestion) return;
 const from=emp[c.field]||''; let to=r.suggestion;
 if(c.field==='ext') to=to.replace(/^ext\.?\s*/i,'');
-if(!confirm(`Apply to ${emp.name}?\n\n${c.field}: "${from}" → "${to}"\n\nThis changes the directory record and logs an audit entry.`)) return;
+{ /* PVX-N522: Directory's alert instead of the browser's box */
+  const FN={name:'name',title:'role',dept:'department',phone:'phone number',ext:'extension',email:'email',reportsTo:'Reports to',specialty:'focus area'};
+  const what=FN[c.field]||c.field;
+  const go=await window.pvxN522Alert({title:`Change ${emp.name}’s ${what}?`,
+    message:(from?`From “${from}” to “${to}”.`:`To “${to}”.`)+' It’s kept in the profile’s change history, and the report is marked resolved.',
+    action:'Change'});
+  if(!go) return; }
 emp[c.field]=to;
 emp.audit=Array.isArray(emp.audit)?emp.audit:[];
 emp.audit.push({at:new Date().toISOString(), field:c.field, from, to, reportId:r.id, by:'directory editor', note:'Applied from problem report'});
@@ -8026,7 +8034,7 @@ EMPLOYEES.forEach(e=>{const seed=X.roster.find(s=>s.id===e.id);e.staffId=e.staff
 const originalSave=saveEmployees;saveEmployees=function(){originalSave();if(!applying){dirty=true;paint();}};
 const oldDeep=handleDeepLink;handleDeepLink=function(){oldDeep();};
 const bar=document.createElement('section');bar.className='pv-connect';bar.setAttribute('aria-label','Shared directory connection');document.querySelector('.search-wrap').before(bar);
-function paint(){bar.innerHTML=`<strong>Directory + Flow</strong><p role="status">${esc(state)}${dirty?' · Unpublished local changes':''}</p><div class="pv-actions"><button class="pv-btn" id="pv-login">${auth?.currentUser?'Sign out of shared data':'Connect shared data'}</button><button class="pv-btn" id="pv-publish" ${!editor||revision===null?'disabled':''}>Publish directory changes</button><button class="pv-btn" id="pv-refresh" ${!auth?.currentUser?'disabled':''}>Reload shared records</button></div><div id="pv-auth-form"></div>`;bar.querySelector('#pv-login').onclick=()=>auth?.currentUser?auth.signOut():loginForm();bar.querySelector('#pv-publish').onclick=publish;bar.querySelector('#pv-refresh').onclick=()=>{if(dirty&&!confirm('Replace unpublished local changes with shared directory records?'))return;dirty=false;connect(auth.currentUser);};}
+function paint(){bar.innerHTML=`<strong>Directory + Flow</strong><p role="status">${esc(state)}${dirty?' · Unpublished local changes':''}</p><div class="pv-actions"><button class="pv-btn" id="pv-login">${auth?.currentUser?'Sign out of shared data':'Connect shared data'}</button><button class="pv-btn" id="pv-publish" ${!editor||revision===null?'disabled':''}>Publish directory changes</button><button class="pv-btn" id="pv-refresh" ${!auth?.currentUser?'disabled':''}>Reload shared records</button></div><div id="pv-auth-form"></div>`;bar.querySelector('#pv-login').onclick=()=>auth?.currentUser?auth.signOut():loginForm();bar.querySelector('#pv-publish').onclick=publish;bar.querySelector('#pv-refresh').onclick=()=>{const go=()=>{dirty=false;connect(auth.currentUser);};if(!dirty){go();return;}/* PVX-N522 */window.pvxN522Alert({title:'Replace your changes with the shared directory?',message:'Changes on this computer that haven’t been published will be lost.',action:'Replace',destructive:true}).then(v=>{if(v)go();});};}
 function loginForm(){if(!auth){state='Firebase is unavailable. Open over HTTPS with network access to connect.';paint();return;}bar.querySelector('#pv-auth-form').innerHTML='<form class="pv-signin"><label>Email<input class="pv-input" name="email" type="email" autocomplete="username" required></label><label>Password<input class="pv-input" name="password" type="password" autocomplete="current-password" required></label><button class="pv-btn" type="submit">Sign in</button><p class="pv-note" role="status"></p></form>';const f=bar.querySelector('form');f.onsubmit=async e=>{e.preventDefault();f.querySelector('button').disabled=true;try{await auth.signInWithEmailAndPassword(f.email.value,f.password.value);}catch(err){f.querySelector('[role=status]').textContent='Sign-in failed. Check credentials and authorized domain.';f.querySelector('button').disabled=false;}};f.email.focus();}
 function clear(){unsub.forEach(f=>f());unsub=[];rosterLive=false;visitsLive=false;visits=[];editor=false;revision=null;}
 async function connect(user){clear();if(!user){state='Not connected. Local directory copy; patient activity unavailable.';paint();refreshActivity();return;}
@@ -8287,7 +8295,7 @@ const managers={heather:['joe'],gregory:['joe'],kristina:['joe'],elizabeth:['gre
 const pos={joe:[610,24],heather:[60,186],gregory:[610,186],kristina:[1160,186],elizabeth:[340,374],brandy:[740,540],kimberly:[1010,540],rachel:[1280,540],clients:[60,724],liaisons:[340,724],daniel:[340,922],techs:[875,724],interns:[340,1120],assistants:[1280,724],nelson:[1560,540],gloria:[1560,724],danielle:[1560,922],julie:[1840,540],stephanie:[1280,922],kelley:[60,374],medical:[60,922]};
 const title=k=>titles[k]||people[k]?.title||'';
 const name=k=>people[k]?.name||labels[k]||k;
-function card(k){const p=people[k],g=groups[k]?.(),[x,y]=pos[k];const match=orgQuery&&[name(k),title(k),...(g||[]).map(e=>e.name)].join(' ').toLowerCase().includes(orgQuery);return`<button type="button" class="oc-card ${selected===k?'selected':''} ${match?'match':''}" style="left:${x}px;top:${y}px" data-oc="${k}" aria-pressed="${selected===k}"><span class="oc-initials">${g?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v7a4 4 0 0 0 4 4h10"/><path d="M15 11l4 4-4 4"/></svg>':escH(empInitials(p))}</span><span class="oc-copy"><strong>${escH(name(k))}</strong><span>${g?g.length+' colleagues · View team':escH(title(k))}</span>${k==='gregory'?'<small>Hospital-wide oversight</small>':k==='heather'?'<small>Medical oversight</small>':''}${(managers[k]||[]).length>1?'<small>Shared Reporting</small>':''}</span><span class="oc-arrow" aria-hidden="true">›</span></button>`;}
+function card(k){const p=people[k],g=groups[k]?.(),[x,y]=pos[k];const match=orgQuery&&[name(k),title(k),...(g||[]).map(e=>e.name)].join(' ').toLowerCase().includes(orgQuery);return`<button type="button" class="oc-card ${selected===k?'selected':''} ${match?'match':''}" style="left:${x}px;top:${y}px" data-oc="${k}"${selected===k?' aria-current="true"':''}><span class="oc-initials">${g?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4v7a4 4 0 0 0 4 4h10"/><path d="M15 11l4 4-4 4"/></svg>':escH(empInitials(p))}</span><span class="oc-copy"><strong>${escH(name(k))}</strong><span>${g?g.length+' colleagues · View team':escH(title(k))}</span>${k==='gregory'?'<small>Hospital-wide oversight</small>':k==='heather'?'<small>Medical oversight</small>':''}${(managers[k]||[]).length>1?'<small>Shared Reporting</small>':''}</span><span class="oc-arrow" aria-hidden="true">›</span></button>`;}
 function lines(){
 const line=(d,key)=>`<path data-reporting="${key}" class="${(managers[key]||[]).length>1?'shared':''}" d="${d}"/>`;
 let out='';
@@ -8354,6 +8362,7 @@ if(dirView==='org')renderOrgView();
 })();
 </script>
 
+<script id="pvx-n525-keys">/* PVX-N525: an open combo box list gets Esc, Return and the arrows before the sheet does */window.addEventListener('keydown',function(e){ if(window.pvxN525Key) window.pvxN525Key(e); },true);</script>
 <script id="pvx-n508-keys">/* PVX-N508: Directory's sheets get the keys first (n508.js) */window.addEventListener('keydown',function(e){ if(window.pvxN508Key) window.pvxN508Key(e); },true);</script>
 <!-- PVX-OVERLAY n133 (n132 + initial ':self' + refocus after re-render): closed overlays are hidden and inert; open modals get dialog semantics, focus entry, Tab containment, Escape and focus return -->
 <style>.pvx-closed{visibility:hidden!important}</style>
@@ -8948,7 +8957,8 @@ html body .emp-card.n505-drag{opacity:.55}
   window.pvxN505Photo=function(file, id){
     if(!file || !person(id)) return;
     if(!/^image\//.test(file.type||'')){ toast('That file isn’t an image. Choose a photo, such as a JPEG or PNG.',{error:true}); return; }
-    var img=new Image(), rd=new FileReader(), unread=function(){ toast('The photo couldn\u2019t be read. Choose a JPEG or PNG.',{error:true}); };
+    try{ pvxN529Busy(id,true); }catch(_){}   /* n529: the well shows a spinner while the photo is prepared */
+    var img=new Image(), rd=new FileReader(), unread=function(){ try{ pvxN529Busy(id,false); }catch(_){} toast('The photo couldn\u2019t be read. Choose a JPEG or PNG.',{error:true}); };
     img.onload=function(){
       var data='';
       try{
@@ -8957,6 +8967,7 @@ html body .emp-card.n505-drag{opacity:.55}
         var g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
         data=c.toDataURL('image/jpeg',0.86);
       }catch(e){}
+      try{ pvxN529Busy(id,false); }catch(_){}
       if(!/^data:image\//.test(data)){ toast('The photo couldn’t be read. Choose a JPEG or PNG.',{error:true}); return; }
       setPhoto(id, data);
     };
@@ -9305,6 +9316,7 @@ html body.dark .n508-restored{color:#A9BBCF}
   }
   function keep(k){
     var a=asking(k); if(!a) return; a.remove();
+    try{ if(window.pvxN522AskOff) window.pvxN522AskOff(panel(k)); }catch(e){}   /* PVX-N522 */
     var b=S[k].back; S[k].back=null;
     try{ (b && document.contains(b) ? b : panel(k)).focus(); }catch(e){}
   }
@@ -9550,7 +9562,7 @@ html body #shortcutsOverlay .kbd-keys{display:inline-flex;align-items:center}
     [].forEach.call(document.querySelectorAll('#drawer [onclick^="toggleFav"]'),function(b){
       var m=(b.getAttribute('onclick')||'').match(/toggleFav\((\d+)/), on;
       try{ on=m ? !!isFav(+m[1]) : /^Remove/.test(b.getAttribute('aria-label')||''); }catch(e){ on=/^Remove/.test(b.getAttribute('aria-label')||''); }
-      attr(b,'aria-label', on?'Remove from favorites':'Add to favorites');
+      /* n528: its name stays "Favorite <name>"; aria-pressed carries the state */
       /* the profile's star shows its state as the card's does (it stayed empty after starring until the profile was reopened) */
       attr(b,'aria-pressed', on?'true':'false');
       var col=on?'var(--brand-amber)':''; if(b.style.color!==col) b.style.color=col;
@@ -10721,6 +10733,7 @@ body:not(.dark) #orgView .oc-controls .n516-side[aria-expanded="true"]{backgroun
     }
     return null;
   }
+  window.pvxN517Pid=pid;   /* PVX-N524 */
   function touch(){ try{ return matchMedia('(pointer:coarse)').matches; }catch(e){ return false; } }
   function items(id){
     var p=person(id); if(!p) return null;
@@ -10729,6 +10742,7 @@ body:not(.dark) #orgView .oc-controls .n516-side[aria-expanded="true"]{backgroun
     var phone=(p.phone||'').trim(), email=(p.email||'').trim(), ext=String(p.ext||'').trim();
     return [
       { label:'Open profile', act:function(){ openDrawer(id); } },
+      (window.pvxN524CanWin&&window.pvxN524CanWin())?{ label:'Open in new window', act:function(){ window.pvxN524Win(id); } }:null,   /* PVX-N524 */
       (fav&&pinned)?null:{ label:fav?'Remove from favorites':'Add to favorites', act:function(){ toggleFav(id,NOEV); } },
       { label:'Share profile…', act:function(){ openShare(id); } },
       { sep:1 },
@@ -10736,6 +10750,7 @@ body:not(.dark) #orgView .oc-controls .n516-side[aria-expanded="true"]{backgroun
       (phone&&touch())?{ label:'Call', act:function(){ location.href='tel:'+phone.replace(/[^\d+]/g,''); } }:null,
       phone?{ label:'Copy phone number', act:function(){ copyPhone(phone,NOEV); } }:null,
       ext?{ label:'Copy extension', act:function(){ copyExt(ext,NOEV); } }:null,
+      (editing()&&photos[id])?{ label:'Remove photo', act:function(){ window.pvxN526RemovePhoto(id); } }:null,   /* PVX-N526 */
       editing()?{ label:'Remove from directory', danger:true, act:function(){ deleteContact(id,NOEV); } }:null
     ];
   }
@@ -11389,13 +11404,1236 @@ html{scroll-padding-top:var(--n521-pin,0px)}
     g.__n521=1; window.setView=g;
   }
 
+  /* ── Esc with the shortcuts card over a profile closes only the card (n520's promise). The shared overlay layer sometimes
+     still counted the profile as the top layer (its stack keeps an overlay's first place, and the card fades in), so Esc
+     clicked the profile's Close as well. The profile's entry now leaves Esc to the card while the card is up. ── */
+  function guardEsc(){
+    var reg=window.pvxOverlay && window.pvxOverlay._reg; if(!reg) return;
+    reg.forEach(function(r){
+      if(!r || !/#drawer/.test(r.sel||'') || r.__n521) return;
+      r.__n521=1;
+      r.onEscape=function(top){
+        var so=D.getElementById('shortcutsOverlay');
+        if(so && so.classList.contains('show')) return;              /* the card is up: its own handler closes it */
+        var c=top && top.querySelector('.drawer-close'); if(c) c.click();
+      };
+    });
+  }
+
   /* ── on an iPhone the tab bar steps aside while the keyboard is up ── */
   function typing(t){ return !!(t && t.matches && t.matches('input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select,[contenteditable=""],[contenteditable="true"]')); }
   D.addEventListener('focusin',function(e){ root.classList.toggle('n521-typing',typing(e.target)); });
   D.addEventListener('focusout',function(){ setTimeout(function(){ root.classList.toggle('n521-typing',typing(D.activeElement)); },0); });
 
-  function start(){ pin(); addEventListener('resize',function(){ pin(); }); }
+  function start(){ guardEsc(); pin(); addEventListener('resize',function(){ pin(); }); }
   if(D.readyState==='loading') D.addEventListener('DOMContentLoaded',start); else start();
+})();
+</script>
+<style id="pvx-n522-css">
+/* PVX-N522 · Directory's alert, the discard question as an action sheet on iPhone, and the tab bar out of the way of sheets */
+
+/* ── the alert: centred, Directory's one dim behind it (§9.21), the suite's glass on the box ── */
+.n522-al{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));
+  background:rgba(8,14,26,.42)}
+.n522-al-box{width:min(20rem,100%);max-height:calc(100vh - 48px);overflow:auto;box-sizing:border-box;padding:1.25rem 1.25rem 1rem;border-radius:1.25rem;text-align:center;outline:none;
+  background:var(--pvx-glass-strong,rgba(22,32,54,.86));-webkit-backdrop-filter:blur(30px) saturate(1.6);backdrop-filter:blur(30px) saturate(1.6);
+  border:1px solid rgba(255,255,255,.10);box-shadow:0 24px 60px rgba(0,0,0,.45);color:#F5F7FA}
+body:not(.dark) .n522-al-box{background:var(--pvx-glass-strong,rgba(255,255,255,.88));border-color:rgba(29,29,31,.10);box-shadow:0 24px 60px rgba(20,28,40,.22);color:#1D1D1F}
+.n522-al-box:focus-visible{outline:2px solid #38BDD2;outline-offset:3px}
+body:not(.dark) .n522-al-box:focus-visible{outline-color:#157A93}
+.n522-al-t{margin:0;font-size:1.0625rem;font-weight:600;line-height:1.3;letter-spacing:0}
+.n522-al-m{margin:.375rem 0 0;font-size:.8125rem;font-weight:400;line-height:1.4;color:#C7D2E0}
+body:not(.dark) .n522-al-m{color:#3C3C43}
+.n522-al-b{display:flex;gap:.5rem;margin-top:1.125rem}
+.n522-al-b.n522-al-stack{flex-direction:column-reverse}
+.n522-al-btn{flex:1 1 0;min-width:0;font:inherit;font-size:.9375rem;font-weight:600;line-height:1.2;min-height:2.25rem;padding:.5rem .75rem;border-radius:.75rem;border:1px solid transparent;cursor:pointer;
+  transition:filter .1s ease,transform .1s ease}
+.n522-al-btn:active{filter:brightness(.88);transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.n522-al-btn:active{transform:none}}
+.n522-al-btn:focus-visible{outline:2px solid #38BDD2;outline-offset:2px}
+body:not(.dark) .n522-al-btn:focus-visible{outline-color:#157A93}
+.n522-al-can{background:rgba(255,255,255,.10);color:#F5F7FA;font-weight:500}
+body:not(.dark) .n522-al-can{background:rgba(118,118,128,.12);color:#1D1D1F}
+.n522-al-def{background:#157A93;color:#fff}
+.n522-al-red{background:rgba(255,255,255,.10);color:#FF8A80}
+body:not(.dark) .n522-al-red{background:rgba(118,118,128,.12);color:#B3261E}
+@media (pointer:coarse){.n522-al-btn{min-height:2.75rem}}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  .n522-al-box{-webkit-backdrop-filter:none;backdrop-filter:none;background:#101A32}
+  body:not(.dark) .n522-al-box{background:#fff}}
+@media (prefers-contrast:more){.n522-al-box{border-color:rgba(255,255,255,.5)} body:not(.dark) .n522-al-box{border-color:rgba(29,29,31,.6)}}
+html.pvx-noblur .n522-al-box{-webkit-backdrop-filter:none;backdrop-filter:none;background:#101A32}
+html.pvx-noblur body:not(.dark) .n522-al-box{background:#fff}
+@media (forced-colors:active){.n522-al-box{border:1px solid CanvasText;background:Canvas}.n522-al-btn{border:1px solid ButtonText}}
+@media print{.n522-al{display:none}}
+
+/* ── the discard question: on an iPhone the choices stack like an action sheet, the destructive one first ── */
+@media (max-width:420px){html body .n508-ask-btns{flex-direction:column}}
+
+/* ── on an iPhone the tab bar (n521) never shows over or beside a sheet, a profile, the shortcuts or an alert ── */
+@media (max-width:600px){
+  html.n521 body:has(#addModalOverlay.show, .dx-scrim.show, .sched-scrim.show, .kbd-scrim.show, .drawer-overlay.open, .n522-al) #viewSeg{visibility:hidden!important}
+}
+
+/* ── while the discard question waits, the rest of the sheet steps back so the question reads as the thing to answer ── */
+html body .n522-asking > [data-n522-inert]{opacity:.45;transition:opacity .2s ease}
+@media (prefers-reduced-motion:reduce){html body .n522-asking > [data-n522-inert]{transition:none}}
+@media (prefers-contrast:more){html body .n522-asking > [data-n522-inert]{opacity:.6}}
+</style>
+<script id="pvx-n522-js">
+/* PVX-N522 · Directory against Apple's HIG: Token fields, Action sheets, Alerts (see n522/patch_n522.py)
+   Alerts: Directory's three browser boxes (confirm: "OK"/"Cancel", the browser's own look, out of reach of Esc's rules)
+   are gone (the page's script, patched in patch_n522.py). Removing an introduction acts at once with Undo, as removing a
+   person does (n506); applying a reported correction and replacing local changes ask with Directory's own alert: a title that says what will happen, a short
+   message, Cancel and a button named for the action. The discard question in a sheet is an alert to VoiceOver, keeps
+   the rest of the sheet out of reach until it's answered, and on an iPhone stacks like an action sheet, Discard first.
+   Action sheets: on an iPhone the tab bar (n521) stays out of the way of every sheet and alert. */
+(function(){
+  'use strict';
+  var D=document, root=D.documentElement;
+  root.classList.add('n522');
+  function esc(v){ return String(v==null?'':v).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  /* ── Directory's alert: pvxN522Alert({title, message, action, cancel, destructive}) → Promise<boolean> ──
+     Cancel leads and the action trails (stacked when a title is long: action on top, Cancel below). A destructive action
+     is red and never the default, so Return does nothing until someone chooses; otherwise Return chooses the action.
+     Esc, ⌘. and Ctrl+. cancel. Everything behind is out of reach (inert) while it's up. */
+  var open=null;
+  function pvxN522Alert(o){
+    o=o||{};
+    if(open) open.end(false);
+    return new Promise(function(res){
+      var back=D.activeElement, k='n522al'+Date.now(), w=D.createElement('div');
+      var act=o.action||'OK', can=o.cancel===false?null:(o.cancel||'Cancel');
+      var stack=(act.length>12 || (can&&can.length>12));
+      w.className='n522-al';
+      w.innerHTML='<div class="n522-al-box" role="alertdialog" aria-modal="true" aria-labelledby="'+k+'t"'+(o.message?' aria-describedby="'+k+'m"':'')+' tabindex="-1">'
+        +'<h2 class="n522-al-t" id="'+k+'t">'+esc(o.title)+'</h2>'
+        +(o.message?'<p class="n522-al-m" id="'+k+'m">'+esc(o.message)+'</p>':'')
+        +'<div class="n522-al-b'+(stack?' n522-al-stack':'')+'">'
+        +(can?'<button type="button" class="n522-al-btn n522-al-can" data-v="0">'+esc(can)+'</button>':'')
+        +'<button type="button" class="n522-al-btn n522-al-act'+(o.destructive?' n522-al-red':' n522-al-def')+'" data-v="1">'+esc(act)+'</button>'
+        +'</div></div>';
+      var hid=[].slice.call(D.body.children).filter(function(c){ return c!==w && !c.hasAttribute('inert'); });
+      hid.forEach(function(c){ c.setAttribute('inert',''); });
+      D.body.appendChild(w);
+      var box=w.querySelector('.n522-al-box');
+      function end(v){
+        if(!w.parentNode) return;
+        window.removeEventListener('keydown',key,true);
+        hid.forEach(function(c){ c.removeAttribute('inert'); });
+        w.parentNode.removeChild(w); open=null;
+        try{ if(back && D.contains(back) && back.focus) back.focus({preventScroll:true}); }catch(e){}
+        res(!!v);
+      }
+      function key(e){
+        var cancel=e.key==='Escape' || ((e.metaKey||e.ctrlKey) && !e.altKey && e.key==='.');
+        if(cancel){ e.preventDefault(); e.stopImmediatePropagation(); end(false); return; }
+        if(e.key==='Enter' && !o.destructive && (D.activeElement===box || !w.contains(D.activeElement))){ e.preventDefault(); e.stopImmediatePropagation(); end(true); return; }
+        if(e.key==='Tab'){
+          var b=[].slice.call(w.querySelectorAll('button')), i=b.indexOf(D.activeElement);
+          e.preventDefault(); e.stopImmediatePropagation();
+          b[i<0?(e.shiftKey?b.length-1:0):(i+(e.shiftKey?-1:1)+b.length)%b.length].focus();
+          return;
+        }
+        if(!w.contains(e.target) || e.target===box){ if(e.key!=='Enter' && e.key!==' ') e.stopImmediatePropagation(); }
+      }
+      w.addEventListener('click',function(e){ var b=e.target.closest && e.target.closest('button'); if(b) end(b.getAttribute('data-v')==='1'); });
+      window.addEventListener('keydown',key,true);
+      open={end:end};
+      /* a destructive choice is never the default: focus waits on the alert itself; otherwise on the action */
+      try{ (o.destructive ? box : w.querySelector('.n522-al-act')).focus({preventScroll:true}); }catch(e){}
+    });
+  }
+  window.pvxN522Alert=pvxN522Alert;
+  window.pvxN522AlertOpen=function(){ return !!open; };
+
+  /* ── the discard question (n508) is an alert inside its sheet: announced as one, answered before anything else ── */
+  var PANELS=['#addModalOverlay .add-modal','#reportScrim .dx-panel','#schedScrim .sched-panel'];
+  function askOn(p,a){
+    a.setAttribute('role','alertdialog');
+    var q=a.querySelector('.n508-ask-q'); if(q) q.removeAttribute('role');
+    [].forEach.call(p.children,function(c){ if(c!==a && !c.hasAttribute('inert')){ c.setAttribute('inert',''); c.setAttribute('data-n522-inert',''); } });
+    p.classList.add('n522-asking');
+  }
+  function askOff(p){
+    [].forEach.call(p.querySelectorAll(':scope > [data-n522-inert]'),function(c){ c.removeAttribute('inert'); c.removeAttribute('data-n522-inert'); });
+    p.classList.remove('n522-asking');
+  }
+  window.pvxN522AskOff=function(p){ if(p) askOff(p); };
+  function watchAsk(){
+    PANELS.forEach(function(sel){
+      var p=D.querySelector(sel); if(!p || p.__n522) return; p.__n522=1;
+      new MutationObserver(function(){
+        var a=p.querySelector(':scope > .n508-ask');
+        if(a) askOn(p,a); else if(p.classList.contains('n522-asking')) askOff(p);
+      }).observe(p,{childList:true});
+    });
+  }
+
+  function start(){ watchAsk(); }
+  if(D.readyState==='loading') D.addEventListener('DOMContentLoaded',start); else start();
+})();
+</script>
+<style id="pvx-n523-css">
+/* PVX-N523 · the menu keeps clear of its button and scrolls inside when the screen is short */
+html body .dept-menu-popover{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-sizing:border-box}
+html body .dept-menu[open]>.dept-menu-popover{top:calc(100% + 6px)}
+html body .dept-menu-popover.n523-up{transform-origin:bottom left}
+</style>
+<script id="pvx-n523-js">
+/* PVX-N523 · Directory against Apple's HIG: Page controls, Panels, Popovers (see n523/patch_n523.py)
+   Departments and Languages open in the space the screen has, never under the iPhone's tab bar or past an edge:
+   below the button when the list fits there, above it when there's more room above, and otherwise in the larger space,
+   sized to it, with the list scrolling inside. The chosen item is scrolled into view. The menu keeps clear of its button,
+   the sticky search field and the top bar, and of an Undo message at the bottom. It re-fits when the window changes size
+   or the page scrolls while it's open. */
+(function(){
+  var D=document, M=8, GAP=6;
+  function pop(d){ return d&&d.querySelector('.dept-menu-popover'); }
+  function shown(el){ if(!el) return false; var cs=getComputedStyle(el); if(cs.display==='none'||cs.visibility==='hidden'||+cs.opacity===0) return false; var r=el.getBoundingClientRect(); return r.width>0&&r.height>0; }
+  /* the lowest bar at the top that ends above the button */
+  function topLimit(sum){
+    var t=M, a=sum.getBoundingClientRect();
+    /* the top bar and the edit banner draw over the page wherever they are; the search field only once it's stuck */
+    [['.topnav',0],['.edit-banner',0],['.apple-search-wrap .fs-search',1]].forEach(function(q){
+      [].forEach.call(D.querySelectorAll(q[0]),function(e){
+        if(!shown(e)) return; var r=e.getBoundingClientRect();
+        if(r.bottom<=0||r.bottom>a.top+1) return;
+        if(q[1]&&!(getComputedStyle(e).position==='sticky'&&r.top<=1)) return;
+        t=Math.max(t,r.bottom+M);
+      });
+    });
+    return t;
+  }
+  /* the iPhone's tab bar and an Undo message the menu would cross */
+  function bottomLimit(p){
+    var b=(window.visualViewport?Math.min(innerHeight,visualViewport.height+visualViewport.offsetTop):innerHeight)-M;
+    var pr=p.getBoundingClientRect();
+    ['#viewSeg','#toast'].forEach(function(s){
+      var e=D.querySelector(s); if(!shown(e)) return; if(getComputedStyle(e).position!=='fixed') return;
+      var r=e.getBoundingClientRect(); if(r.right<pr.left||r.left>pr.right) return;
+      if(r.top<b+M) b=Math.min(b,r.top-M);
+    });
+    return b;
+  }
+  function fit(d){
+    var p=pop(d), sum=d&&d.querySelector('summary'); if(!p||!sum||!d.open) return;
+    p.style.maxHeight=''; p.style.overflowY=''; p.style.top=''; p.style.bottom='';
+    p.classList.remove('n523-up');
+    var a=sum.getBoundingClientRect(), need=p.scrollHeight+2;
+    var below=bottomLimit(p)-(a.bottom+GAP), above=(a.top-GAP)-topLimit(sum);
+    var up=need>below&&above>below;
+    var room=up?above:below;
+    if(up){ p.classList.add('n523-up'); p.style.top='auto'; p.style.bottom='calc(100% + '+GAP+'px)'; }
+    else { p.style.top='calc(100% + '+GAP+'px)'; }
+    if(need>room){
+      var h=Math.max(132,Math.floor(room));
+      /* end half way through a row, so the cut list reads as one that scrolls */
+      var rows=[].filter.call(p.querySelectorAll('[role=menuitemradio],[role=menuitem]'),function(e){ return e.offsetHeight>0; });
+      for(var i=0;i<rows.length;i++){ var r=rows[i], b=r.offsetTop+r.offsetHeight; if(b>h){ var half=Math.round(r.offsetTop+r.offsetHeight/2); if(half>h&&i>0){ r=rows[i-1]; half=Math.round(r.offsetTop+r.offsetHeight/2); } if(half>=132&&half<=h) h=half; break; } }
+      p.style.maxHeight=h+'px'; p.style.overflowY='auto';
+    }
+    p.setAttribute('data-n523',up?'above':'below');
+    var c=p.querySelector('[aria-checked="true"]');
+    if(c&&p.scrollHeight>p.clientHeight){ var cr=c.getBoundingClientRect(), r=p.getBoundingClientRect(); if(cr.top<r.top||cr.bottom>r.bottom) p.scrollTop+= (cr.top-r.top)-(p.clientHeight-c.offsetHeight)/2; }
+  }
+  function openOne(){ return D.querySelector('details.dept-menu[open]'); }
+  var raf=0; function soon(){ if(raf) return; raf=requestAnimationFrame(function(){ raf=0; var d=openOne(); if(d) fit(d); }); }
+  /* after n225's horizontal fit (registered earlier, same phase) */
+  D.addEventListener('toggle',function(e){ var d=e.target; if(d&&d.classList&&d.classList.contains('dept-menu')){ if(d.open) fit(d); } },true);
+  addEventListener('resize',soon); addEventListener('scroll',soon,{passive:true});
+  if(window.visualViewport) visualViewport.addEventListener('resize',soon);
+  /* Languages is rebuilt when people change; its height can change while it's open */
+  new MutationObserver(function(){ var d=openOne(); if(d&&d.classList.contains('lang-menu')) soon(); })
+    .observe(D.getElementById('langPopover')||D.body,{childList:true});
+  window.pvxN523Fit=function(){ var d=openOne(); if(d) fit(d); };
+})();
+</script>
+<style id="pvx-n524-css">
+/* PVX-N524 · sheets hold the page still, keep their buttons in reach, and rise from the bottom on an iPhone;
+   Organization's list scrolls with the page */
+html.n524-lock body{overflow:hidden!important}
+html body .n524-sheet{overscroll-behavior:contain}
+/* Mac and iPad: the buttons stay at the sheet's foot; a hairline once something is under them */
+@media (min-width:601px){
+  html body .n524-sheet .n524-foot{position:sticky;bottom:0;z-index:2;margin-left:calc(-1 * var(--n524-pl,22px));margin-right:calc(-1 * var(--n524-pr,22px));margin-bottom:calc(-1 * var(--n524-pb,22px));padding:12px var(--n524-pr,22px) var(--n524-pb,22px) var(--n524-pl,22px);background:var(--n524-bg,inherit);border-top:1px solid transparent;border-bottom-left-radius:inherit;border-bottom-right-radius:inherit}
+  html body .n524-sheet.n524-under .n524-foot{border-top-color:rgba(60,60,67,.18)}
+  html body.dark .n524-sheet.n524-under .n524-foot{border-top-color:rgba(235,235,245,.16)}
+  html body .n524-sheet .n524-foot.sched-foot{border-top-color:var(--border)}
+}
+/* iPhone: a sheet from the bottom edge, Cancel | title | action in a bar at its top, a grabber, swipe down to close */
+@media (max-width:600px){
+  html body #addModalOverlay.show,html body .dx-scrim.show,html body .sched-scrim.show{align-items:flex-end!important;justify-content:stretch!important;padding:0!important}
+  html body .n524-sheet{box-sizing:border-box!important;width:100%!important;max-width:none!important;height:calc(100dvh - max(env(safe-area-inset-top,0px),0px) - 10px)!important;max-height:calc(100dvh - max(env(safe-area-inset-top,0px),0px) - 10px)!important;margin:0!important;border-radius:14px 14px 0 0!important;border-bottom:0!important;overflow-y:auto!important;
+    display:grid!important;grid-template-columns:1fr auto 1fr;align-content:start;column-gap:8px;padding:0 16px calc(20px + env(safe-area-inset-bottom,0px))!important;
+    animation:n524up .34s cubic-bezier(.2,.8,.2,1) both;transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+  html body #shareScrim .n524-sheet{height:auto!important}
+  html body .n524-sheet.n524-drag{transition:none}
+  html body .n524-sheet>*{grid-column:1/-1;min-width:0}
+  html body .n524-sheet>div:has(> form .n524-foot),html body .n524-sheet form:has(> .n524-foot),html body .n524-sheet .n524-foot{display:contents!important}
+  html body .n524-sheet form:has(> .n524-foot)>*{grid-column:1/-1;min-width:0}
+  html body .n524-sheet .n524-gap{display:none!important}
+  /* the bar: the sheet's own first row, drawn by its ::before, with the grabber */
+  html body .n524-sheet::before{content:"";grid-row:1;grid-column:1/-1;position:sticky;top:0;z-index:3;margin:0 -16px;
+    background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='5'%3E%3Crect width='36' height='5' rx='2.5' fill='%23888' fill-opacity='.55'/%3E%3C/svg%3E") center 6px/36px 5px no-repeat,var(--n524-bg,#141d2e)}
+  html body .n524-sheet.n524-moved::before{box-shadow:0 1px 0 rgba(60,60,67,.18)}
+  html body.dark .n524-sheet.n524-moved::before{box-shadow:0 1px 0 rgba(235,235,245,.16)}
+  html body .n524-sheet .n524-title{grid-row:1!important;grid-column:2!important;position:sticky;top:0;z-index:4;align-self:start;margin:0!important;padding:21px 4px 11px!important;text-align:center;font-size:1.0625rem!important;line-height:1.375rem!important;font-weight:600!important;letter-spacing:0!important}
+  html body .n524-sheet .n524-cancel,html body .n524-sheet .n524-act{grid-row:1!important;position:sticky;top:10px;z-index:5;align-self:start;margin:10px 0 0!important;min-height:44px!important;width:auto!important;flex:none!important;padding:0 14px!important;white-space:nowrap;font-size:.9375rem!important}
+  /* bar buttons are words, as in iOS: Cancel in the accent colour, the action in bold; a waiting action is grey */
+  html body .n524-sheet.n524-sheet .n524-cancel.n524-cancel,html body .n524-sheet.n524-sheet .n524-act.n524-act{background:transparent!important;border:0!important;box-shadow:none!important;color:#38BDD2!important;padding:0 6px!important;border-radius:10px!important}
+  html body:not(.dark) .n524-sheet.n524-sheet .n524-cancel.n524-cancel,html body:not(.dark) .n524-sheet.n524-sheet .n524-act.n524-act{color:#0F6B82!important}
+  html body .n524-sheet .n524-act{font-weight:700!important}
+  html body .n524-sheet.n524-sheet .n524-act.n524-act[aria-disabled="true"],html body .n524-sheet.n524-sheet .n524-act.n524-act:disabled{color:#8E8E93!important;opacity:1!important}
+  html body .n524-sheet .n524-cancel{grid-column:1!important;justify-self:start}
+  html body .n524-sheet .n524-act{grid-column:3!important;justify-self:end}
+  html body .n524-sheet .n524-more{grid-column:1/-1!important;justify-self:stretch;margin-top:12px!important}
+  html body .n524-sheet>.n508-ask{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom,0px));z-index:5;margin:12px -16px 0!important;padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px))!important;background:var(--n524-bg,#141d2e)}
+}
+@keyframes n524up{from{transform:translateY(100%)}to{transform:none}}
+@media (max-width:600px) and (prefers-reduced-motion:reduce){ html body .n524-sheet{animation:n524fade .2s ease both;transition:none} }
+@keyframes n524fade{from{opacity:0}to{opacity:1}}
+/* Organization: List shows the list only; the details under the chart scroll with the page on an iPad or iPhone */
+html body #orgView .oc-layout[hidden]{display:none!important}   /* in List, the chart and its box were still drawn under the list */
+@media (max-width:850px){ html body #orgView .oc-side{max-height:none!important;overflow:visible!important} }
+@media print{ html.n524-lock body{overflow:visible!important} }
+</style>
+<script id="pvx-n524-js">
+/* PVX-N524 · Directory against Apple's HIG: Scroll views, Sheets, Windows (see n524/patch_n524.py)
+   1 · The page holds still behind a sheet: Add team member, Share, Report a problem and Edit schedule lock the page's
+       scrolling while they're open, and their own scrolling stops at their edges (it used to run on into the list).
+   2 · A sheet's buttons stay in reach: on a Mac or iPad they stay at the sheet's foot while its contents scroll, with a
+       hairline once something is under them; on an iPhone the sheet rises from the bottom edge with Cancel at the
+       leading end of a bar at its top, its title in the middle and the action at the trailing end, a grabber above, and
+       swiping down closes it (asking first when something was typed, through n508's question).
+   3 · Share has nothing to save, so it closes with Close (n520 had made it Done, which reads as finishing a task).
+   4 · Organization: in List, the chart and its scrolling box are no longer drawn under the list; on an iPad or iPhone
+       the details under the chart scroll with the page instead of inside a box of their own.
+   5 · A person opens in a new window from the person menu (Open in new window) or with ⌘-click (Ctrl-click off a Mac)
+       or a middle click on a card, a chart card or a row in the list. */
+(function(){
+  var D=document;
+  var SHEETS=[
+    {scrim:'#addModalOverlay', panel:'.add-modal', title:'h3', foot:'.modal-actions', on:'show'},
+    {scrim:'#schedScrim', panel:'.sched-panel', title:'.sched-title', foot:'.sched-foot', on:'show'},
+    {scrim:'.dx-scrim', panel:'.dx-panel', title:'.dx-title', foot:'.dx-foot', on:'show'}
+  ];
+  function phone(){ try{ return matchMedia('(max-width:600px)').matches; }catch(e){ return false; } }
+  function rmo(){ try{ return matchMedia('(prefers-reduced-motion:reduce)').matches; }catch(e){ return false; } }
+  function openSheets(){
+    var out=[]; SHEETS.forEach(function(S){ [].forEach.call(D.querySelectorAll(S.scrim),function(sc){ if(sc.classList.contains(S.on)){ var p=sc.querySelector(S.panel); if(p) out.push({S:S,scrim:sc,panel:p}); } }); });
+    return out;
+  }
+  function cls(el,c,on){ if(el.classList.contains(c)!==!!on) el.classList.toggle(c,!!on); }
+  function foot(p,S){ var f=[].filter.call(p.querySelectorAll(S.foot),function(e){ return !e.closest('.drawer-editor'); }); return f[f.length-1]||null; }
+
+  /* ── 2 · mark a sheet's parts: title, the bar's two buttons, the rest ── */
+  function tag(o){
+    var p=o.panel, S=o.S; cls(p,'n524-sheet',1);
+    var t=p.querySelector(S.title); if(t) cls(t,'n524-title',1);
+    var f=foot(p,S); if(!f) return;
+    cls(f,'n524-foot',1);
+    var kids=[].slice.call(f.children), role=kids.map(function(b){
+      if(b.tagName==='SPAN'&&!b.textContent.trim()) return 'n524-gap';
+      if(b.tagName!=='BUTTON') return 'n524-more';
+      var txt=(b.textContent||'').trim();
+      if(/^(Cancel|Close)$/.test(txt)) return 'n524-cancel';
+      if(b.classList.contains('primary')) return 'n524-act';
+      return 'n524-more';
+    });
+    /* a lone Done (Report's last step) is the bar's action */
+    if(role.indexOf('n524-cancel')<0&&role.indexOf('n524-act')<0) kids.forEach(function(b,i){ if(b.tagName==='BUTTON'&&/^Done$/.test(b.textContent.trim())) role[i]='n524-act'; });
+    kids.forEach(function(b,i){ ['n524-cancel','n524-act','n524-more','n524-gap'].forEach(function(c){ cls(b,c,role[i]===c); }); });
+    var cs=getComputedStyle(p);
+    var bg=cs.backgroundColor; if(!bg||/rgba\(0, 0, 0, 0\)|transparent/.test(bg)) bg=D.body.classList.contains('dark')?'#141d2e':'#fff';
+    [['pl',cs.paddingLeft],['pr',cs.paddingRight],['pb',cs.paddingBottom],['pt',cs.paddingTop],['bg',bg]].forEach(function(v){ if(p.style.getPropertyValue('--n524-'+v[0])!==v[1]) p.style.setProperty('--n524-'+v[0],v[1]); });
+    edge(p);
+  }
+  /* the scroll edge: a hairline under the iPhone bar once the contents have moved, above the foot while more is below */
+  function edge(p){
+    var more=p.scrollTop+p.clientHeight<p.scrollHeight-1;
+    p.classList.toggle('n524-under',more); p.classList.toggle('n524-moved',p.scrollTop>0);
+  }
+
+  /* ── 1 · the page holds still ── */
+  function lock(){
+    var any=openSheets().length>0;
+    D.documentElement.classList.toggle('n524-lock',any);
+  }
+  function sync(){
+    openSheets().forEach(function(o){ tag(o); if(!o.panel.__n524){ o.panel.__n524=1; o.panel.addEventListener('scroll',function(){ edge(o.panel); },{passive:true}); swipe(o); } });
+    lock();
+  }
+
+  /* ── 3 · Share closes with Close ── */
+  function shareClose(){
+    var b=[].filter.call(D.querySelectorAll('#shareScrim .dx-foot button'),function(x){ return x.textContent.trim()==='Done'; })[0];
+    if(b){ b.textContent='Close'; }
+  }
+
+  /* ── 2 · swipe down to close, on an iPhone ── */
+  function swipe(o){
+    var p=o.panel, y0=null, x0=0, t0=0, dy=0, drag=false;
+    function cancelBtn(){ var f=foot(p,o.S); return f&&(f.querySelector('.n524-cancel')||(o.scrim.id==='reportScrim'?f.querySelector('.n524-act'):null)); }
+    p.addEventListener('touchstart',function(e){
+      if(!phone()||e.touches.length!==1){ y0=null; return; }
+      var t=e.target; if(t.closest&&t.closest('input,textarea,select,[contenteditable],.n508-ask')){ y0=null; return; }
+      /* from the bar, or from anywhere once the contents are at their top */
+      var inBar=t.closest&&t.closest('.n524-title,.n524-cancel,.n524-act');
+      if(p.scrollTop>0&&!inBar){ y0=null; return; }
+      y0=e.touches[0].clientY; x0=e.touches[0].clientX; t0=Date.now(); dy=0; drag=false;
+    },{passive:true});
+    p.addEventListener('touchmove',function(e){
+      if(y0==null) return;
+      var d=e.touches[0].clientY-y0, dx=Math.abs(e.touches[0].clientX-x0);
+      if(!drag){ if(d>8&&d>dx){ drag=true; p.classList.add('n524-drag'); } else if(d<-4||dx>12){ y0=null; return; } else return; }
+      dy=Math.max(0,d); if(e.cancelable) e.preventDefault();
+      p.style.transform='translateY('+dy+'px)';
+    },{passive:false});
+    function end(){
+      if(y0==null) return; y0=null;
+      if(!drag) return;
+      p.classList.remove('n524-drag');
+      var v=dy/Math.max(1,Date.now()-t0), go=dy>110||(v>0.6&&dy>40);
+      p.style.transform='';
+      if(go){ var b=cancelBtn(); if(b) b.click(); }
+    }
+    p.addEventListener('touchend',end); p.addEventListener('touchcancel',end);
+  }
+
+  /* ── 4 · Organization (CSS) ── */
+
+  /* ── 5 · open a person in a new window ── */
+  function url(id){ return location.origin+location.pathname+'?profile='+encodeURIComponent(id); }
+  window.pvxN524Win=function(id){ try{ var w=window.open(url(id),'_blank','noopener'); return !!w; }catch(e){ return false; } };
+  window.pvxN524CanWin=function(){ return !phone(); };
+  var CARD='.emp-card,.new-card,.oc-o-person,.oc-relation[data-profile],.oc-card';
+  function idOf(el){ try{ return window.pvxN517Pid?window.pvxN517Pid(el):null; }catch(e){ return null; } }
+  function cardOf(t){
+    var c=t&&t.closest&&t.closest(CARD); if(!c) return null;
+    /* the card's own controls keep their click (star, Email, copy, a photo button) */
+    var b=t.closest('a,button,input,select,textarea,label'); if(b&&b!==c) return null;
+    return c;
+  }
+  D.addEventListener('click',function(e){
+    if(!(e.metaKey||e.ctrlKey)||e.button!==0) return;
+    var c=cardOf(e.target); if(!c) return; var id=idOf(c); if(id==null) return;
+    e.preventDefault(); e.stopImmediatePropagation(); window.pvxN524Win(id);
+  },true);
+  D.addEventListener('mousedown',function(e){ if(e.button===1&&cardOf(e.target)) e.preventDefault(); },true);
+  D.addEventListener('auxclick',function(e){
+    if(e.button!==1) return; var c=cardOf(e.target); if(!c) return; var id=idOf(c); if(id==null) return;
+    e.preventDefault(); e.stopImmediatePropagation(); window.pvxN524Win(id);
+  },true);
+
+  /* ── wiring ── */
+  var watching=false;
+  function watch(){
+    if(watching) return; watching=true;
+    var mo=new MutationObserver(function(rs){
+      var again=false;
+      rs.forEach(function(r){ if(r.type==='attributes'||r.addedNodes.length||r.removedNodes.length) again=true; });
+      if(again){ shareClose(); sync(); }
+    });
+    SHEETS.forEach(function(S){ [].forEach.call(D.querySelectorAll(S.scrim),function(sc){ mo.observe(sc,{attributes:true,attributeFilter:['class'],childList:true,subtree:true}); }); });
+    addEventListener('resize',function(){ openSheets().forEach(function(o){ tag(o); }); });
+  }
+  function start(){ shareClose(); watch(); sync(); }
+  if(D.readyState==='loading') D.addEventListener('DOMContentLoaded',start); else start();
+})();
+</script>
+<style id="pvx-n525-css">
+/* PVX-N525 · Directory's combo box (HIG Combo boxes) */
+html body .n525-wrap{position:relative;display:block;min-width:0}
+html body .n525-wrap>input{width:100%;box-sizing:border-box}
+html body .n525-chev{display:none}
+@media (hover:hover) and (pointer:fine){
+  html body .n525-wrap>input{padding-right:34px!important}
+  html body .n525-chev{display:flex;align-items:center;justify-content:center;position:absolute;right:3px;top:50%;width:28px;height:28px;margin-top:-14px;padding:0;border:0;border-radius:7px;background:transparent;color:var(--text-secondary);cursor:default}
+  html body .n525-chev:hover{background:rgba(127,127,127,.12)}
+  html body .n525-chev svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s ease}
+  html body .n525-open>.n525-chev svg{transform:rotate(180deg)}
+}
+html body .n525-list{position:fixed;inset:auto;margin:0;z-index:2147483000;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  padding:4px;border-radius:12px;border:1px solid rgba(0,0,0,.10);background:#FFFFFF;color:var(--text-primary,#181A1F);
+  box-shadow:0 14px 40px rgba(0,0,0,.16),0 2px 6px rgba(0,0,0,.08);font:inherit;font-size:0.8125rem;line-height:1.35;text-align:left}
+html body.dark .n525-list{background:#16213A;border-color:rgba(77,200,224,.18);color:var(--text-primary,#D8E8F4);box-shadow:0 20px 56px rgba(0,0,0,.55)}
+html body .n525-list[hidden]{display:none}
+html body .n525-list .n525-h{padding:8px 10px 4px;font-size:0.6875rem;font-weight:600;color:var(--text-secondary,#3A3C40)}
+html body .n525-list [role=option]{padding:7px 10px;border-radius:8px;white-space:normal;overflow-wrap:anywhere;cursor:default}
+html body .n525-list [role=option].n525-act{background:rgba(15,107,130,.12)}
+html body.dark .n525-list [role=option].n525-act{background:rgba(56,189,210,.18)}
+html body .n525-list [role=group]+[role=group]{border-top:1px solid rgba(60,60,67,.12);margin-top:4px;padding-top:2px}
+html body.dark .n525-list [role=group]+[role=group]{border-top-color:rgba(235,235,245,.10)}
+@media (hover:none),(pointer:coarse){
+  html body .n525-list{font-size:0.9375rem}
+  html body .n525-list [role=option]{min-height:44px;display:flex;align-items:center;padding:8px 12px}
+}
+@media (prefers-contrast:more){ html body .n525-list{border-color:currentColor} html body .n525-list .n525-h{color:var(--text-primary)} }
+@media (prefers-reduced-motion:reduce){ html body .n525-chev svg{transition:none} }
+@media print{ html body .n525-list,html body .n525-chev{display:none!important} }
+/* the language rows get their names above them */
+html body .n525-lhead{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:2px 0 4px;font-size:0.6875rem;font-weight:600;color:var(--text-secondary)}
+/* the profile panel is narrow: language and proficiency share the first line, so "Not specified" isn't cut to "Not spe" */
+html body #langEditor .lang-editor-row{grid-template-columns:1fr 1fr}
+html body #langEditor .lang-editor-row .dx-check{grid-column:1}
+html body #langEditor .lang-editor-row .dx-btn{grid-column:2;justify-self:end}
+/* n524's footer reaches the sheet's bottom edge (it stopped at the padding, and fields showed below it) */
+html body .n524-sheet .n524-foot{bottom:calc(-1 * var(--n524-pb,22px))}
+/* Dark Add team member and Edit schedule are 96 % opaque: solid where fields scroll under it: the footer always, the whole sheet on an iPhone, where it fills the screen */
+html body.dark .add-modal.n524-sheet .n524-foot,html body.dark .sched-panel.n524-sheet .n524-foot{background:rgb(18,28,48)}
+@media(max-width:600px){ html body.dark .n524-sheet.add-modal,html body.dark .n524-sheet.sched-panel{background-color:rgb(18,28,48)!important} }
+</style>
+<script id="pvx-n525-js">
+/* PVX-N525 · HIG Combo boxes: Directory's own combo box (Reports to, Specialty, Language) */
+(function(){
+  var D=document, W=window, uid=0, cur=null;
+  var FIELDS=[
+    {sel:'#f-reportsTo', name:'Show names', groups:reportsGroups},
+    {sel:'#f-specialty', name:'Show specialties', groups:specialtyGroups},
+    {sel:'#langRows .le-name', name:'Show languages', groups:langGroups}
+  ];
+  function staff(){ try{ return (W.EMPLOYEES||EMPLOYEES).filter(function(e){ return e && e.name && !e._fixture; }); }catch(e){ return []; } }
+  function counted(list, key, only){
+    var c={}; list.forEach(function(e){ if(only && !only(e)) return; var v=String(e[key]||'').trim(); if(v) c[v]=(c[v]||0)+1; });
+    return Object.keys(c).sort(function(a,b){ return (c[b]-c[a]) || a.localeCompare(b); });
+  }
+  function deptNow(){ var s=D.getElementById('f-dept'); if(!s || s.selectedIndex<0) return null; var o=s.options[s.selectedIndex]; return {v:s.value, t:(o.textContent||s.value).trim()}; }
+  function reportsGroups(){
+    var E=staff(), d=deptNow(), out=[];
+    if(d) out.push({h:'Usual for '+d.t, items:counted(E,'reportsTo',function(e){ return e.dept===d.v; }).slice(0,3)});
+    out.push({h:'Used in the Directory', items:counted(E,'reportsTo')});
+    out.push({h:'Everyone', items:E.map(function(e){ return e.name; }).sort(function(a,b){ return a.localeCompare(b); })});
+    return out;
+  }
+  function specialtyGroups(){
+    var E=staff(), d=deptNow(), out=[];
+    if(d) out.push({h:'Usual for '+d.t, items:counted(E,'specialty',function(e){ return e.dept===d.v; }).slice(0,3)});
+    out.push({h:'Used in the Directory', items:counted(E,'specialty')});
+    return out;
+  }
+  function langGroups(inp){
+    var taken={};
+    [].forEach.call(D.querySelectorAll('#langRows .le-name'),function(x){ if(x!==inp && x.value.trim()) taken[x.value.trim().toLowerCase()]=1; });
+    var c={}; staff().forEach(function(e){ var ls=[]; try{ ls=empLangs(e)||[]; }catch(_){} ls.forEach(function(l){ var n=String(l.name||'').trim(); if(n) c[n]=(c[n]||0)+1; }); });
+    var spoken=Object.keys(c).sort(function(a,b){ return (c[b]-c[a]) || a.localeCompare(b); });
+    var all=[]; try{ all=LANG_SUGGEST.slice(); }catch(_){}
+    return [{h:'Spoken here', items:spoken},{h:'Languages', items:all}].map(function(g){ return {h:g.h, items:g.items.filter(function(n){ return !taken[n.toLowerCase()]; })}; });
+  }
+  function words(s){ return String(s).toLowerCase().split(/[^a-z0-9À-ɏ']+/).filter(Boolean); }
+  function match(item,q){
+    var qs=words(q); if(!qs.length) return true;
+    var ws=words(item); return qs.every(function(w){ return ws.some(function(x){ return x.indexOf(w)===0; }); });
+  }
+  function build(o, q){
+    var seen={}, gs=[];
+    o.groups(o.inp).forEach(function(g){
+      var items=g.items.filter(function(v){ var k=v.toLowerCase(); if(seen[k]) return false; if(!match(v,q)) return false; seen[k]=1; return true; });
+      if(items.length) gs.push({h:g.h, items:items});
+    });
+    return gs;
+  }
+  function esc(s){ return String(s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function fine(){ try{ return W.matchMedia('(hover:hover) and (pointer:fine)').matches; }catch(e){ return true; } }
+
+  function enhance(){
+    FIELDS.forEach(function(f){
+      [].forEach.call(D.querySelectorAll(f.sel),function(inp){
+        if(inp._n525) return;
+        var o={inp:inp, name:f.name, groups:f.groups, id:'n525l'+(++uid)};
+        inp._n525=o;
+        var had=D.activeElement===inp, s0=inp.selectionStart, s1=inp.selectionEnd;
+        inp.removeAttribute('list');
+        inp.setAttribute('role','combobox'); inp.setAttribute('aria-autocomplete','list'); inp.setAttribute('aria-expanded','false'); inp.setAttribute('aria-controls',o.id);
+        inp.setAttribute('autocomplete','off');
+        var wrap=D.createElement('span'); wrap.className='n525-wrap';
+        inp.parentNode.insertBefore(wrap,inp); wrap.appendChild(inp);
+        var b=D.createElement('button'); b.type='button'; b.className='n525-chev'; b.tabIndex=-1; b.setAttribute('aria-label',f.name); b.setAttribute('aria-expanded','false'); b.setAttribute('aria-controls',o.id);
+        b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+        wrap.appendChild(b);
+        var l=D.createElement('div'); l.id=o.id; l.className='n525-list'; l.setAttribute('role','listbox'); l.setAttribute('aria-label',(inp.getAttribute('aria-label')||((inp.labels&&inp.labels[0]&&inp.labels[0].textContent)||'').trim())+' choices');
+        l.hidden=true; try{ l.setAttribute('popover','manual'); }catch(e){}
+        wrap.appendChild(l);
+        o.wrap=wrap; o.btn=b; o.list=l;
+        b.addEventListener('pointerdown',function(e){ e.preventDefault(); });
+        b.addEventListener('click',function(e){ e.preventDefault(); if(cur===o) close(); else { inp.focus(); open(o,''); } });
+        l.addEventListener('pointerdown',function(e){ e.preventDefault(); o.down=Date.now(); var t=e.target.closest('[role=option]'); o.pd=t?{x:e.clientX,y:e.clientY,id:t.id,st:l.scrollTop}:null; });
+        l.addEventListener('mousedown',function(e){ e.preventDefault(); });
+        /* a tap chooses on lifting the finger, unless the list was scrolled (Safari sends no click here) */
+        l.addEventListener('pointerup',function(e){
+          var pd=o.pd; o.pd=null; if(e.pointerType==='mouse' || !pd) return;
+          var t=e.target.closest('[role=option]');
+          if(t && t.id===pd.id && Math.abs(e.clientX-pd.x)<10 && Math.abs(e.clientY-pd.y)<10 && l.scrollTop===pd.st){ o.tapped=Date.now(); choose(o,t.getAttribute('data-v')); }
+        });
+        l.addEventListener('pointercancel',function(){ o.pd=null; });
+        l.addEventListener('click',function(e){ if(Date.now()-(o.tapped||0)<700) return; var t=e.target.closest('[role=option]'); if(t) choose(o,t.getAttribute('data-v')); });
+        l.addEventListener('pointermove',function(e){ var t=e.target.closest('[role=option]'); if(t && t.id!==o.act) mark(o,t.id,false); });
+        inp.addEventListener('input',function(e){ if(e.n525) return; var q=inp.value; if(q.trim()) open(o,q); else if(!fine()) open(o,''); else close(); });
+        inp.addEventListener('focus',function(){ if(!fine() && !inp.value.trim()) setTimeout(function(){ if(D.activeElement===inp && cur!==o) open(o,''); },0); });
+        /* a tap on a choice can take focus first (Safari): wait for its click before closing */
+        inp.addEventListener('blur',function(){ setTimeout(function(){ if(cur===o && D.activeElement!==inp && Date.now()-(o.down||0)>600) close(); },0); });
+        if(had){ try{ inp.focus({preventScroll:true}); inp.setSelectionRange(s0,s1); }catch(e){} }
+      });
+    });
+  }
+
+  function open(o,q){
+    if(cur && cur!==o) close();
+    var gs=build(o,q);
+    if(!gs.length){ if(cur===o) close(); return; }
+    var n=0, h='';
+    gs.forEach(function(g,gi){
+      var hid=o.id+'h'+gi;
+      h+='<div role="group" aria-labelledby="'+hid+'"><div class="n525-h" id="'+hid+'" role="presentation">'+esc(g.h)+'</div>';
+      g.items.forEach(function(v){ h+='<div role="option" id="'+o.id+'o'+(n++)+'" data-v="'+esc(v)+'" aria-selected="false">'+esc(v)+'</div>'; });
+      h+='</div>';
+    });
+    o.list.innerHTML=h; o.act=null; o.inp.removeAttribute('aria-activedescendant');
+    o.list.hidden=false;
+    if(o.list.showPopover && !o.list.matches(':popover-open')){ try{ o.list.showPopover(); }catch(e){} }
+    cur=o; o.inp.setAttribute('aria-expanded','true'); o.btn.setAttribute('aria-expanded','true'); o.wrap.classList.add('n525-open');
+    place();
+  }
+  function close(){
+    var o=cur; if(!o) return; cur=null;
+    if(o.list.hidePopover){ try{ if(o.list.matches(':popover-open')) o.list.hidePopover(); }catch(e){} }
+    o.list.hidden=true; o.list.innerHTML=''; o.act=null;
+    o.inp.setAttribute('aria-expanded','false'); o.btn.setAttribute('aria-expanded','false'); o.inp.removeAttribute('aria-activedescendant'); o.wrap.classList.remove('n525-open');
+  }
+  function place(){
+    var o=cur; if(!o) return;
+    var r=o.inp.getBoundingClientRect(), vv=W.visualViewport, vh=vv?vv.height+vv.offsetTop:W.innerHeight, l=o.list;
+    if(r.bottom<0 || r.top>vh){ close(); return; }
+    l.style.width=Math.round(r.width)+'px'; l.style.left=Math.round(r.left)+'px';
+    l.style.maxHeight='none'; l.style.top='0px'; l.style.bottom='auto';
+    var need=l.scrollHeight, below=vh-r.bottom-12, above=r.top-12, up=need>below && above>below;
+    var room=up?above:below, mh=Math.max(120,Math.min(320,room));
+    l.style.maxHeight=mh+'px';
+    var hh=Math.min(need,mh);
+    l.style.top=Math.round(up ? r.top-4-hh : r.bottom+4)+'px';
+    l.classList.toggle('n525-up',up);
+  }
+  function opts(o){ return [].slice.call(o.list.querySelectorAll('[role=option]')); }
+  function mark(o,id,scroll){
+    o.act=id;
+    opts(o).forEach(function(x){ var on=x.id===id; x.setAttribute('aria-selected',on?'true':'false'); x.classList.toggle('n525-act',on); if(on && scroll) x.scrollIntoView({block:'nearest'}); });
+    if(id) o.inp.setAttribute('aria-activedescendant',id); else o.inp.removeAttribute('aria-activedescendant');
+  }
+  function move(o,d){
+    var xs=opts(o); if(!xs.length) return;
+    var i=xs.findIndex(function(x){ return x.id===o.act; });
+    i = i<0 ? (d>0?0:xs.length-1) : Math.max(0,Math.min(xs.length-1,i+d));
+    mark(o,xs[i].id,true);
+  }
+  function choose(o,v){
+    o.inp.value=v; close();
+    try{ var e=new Event('input',{bubbles:true}); e.n525=1; o.inp.dispatchEvent(e); o.inp.dispatchEvent(new Event('change',{bubbles:true})); }catch(_){}
+    try{ o.inp.focus({preventScroll:true}); o.inp.setSelectionRange(v.length,v.length); }catch(_){}
+  }
+  /* the head hook (pvx-n525-keys) calls this before Directory's sheets and menus see the key */
+  W.pvxN525Key=function(e){
+    var t=e.target, o=t && t._n525; if(!o || e.isComposing) return;
+    var k=e.key, open_=cur===o;
+    if(k==='ArrowDown' || k==='ArrowUp'){
+      if(e.metaKey || e.ctrlKey) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if(!open_){ open(o, e.altKey ? '' : o.inp.value); if(cur===o && !e.altKey) move(o, k==='ArrowDown'?1:-1); return; }
+      move(o, k==='ArrowDown'?1:-1); return;
+    }
+    if(!open_) return;
+    if(k==='Escape' || (k==='.' && (e.metaKey||e.ctrlKey))){ e.preventDefault(); e.stopImmediatePropagation(); close(); return; }
+    if(k==='Enter'){ if(o.act){ var a=D.getElementById(o.act); e.preventDefault(); e.stopImmediatePropagation(); if(a) choose(o,a.getAttribute('data-v')); } else close(); return; }
+    if(k==='Tab'){ close(); }
+  };
+  W.addEventListener('scroll',function(){ if(cur) place(); }, true);
+  W.addEventListener('resize',function(){ if(cur) place(); });
+  if(W.visualViewport) W.visualViewport.addEventListener('resize',function(){ if(cur) place(); });
+  /* the list never outlives its field */
+  D.addEventListener('pointerdown',function(e){ if(cur && !cur.wrap.contains(e.target)) close(); }, true);
+
+  var q=0; function soon(){ if(q) return; q=requestAnimationFrame(function(){ q=0; enhance(); if(cur && !D.contains(cur.inp)) close(); }); }
+  function start(){ enhance(); new MutationObserver(soon).observe(D.body,{childList:true,subtree:true}); }
+  if(D.readyState==='loading') D.addEventListener('DOMContentLoaded',start); else start();
+  W.pvxN525Open=function(sel){ var i=D.querySelector(sel); if(i && i._n525){ i.focus(); open(i._n525,''); } return !!cur; };
+})();
+</script>
+<style id="pvx-n526-css">
+/* PVX-N526 · HIG Image wells, Pickers, Segmented controls */
+/* a segmented control's segments share one width */
+html body #orgView .oc-controls .n520-seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr}
+html body #orgView .oc-controls .n520-seg button{min-width:56px}
+/* a date range's pickers are named above them */
+html body .n526-dl{display:flex;flex-direction:column;gap:4px;flex:1 1 0;min-width:0;font-size:0.6875rem;font-weight:600;color:var(--text-secondary)}
+html body .n526-dl>input{width:100%;box-sizing:border-box}
+html body .n526-err{margin:6px 0 2px;font-size:.75rem;line-height:1.35;font-weight:500;color:#B3261E}
+html body.dark .n526-err{color:#FF8A80}
+html body .n526-err[hidden]{display:none}
+html body #relSupRows [aria-invalid="true"]{border-color:#B3261E!important;box-shadow:0 0 0 1px #B3261E}
+html body.dark #relSupRows [aria-invalid="true"]{border-color:#FF8A80!important;box-shadow:0 0 0 1px #FF8A80}
+</style>
+<script id="pvx-n526-js">
+/* PVX-N526 · HIG Image wells, Pickers, Segmented controls */
+(function(){
+  var D=document, W=window;
+  var MAC=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent||'');
+  var K=MAC?'⌘':'Ctrl+';
+  function editing(){ try{ return !!dirEditMode; }catch(e){ return false; } }
+  function person(id){ try{ return EMPLOYEES.find(function(e){ return e && e.id===id; })||null; }catch(e){ return null; } }
+  function has(id){ try{ return Object.prototype.hasOwnProperty.call(photos,id) && !!photos[id]; }catch(e){ return false; } }
+  function poss(n){ return /s$/i.test(n)?n+'’':n+'’s'; }
+  function idOf(b){ var c=b&&b.closest('[data-id]'); if(c) return Number(c.dataset.id); var m=/triggerPhotoUpload\((\d+)/.exec(b&&b.getAttribute('onclick')||''); return m?Number(m[1]):null; }
+  function well(t){ return t && t.closest ? t.closest('.emp-photo-overlay') : null; }
+  function refocus(id){ setTimeout(function(){ var b=D.querySelector('[data-id="'+id+'"] .emp-photo-overlay'); if(b) try{ b.focus({preventScroll:true}); }catch(e){} },0); }
+
+  /* ── The photo well (HIG Image wells): remove, copy and paste, as well as choose ── */
+  function remove(id){
+    if(!editing() || !has(id)) return;
+    var prev=photos[id];
+    delete photos[id];
+    try{ localStorage.setItem('dir_photos', JSON.stringify(photos)); }
+    catch(e){ photos[id]=prev; showToast('The photo couldn’t be removed: this browser’s storage refused the change.',{error:true}); return; }
+    try{ render(); }catch(e){}
+    refocus(id);
+    var p=person(id);
+    showToast('Photo removed',{action:'Undo',run:function(){
+      photos[id]=prev; try{ localStorage.setItem('dir_photos', JSON.stringify(photos)); }catch(e){} try{ render(); }catch(e){} refocus(id); showToast('The photo is back');
+    }});
+  }
+  W.pvxN526RemovePhoto=remove;
+  function copy(id){
+    if(!has(id)) return;
+    var src=photos[id], fail=function(){ showToast('The photo couldn’t be copied. Touch and hold it, or right-click it, and choose Copy Image.',{error:true}); };
+    if(!(navigator.clipboard && navigator.clipboard.write && W.ClipboardItem)){ fail(); return; }
+    var png=new Promise(function(ok,no){
+      var img=new Image(); img.onload=function(){ try{ var c=D.createElement('canvas'); c.width=img.naturalWidth; c.height=img.naturalHeight; c.getContext('2d').drawImage(img,0,0); c.toBlob(function(b){ b?ok(b):no(); },'image/png'); }catch(e){ no(e); } }; img.onerror=no; img.src=src;
+    });
+    try{
+      navigator.clipboard.write([new ClipboardItem({'image/png':png})]).then(function(){ var p=person(id); showToast(p?poss(p.name)+' photo copied':'Photo copied'); }, fail);
+    }catch(e){ fail(); }
+  }
+  W.pvxN526CopyPhoto=copy;
+  function paste(id, files){
+    var f=null; for(var i=0;i<files.length;i++){ if(/^image\//.test(files[i].type||'')){ f=files[i]; break; } }
+    if(!f){ showToast('There’s no picture to paste. Copy a photo first, then press '+K+'V.',{error:true}); return; }
+    try{ W.pvxN505Photo(f, id); }catch(e){}
+    refocus(id);
+  }
+  var pend=null;
+  D.addEventListener('paste',function(e){
+    var b=well(D.activeElement); if(!b || !editing()) return;
+    var id=idOf(b); if(id==null) return;
+    e.preventDefault(); pend=null;
+    var dt=e.clipboardData, fs=[]; if(dt){ if(dt.files && dt.files.length) fs=[].slice.call(dt.files); else if(dt.items) [].forEach.call(dt.items,function(it){ if(it.kind==='file'){ var x=it.getAsFile(); if(x) fs.push(x); } }); }
+    paste(id, fs);
+  },true);
+  D.addEventListener('keydown',function(e){
+    var b=well(e.target); if(!b || !editing() || e.isComposing) return;
+    var id=idOf(b); if(id==null) return;
+    var cmd=MAC?e.metaKey:e.ctrlKey, k=(e.key||'').toLowerCase();
+    if((k==='delete'||k==='backspace') && !cmd && !e.altKey){ e.preventDefault(); e.stopPropagation(); if(has(id)) remove(id); return; }
+    if(cmd && !e.altKey && !e.shiftKey && k==='c'){ e.preventDefault(); e.stopPropagation(); if(has(id)) copy(id); return; }
+    if(cmd && !e.altKey && !e.shiftKey && k==='v'){
+      /* the paste event normally follows; where the browser sends none for a button, read the clipboard */
+      pend=id; setTimeout(function(){
+        if(pend!==id) return; pend=null;
+        if(!(navigator.clipboard && navigator.clipboard.read)) return;
+        navigator.clipboard.read().then(function(items){
+          var fs=[], jobs=[];
+          items.forEach(function(it){ var t=(it.types||[]).find(function(x){ return /^image\//.test(x); }); if(t) jobs.push(it.getType(t).then(function(bl){ fs.push(new File([bl],'pasted',{type:t})); })); });
+          return Promise.all(jobs).then(function(){ paste(id, fs); });
+        }).catch(function(){});
+      },120);
+    }
+  },true);
+  /* each photo well says what it takes */
+  function label(){
+    if(!editing()) return;
+    [].forEach.call(D.querySelectorAll('.emp-photo-overlay'),function(b){
+      var id=idOf(b); if(id==null) return;
+      var h=has(id), t=h?'Change the photo, or copy ('+K+'C), paste ('+K+'V) or remove it (Delete)':'Choose a photo, or paste one ('+K+'V)';
+      if(b.title!==t) b.title=t;
+      var ks=h?(MAC?'Meta+C Meta+V Delete':'Control+C Control+V Delete'):(MAC?'Meta+V':'Control+V');
+      if(b.getAttribute('aria-keyshortcuts')!==ks) b.setAttribute('aria-keyshortcuts',ks);
+    });
+  }
+
+  /* ── Pickers: a date range can't end before it starts ── */
+  function ranges(){
+    [].forEach.call(D.querySelectorAll('#relSupRows > .dx-note'),function(r){
+      var f=r.querySelector('.rs-from'), t=r.querySelector('.rs-to'); if(!f||!t) return;
+      if(!f.dataset.n526){
+        f.dataset.n526='1';
+        var row=f.parentNode;
+        [[f,'From'],[t,'To']].forEach(function(p){
+          var w=D.createElement('label'); w.className='n526-dl';
+          var s=D.createElement('span'); s.textContent=p[1]; w.appendChild(s);
+          row.insertBefore(w,p[0]); w.appendChild(p[0]); p[0].removeAttribute('aria-label');
+        });
+        var m=D.createElement('div'); m.className='n526-err'; m.setAttribute('role','alert'); m.hidden=true; m.id='n526e'+Math.random().toString(36).slice(2,8);
+        row.parentNode.insertBefore(m,row.nextSibling); t.setAttribute('aria-describedby',m.id);
+        f.addEventListener('input',function(){ t.min=f.value||''; check(r); });
+        t.addEventListener('input',function(){ check(r); });
+      }
+      if((t.min||'')!==(f.value||'')) t.min=f.value||'';
+      check(r);
+    });
+    var s=D.getElementById('ie-start'), x=D.getElementById('ie-exp');
+    if(s && x && (x.min||'')!==(s.value||'')) x.min=s.value||'';
+    if(s && x && !s.dataset.n526){ s.dataset.n526='1'; s.addEventListener('input',function(){ x.min=s.value||''; }); }
+  }
+  function check(r){
+    var f=r.querySelector('.rs-from'), t=r.querySelector('.rs-to'), m=r.querySelector('.n526-err');
+    var bad=!!(f && t && f.value && t.value && t.value<f.value);
+    if(t) { if(bad) t.setAttribute('aria-invalid','true'); else t.removeAttribute('aria-invalid'); }
+    if(m){ var tx=bad?'Choose an end date on or after the start date.':''; if(m.hidden!==!bad) m.hidden=!bad; if(m.textContent!==tx) m.textContent=tx; }
+    return bad;
+  }
+  if(typeof W.relSave==='function' && !W.relSave.__n526){
+    var r0=W.relSave;
+    W.relSave=function(id, opts){
+      var bad=[].filter.call(D.querySelectorAll('#relSupRows > .dx-note'),check);
+      if(bad.length){
+        if(opts && opts.quiet){ showToast('Relationships not saved: a supervision ends before it starts.',{error:true}); return; }
+        var t=bad[0].querySelector('.rs-to'); if(t) try{ t.focus(); }catch(e){}
+        return;
+      }
+      return r0.apply(this, arguments);
+    };
+    W.relSave.__n526=1;
+    try{ relSave=W.relSave; }catch(e){}
+  }
+
+  /* ── Segmented controls: a tooltip on every segment ── */
+  function segs(){
+    var a=D.getElementById('viewTabDir'), o=D.getElementById('viewTabOrg'), k=MAC?'⌥':'Alt+';
+    if(a && a.title!=='Show the people ('+k+'1)') a.title='Show the people ('+k+'1)';
+    if(o && o.title!=='Show the reporting structure ('+k+'2)') o.title='Show the reporting structure ('+k+'2)';
+  }
+
+  var q=0; function soon(){ if(q) return; q=requestAnimationFrame(function(){ q=0; label(); ranges(); segs(); }); }
+  function start(){ soon(); new MutationObserver(soon).observe(D.body,{childList:true,subtree:true}); }
+  if(D.readyState==='loading') D.addEventListener('DOMContentLoaded',start); else start();
+})();
+</script>
+<style id="pvx-n527-css">
+/* PVX-N527 · HIG Text fields */
+/* on touch a field's text is 16 pt: smaller text makes iPhone zoom the page when the field is tapped */
+@media (pointer:coarse){
+  html body :is(#searchInput,.edit-field,#addModalOverlay,#reportScrim,.dx-scrim,#drawer,.sched-panel) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),select,textarea),
+  html body :is(#searchInput,.edit-field){font-size:max(1rem,16px)!important}
+}
+/* while editing, a card's phone and email each have a line, so an address fits its field */
+html body.dir-edit .emp-card .emp-contact{grid-template-columns:minmax(0,1fr)!important;row-gap:6px}
+html body.dir-edit .emp-card .emp-contact-item{overflow:visible}
+html body.dir-edit .emp-card .emp-contact-item .edit-field{flex:1 1 auto;min-width:0;width:100%}
+/* the Clear button (touch) */
+html body .n527-wrap{position:relative;display:block;min-width:0}
+html body .n527-wrap>input{width:100%;box-sizing:border-box}
+html body .n527-clr{display:none}
+@media (pointer:coarse){
+  html body :is(.n527-wrap,.n525-wrap)>input.n527-has{padding-right:44px!important}
+  html body .n527-clr:not([hidden]){display:flex;align-items:center;justify-content:center;position:absolute;right:0;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;border:0;background:transparent;color:var(--text-secondary);z-index:1}
+  html body .n527-clr svg{width:17px;height:17px}
+  html body .n527-clr circle{fill:currentColor;opacity:.55}
+  html body .n527-clr path{stroke:var(--bg-card,#fff);stroke-width:2.4;stroke-linecap:round;fill:none}
+  html body.dark .n527-clr path{stroke:#0E1626}
+}
+</style>
+<script id="pvx-n527-js">
+/* PVX-N527 · HIG Text fields (Sliders and Steppers: nothing of Directory's own to change) */
+(function(){
+  var D=document, W=window;
+  function touch(){ try{ return W.matchMedia('(pointer:coarse)').matches; }catch(e){ return false; } }
+  function single(el){ return el && el.tagName==='INPUT' && !/^(checkbox|radio|file|hidden|range|date|time|color|button|submit)$/i.test(el.type||''); }
+  function nameOf(el){ var l=(el.labels&&el.labels[0]&&el.labels[0].textContent)||el.getAttribute('aria-label')||el.placeholder||''; return String(l).replace(/\s+/g,' ').trim(); }
+
+  /* ── A field whose text doesn't fit shows all of it on hover (an expansion tooltip) ── */
+  function expand(el){
+    if(!single(el) || el.type==='search') return;
+    if(el.title && !el.dataset.n527t) return;            /* a tooltip of its own stays */
+    var cut=el.scrollWidth>el.clientWidth+1 && !!el.value;
+    if(cut){ if(el.title!==el.value){ el.title=el.value; el.dataset.n527t='1'; } }
+    else if(el.dataset.n527t){ el.removeAttribute('title'); delete el.dataset.n527t; }
+  }
+  D.addEventListener('pointerover',function(e){ if(e.target && e.target.tagName==='INPUT') expand(e.target); },true);
+  D.addEventListener('focusin',function(e){ if(e.target && e.target.tagName==='INPUT') expand(e.target); },true);
+  D.addEventListener('input',function(e){ if(e.target && e.target.dataset && e.target.dataset.n527t!=null) expand(e.target); },true);
+
+  /* ── On touch, a field being edited has a Clear button at its trailing end ── */
+  var SHEETS='#addModalOverlay, #reportScrim, .dx-scrim, #drawer .drawer-editor';
+  function eligible(el){ return touch() && single(el) && el.type!=='search' && !el.readOnly && !el.disabled && el.closest(SHEETS); }
+  function host(el){
+    var w=el.parentNode;
+    if(w && w.classList && (w.classList.contains('n527-wrap')||w.classList.contains('n525-wrap'))) return w;
+    var had=D.activeElement===el, s0=el.selectionStart, s1=el.selectionEnd;
+    w=D.createElement('span'); w.className='n527-wrap';
+    el.parentNode.insertBefore(w,el); w.appendChild(el);
+    if(had){ try{ el.focus({preventScroll:true}); el.setSelectionRange(s0,s1); }catch(e){} }
+    return w;
+  }
+  function btn(el){
+    var w=host(el), b=w.querySelector(':scope > .n527-clr');
+    if(!b){
+      b=D.createElement('button'); b.type='button'; b.className='n527-clr'; b.tabIndex=-1;
+      b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9 9l6 6M15 9l-6 6"/></svg>';
+      var tapped=0;
+      function clear(){
+        var f=w.querySelector('input'); if(!f) return;
+        f.value='';
+        try{ f.dispatchEvent(new Event('input',{bubbles:true})); f.dispatchEvent(new Event('change',{bubbles:true})); }catch(_){}
+        try{ f.focus({preventScroll:true}); }catch(_){}
+        show(f);
+      }
+      b.addEventListener('pointerdown',function(e){ e.preventDefault(); });
+      b.addEventListener('mousedown',function(e){ e.preventDefault(); });
+      /* a tap clears when the finger lifts (Safari may send no click to a button that kept the focus away) */
+      b.addEventListener('pointerup',function(e){ if(e.pointerType==='mouse') return; tapped=Date.now(); clear(); });
+      b.addEventListener('click',function(e){ e.preventDefault(); if(Date.now()-tapped<700) return; clear(); });
+      w.appendChild(b);
+    }
+    b.setAttribute('aria-label','Clear '+(nameOf(el)||'field').toLowerCase());
+    return b;
+  }
+  function show(el){
+    if(!eligible(el)) return;
+    var b=btn(el), on=D.activeElement===el && !!el.value;
+    if(b.hidden===on) b.hidden=!on;
+    el.classList.toggle('n527-has', on);
+  }
+  D.addEventListener('focusin',function(e){ if(eligible(e.target)) show(e.target); },true);
+  D.addEventListener('input',function(e){ if(eligible(e.target)) show(e.target); },true);
+  D.addEventListener('focusout',function(e){
+    var el=e.target; if(!single(el)) return;
+    setTimeout(function(){ var w=el.parentNode, b=w&&w.querySelector&&w.querySelector(':scope > .n527-clr'); if(b && D.activeElement!==el){ b.hidden=true; el.classList.remove('n527-has'); } },0);
+  },true);
+  W.pvxN527=true;
+})();
+</script>
+<style id="pvx-n528-css">
+/* PVX-N528 · HIG Toggles, Virtual keyboards */
+/* a checkbox's title reads as its setting, not as a section label */
+html body .dx-field>label.dx-check{text-transform:none;letter-spacing:0;font-weight:500;font-size:0.8125rem;color:var(--text-primary)}
+@media (pointer:coarse){
+  /* the switch: 51 × 31 pt, a white knob that moves; green when on (system green), a grey track when off */
+  html body input.n528-sw{-webkit-appearance:none;appearance:none;flex:0 0 auto;width:51px;height:31px;margin:0;border-radius:16px;position:relative;cursor:pointer;
+    background:rgba(120,120,128,.16);border:0;transition:background-color .2s ease;accent-color:auto}
+  html body.dark input.n528-sw{background:rgba(120,120,128,.36)}
+  html body input.n528-sw::before{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;
+    box-shadow:0 3px 8px rgba(0,0,0,.15),0 3px 1px rgba(0,0,0,.06);transition:transform .2s cubic-bezier(.3,.7,.4,1.1)}
+  html body input.n528-sw:checked{background:#34C759}
+  html body.dark input.n528-sw:checked{background:#30D158}
+  html body input.n528-sw:checked::before{transform:translateX(20px)}
+  html body input.n528-sw:focus-visible{outline:2px solid var(--accent,#38BDD2);outline-offset:2px}
+  html body input.n528-sw:disabled{opacity:.4}
+  /* its row: the setting's name first, the switch at the trailing end, 44 pt tall */
+  html body label.dx-check:has(>input.n528-sw),html body label.se-on:has(>input.n528-sw){display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;gap:12px;min-height:44px;width:auto;
+    font-size:1rem;font-weight:500;letter-spacing:0;text-transform:none;color:var(--text-primary);cursor:pointer}
+  /* Edit schedule: each day is a row with its switch; its hours show only on the days worked */
+  html body #schedRows .se-row{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);column-gap:8px;row-gap:4px;align-items:center;padding:2px 0 8px;border-bottom:1px solid var(--glass-hairline,rgba(127,140,160,.2))}
+  html body #schedRows .se-row:last-child{border-bottom:0}
+  html body #schedRows .se-on{grid-column:1/-1}
+  html body #schedRows .se-row:not(:has(.se-work:checked)) :is(.se-start,.se-end,.se-dash){display:none}
+  /* Service lead for: toggle buttons, 44 pt, a checkmark and a tint when chosen */
+  html body #relEditor .chip-wrap{gap:8px}
+  html body #relEditor .chip-wrap>label.dx-check:has(>.rel-lead){position:relative;min-height:44px;padding:0 16px;border-radius:22px;font-size:0.9375rem!important;font-weight:500;
+    color:var(--text-primary);background:var(--fill-soft,rgba(127,140,160,.12));border:1px solid var(--glass-hairline,rgba(127,140,160,.22));gap:6px}
+  html body #relEditor .chip-wrap>label.dx-check>.rel-lead{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+  html body #relEditor .chip-wrap>label.dx-check:has(>.rel-lead:checked){background:rgba(56,189,210,.16);border-color:rgba(56,189,210,.4);color:#38BDD2}
+  html body:not(.dark) #relEditor .chip-wrap>label.dx-check:has(>.rel-lead:checked){background:rgba(15,107,130,.1);border-color:rgba(15,107,130,.35);color:#0F6B82}
+  html body #relEditor .chip-wrap>label.dx-check:has(>.rel-lead:checked)::before{content:"";width:.9em;height:.9em;background:currentColor;
+    -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat}
+  html body #relEditor .chip-wrap>label.dx-check:has(>.rel-lead:focus-visible){outline:2px solid var(--accent,#38BDD2);outline-offset:2px}
+  /* a language row: Proficiency wide enough for "Not specified" at 16 pt (n527 made it 16 pt and cut it) */
+  html body #langEditor .lang-editor-row,html body #langEditor .n525-lhead{grid-template-columns:minmax(0,1fr) 9.75rem}
+}
+@media (pointer:coarse) and (prefers-reduced-motion:reduce){html body input.n528-sw,html body input.n528-sw::before{transition:none}}
+@media (pointer:coarse) and (prefers-contrast:more){html body input.n528-sw:not(:checked){box-shadow:inset 0 0 0 1.5px currentColor}
+  html body #relEditor .chip-wrap>label.dx-check:has(>.rel-lead){border-color:currentColor}}
+@media (pointer:coarse) and (forced-colors:active){html body input.n528-sw{-webkit-appearance:auto;appearance:auto;width:auto;height:auto}html body input.n528-sw::before{display:none}
+  html body #relEditor .chip-wrap>label.dx-check>.rel-lead{position:static;width:auto;height:auto;opacity:1}html body #relEditor .chip-wrap>label.dx-check:has(>.rel-lead:checked)::before{display:none}}
+/* Found while checking: in editing, the stuck search field sits below the editing banner (it slid under it) */
+html body.dir-edit .apple-search-wrap .fs-search{top:var(--n528-bt,0px)}
+html body .apple-search-wrap .fs-search.n528-stuck::before{opacity:1}
+html body .apple-search-wrap .fs-search.n528-stuck{box-shadow:0 1px 0 var(--pvx-glass-edge),0 8px 24px rgba(0,0,0,.18)}
+html:has(body.dir-edit){scroll-padding-top:calc(var(--n521-pin,0px) + var(--n528-bt,0px))}
+</style>
+<script id="pvx-n528-js">
+/* PVX-N528 · HIG Toggles, Virtual keyboards (Activity rings: none in Directory) */
+(function(){
+  var D=document, W=window;
+  function touch(){ try{ return W.matchMedia('(pointer:coarse)').matches; }catch(e){ return false; } }
+  function set(e,k,v){ if(e && e.getAttribute(k)!==v) e.setAttribute(k,v); }
+  function del(e,k){ if(e && e.hasAttribute(k)) e.removeAttribute(k); }
+  function person(id){ try{ return (W.EMPLOYEES||EMPLOYEES).find(function(x){ return x.id===id; }); }catch(e){ return null; } }
+  function faved(id){ try{ return !!isFav(id); }catch(e){ return false; } }
+  var DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+  /* ── Toggles ── */
+  /* 1 · a favorite star keeps one name; its state is pressed or not (the tooltip says what a click does next) */
+  function stars(){
+    [].forEach.call(D.querySelectorAll('[onclick^="toggleFav("]'),function(b){
+      var m=(b.getAttribute('onclick')||'').match(/toggleFav\((\d+)/); if(!m) return;
+      var id=+m[1], p=person(id), on=faved(id);
+      set(b,'aria-label','Favorite'+(p&&p.name?' '+p.name:''));
+      set(b,'aria-pressed', on?'true':'false');
+    });
+  }
+
+  /* 2 · All, Doctors, Interns and Favorites are one choice of who to show: radio buttons, one Tab stop, arrows choose */
+  var SHOW='#filterChips>.chip[data-filter="all"],#filterChips>.chip[data-filter="Doctors"],#filterChips>.chip[data-filter="Interns"],#filterChips>.chip[data-filter="Favorites"]';
+  function radios(){ return [].slice.call(D.querySelectorAll(SHOW)); }
+  function shown(rs){ return rs.filter(function(r){ return r.getClientRects().length; }); }
+  function show(){
+    var box=D.getElementById('filterChips'); if(!box) return;
+    var fav=box.querySelector(':scope>.chip[data-filter="Favorites"]'), intr=box.querySelector(':scope>.chip[data-filter="Interns"]');
+    if(fav && intr && intr.nextElementSibling!==fav) box.insertBefore(fav, intr.nextElementSibling);   /* the four choices side by side, the menus after them */
+    var rs=radios(), vis=shown(rs), cur=null;
+    rs.forEach(function(r){ if(r.classList.contains('active')) cur=r; });
+    rs.forEach(function(r){
+      set(r,'role','radio'); del(r,'aria-pressed');
+      set(r,'aria-checked', r===cur?'true':'false');
+      var i=vis.indexOf(r);
+      if(i>=0){ set(r,'aria-posinset',String(i+1)); set(r,'aria-setsize',String(vis.length)); }
+      var stop=cur&&vis.indexOf(cur)>=0 ? r===cur : r===vis[0];
+      if(r.tabIndex!==(stop?0:-1)) r.tabIndex=stop?0:-1;
+    });
+  }
+  D.addEventListener('keydown',function(e){
+    var r=e.target; if(!r || !r.matches || !r.matches(SHOW)) return;
+    var k=e.key; if(['ArrowRight','ArrowDown','ArrowLeft','ArrowUp','Home','End'].indexOf(k)<0) return;
+    e.preventDefault(); e.stopPropagation();
+    var vis=shown(radios()), i=vis.indexOf(r), n=vis.length; if(!n) return;
+    var j=k==='Home'?0:k==='End'?n-1:(k==='ArrowRight'||k==='ArrowDown')?(i+1)%n:(i-1+n)%n;
+    vis[j].click(); show(); vis[j].focus();
+  },true);
+  try{ var sf=W.setFilter; if(typeof sf==='function' && !sf._n528){ W.setFilter=function(){ var r=sf.apply(this,arguments); show(); return r; }; W.setFilter._n528=1; } }catch(e){}
+
+  /* 3 · a card in the chart is chosen, not switched on: no pressed state (markup changed in the patch); keep old cards right */
+  function chart(){
+    [].forEach.call(D.querySelectorAll('.oc-card[aria-pressed]'),function(c){
+      var on=c.getAttribute('aria-pressed')==='true'||c.classList.contains('selected'); del(c,'aria-pressed');
+      if(on) set(c,'aria-current','true'); else del(c,'aria-current');
+    });
+  }
+
+  /* 4 · on touch, a setting that's on or off is a switch in its row; a set to pick several from is toggle buttons */
+  var SW='#schedRows .se-work, #ie-published, #langRows .le-help';
+  function switches(){
+    var t=touch();
+    [].forEach.call(D.querySelectorAll(SW),function(c){
+      if(t){ c.classList.add('n528-sw'); set(c,'role','switch'); }
+      else { c.classList.remove('n528-sw'); del(c,'role'); }
+    });
+    [].forEach.call(D.querySelectorAll('#schedRows .se-row'),function(r,d){
+      var l=r.querySelector('.se-on'); if(!l) return;
+      var tx=null; [].forEach.call(l.childNodes,function(n){ if(n.nodeType===3 && n.textContent.trim()) tx=n; });
+      if(tx){ var s=D.createElement('span'); s.className='n528-day'; s.setAttribute('data-short',tx.textContent.trim()); s.textContent=tx.textContent.trim(); l.replaceChild(s,tx); }
+      var sp=l.querySelector('.n528-day'); if(!sp) return;
+      var want=t ? (DAYS[+(r.getAttribute('data-d'))]||sp.getAttribute('data-short')) : sp.getAttribute('data-short');
+      if(sp.textContent!==want) sp.textContent=want;
+    });
+  }
+
+  /* ── Virtual keyboards ── */
+  /* 5 · each field asks for the keyboard and Return key it needs, and nothing "corrects" a name */
+  var KB=[
+    ['#searchInput',                 {enterkeyhint:'search', autocorrect:'off', autocapitalize:'none', spellcheck:'false'}],
+    ['.edit-field[data-field=name]', {enterkeyhint:'done', autocorrect:'off'}],
+    ['.edit-field[data-field=title]',{enterkeyhint:'done', autocorrect:'off', autocapitalize:'words', spellcheck:'false'}],
+    ['.edit-field[data-field=phone]',{enterkeyhint:'done'}],
+    ['.edit-field[data-field=email]',{enterkeyhint:'done', autocorrect:'off'}],
+    ['#f-firstName, #f-lastName',    {enterkeyhint:'next', autocorrect:'off'}],
+    ['#f-title, #f-specialty',       {enterkeyhint:'next', autocorrect:'off', autocapitalize:'words', spellcheck:'false'}],
+    ['#f-phone, #f-ext',             {enterkeyhint:'next'}],
+    ['#f-email',                     {enterkeyhint:'next', autocorrect:'off'}],
+    ['#f-reportsTo',                 {enterkeyhint:'next', autocorrect:'off', spellcheck:'false'}],
+    ['#f-intro',                     {enterkeyhint:'done'}],
+    ['#rp-suggest',                  {enterkeyhint:'next'}],
+    ['#rp-reporter',                 {enterkeyhint:'send', autocorrect:'off', autocapitalize:'words', spellcheck:'false'}],
+    ['#langRows .le-name',           {enterkeyhint:'done', autocorrect:'off', autocapitalize:'words', spellcheck:'false'}]
+  ];
+  function keyboards(){
+    KB.forEach(function(r){ [].forEach.call(D.querySelectorAll(r[0]),function(f){ for(var k in r[1]) set(f,k,r[1][k]); }); });
+  }
+
+  /* 6 · Return does what its key says */
+  function nextField(from, scope){
+    var fs=[].slice.call(scope.querySelectorAll('input,textarea')).filter(function(f){
+      return f.getClientRects().length && !f.disabled && !f.readOnly && !/^(checkbox|radio|file|hidden|date|time|range|button|submit)$/i.test(f.type||'');
+    });
+    var i=fs.indexOf(from); return i>=0 ? fs[i+1]||null : null;
+  }
+  D.addEventListener('keydown',function(e){
+    if(e.key!=='Enter' || e.isComposing || e.shiftKey || e.metaKey || e.ctrlKey || e.altKey) return;
+    var t=e.target; if(!t || t.tagName!=='INPUT') return;
+    /* a card's field: Return keeps the change and puts the keyboard away (it did nothing) */
+    if(t.classList.contains('edit-field')){ e.preventDefault(); t.blur(); return; }
+    /* search on a touch screen: Return puts the keyboard away so the results show */
+    if(t.id==='searchInput'){ if(touch()){ e.preventDefault(); t.blur(); } return; }
+    /* a language's name: Return keeps it */
+    if(t.classList.contains('le-name')){ e.preventDefault(); t.blur(); return; }
+    /* Add team member on a touch screen: Return moves to the next field; in the last one it adds (on a Mac it adds from any field, n505) */
+    var add=t.closest('#addModalOverlay');
+    if(add && touch() && t.type!=='date'){
+      var n=nextField(t, add); if(n){ e.preventDefault(); e.stopImmediatePropagation(); try{ n.focus(); n.select&&n.type!=='email'&&n.select(); }catch(_){} }
+      return;
+    }
+    /* Report a problem: Suggested correction → What happened; Your name, the last field, sends (it did nothing, or sent from the first field) */
+    var rep=t.closest('#reportScrim');
+    if(rep && (t.id==='rp-suggest' || t.id==='rp-reporter')){
+      e.preventDefault(); e.stopImmediatePropagation();
+      if(t.id==='rp-suggest'){ var w=D.getElementById('rp-why'); if(w){ w.focus(); return; } }
+      var s=D.getElementById('rp-submit'); if(s && !s.disabled && s.getAttribute('aria-disabled')!=='true') s.click();
+    }
+  },true);
+
+  /* ── Found while checking: in editing, the stuck search field slid under the editing banner (n504 + n521) ── */
+  function sentinelTop(){ var s=D.getElementById('n521Sentinel'); return s ? s.getBoundingClientRect().top : 1e9; }
+  var BT=0;
+  function bannerPin(){
+    var b=D.getElementById('editBanner'), f=D.querySelector('.apple-search-wrap .fs-search'); if(!f) return;
+    var on=false, T=0;
+    if(b && D.body && D.body.classList.contains('dir-edit')){ var cs=getComputedStyle(b); on=cs.display!=='none' && cs.position==='sticky'; if(on) T=Math.round((parseFloat(cs.top)||0)+b.offsetHeight+4); }
+    BT=T; var v=T+'px'; if(D.documentElement.style.getPropertyValue('--n528-bt')!==v) D.documentElement.style.setProperty('--n528-bt',v);
+    stuck();
+  }
+  function stuck(){ var f=D.querySelector('.apple-search-wrap .fs-search'); if(!f) return; var want=BT>0 && sentinelTop()<BT-0.5; if(f.classList.contains('n528-stuck')!==want) f.classList.toggle('n528-stuck',want); }
+  var raf=0; W.addEventListener('scroll',function(){ if(!BT||raf) return; raf=requestAnimationFrame(function(){ raf=0; stuck(); }); },{passive:true});
+  W.addEventListener('resize',function(){ bannerPin(); });
+
+  /* ── once a render settles ── */
+  var due=false;
+  function run(){ due=false; stars(); show(); chart(); switches(); keyboards(); bannerPin(); }
+  function soon(){ if(due) return; due=true; Promise.resolve().then(run); }
+  new MutationObserver(soon).observe(D.documentElement,{childList:true,subtree:true});
+  try{ W.matchMedia('(pointer:coarse)').addEventListener('change',soon); }catch(e){}
+  if(D.readyState==='loading') D.addEventListener('DOMContentLoaded',run); else run();
+  W.pvxN528=true;
+})();
+</script>
+<style id="pvx-n529-css">
+/* PVX-N529 · HIG Progress indicators */
+/* a photo being prepared: the well shows only a spinner, still turning (slower) with Reduce Motion */
+/* solid while busy, so the initials underneath don't show through the spinner */
+html body .emp-photo-overlay.n529-busy,html body .emp-photo-overlay.n529-busy[data-pvx-n512][aria-label]{display:flex;opacity:1;cursor:progress;background:#0A1222}
+html body .emp-photo-overlay.n529-busy>:not(.n529-spin){visibility:hidden}
+html body .emp-photo-overlay .n529-spin{position:absolute;top:50%;left:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;
+  border:2.5px solid rgba(255,255,255,.28);border-top-color:#fff;animation:dx-spin .8s linear infinite}
+@media (prefers-reduced-motion:reduce){html body .emp-photo-overlay .n529-spin{animation-duration:2s}}
+@media (forced-colors:active){html body .emp-photo-overlay .n529-spin{border-color:CanvasText;border-top-color:Highlight}}
+</style>
+<script id="pvx-n529-js">
+/* PVX-N529 · HIG Progress indicators (Gauges, Rating indicators: none in Directory) */
+(function(){
+  var D=document, W=window;
+
+  /* ── A photo being prepared shows a spinner in its well (decoding and shrinking a phone photo can take seconds) ── */
+  var busy={}, timers={};
+  function wells(id){ return D.querySelectorAll('.emp-card[data-id="'+id+'"] .emp-photo-overlay'); }
+  function paint(){
+    Object.keys(busy).forEach(function(id){
+      [].forEach.call(wells(id),function(w){
+        if(w.getAttribute('aria-busy')!=='true') w.setAttribute('aria-busy','true');
+        if(!w.classList.contains('n529-busy')) w.classList.add('n529-busy');
+        if(!w.querySelector('.n529-spin')){ var s=D.createElement('span'); s.className='n529-spin'; s.setAttribute('aria-hidden','true'); w.appendChild(s); }
+      });
+    });
+    [].forEach.call(D.querySelectorAll('.emp-photo-overlay.n529-busy'),function(w){
+      var c=w.closest('[data-id]'), id=c&&c.getAttribute('data-id');
+      if(id && busy[id]) return;
+      w.classList.remove('n529-busy'); w.removeAttribute('aria-busy');
+      var s=w.querySelector('.n529-spin'); if(s) s.remove();
+    });
+  }
+  /* shown only once the work takes longer than a quarter second, so a quick photo doesn't flash a spinner */
+  W.pvxN529Busy=function(id,on){
+    id=String(id); clearTimeout(timers[id]);
+    if(on) timers[id]=setTimeout(function(){ busy[id]=1; paint(); },250);
+    else { delete busy[id]; paint(); }
+  };
+  new MutationObserver(function(){ if(Object.keys(busy).length) paint(); }).observe(D.documentElement,{childList:true,subtree:true});
+
+  /* ── A wait that runs long says so, in words that say what's happening ── */
+  var SLOW=8000;
+  function stall(fn, onSlow){ return function(){ var t=setTimeout(onSlow,SLOW), p=fn.apply(this,arguments); Promise.resolve(p).then(function(){ clearTimeout(t); },function(){ clearTimeout(t); }); return p; }; }
+  try{
+    var B=DirectoryBackend;
+    B.submitReport=stall(B.submitReport,function(){
+      var n=D.querySelector('#rp-status .dx-note'); if(!n || !n.querySelector('.dx-spinner')) return;
+      n.innerHTML='<span class="dx-spinner" aria-hidden="true"></span> Still sending. The report service is slow to answer: you can wait, or choose Cancel and send it later.';
+    });
+    B.listReports=stall(B.listReports,function(){
+      var h=D.getElementById('reviewBody'), n=h&&h.querySelector('.dx-note'); if(!n || !n.querySelector('.dx-spinner')) return;
+      n.innerHTML='<span class="dx-spinner" aria-hidden="true"></span> Still waiting for the report service. <button class="dx-btn" type="button" onclick="loadReview()">Try again</button>';
+    });
+  }catch(e){}
+  /* the review queue's wait is announced, like the report's */
+  function live(){ var h=D.getElementById('reviewBody'); if(h && h.getAttribute('role')!=='status'){ h.setAttribute('role','status'); h.setAttribute('aria-live','polite'); } }
+  if(D.readyState==='loading') D.addEventListener('DOMContentLoaded',live); else live();
+  W.pvxN529=true;
+})();
+</script>
+<style id="pvx-n530-css">
+/* PVX-N530: the shortcuts on Directory's icon, in the Keyboard shortcuts card */
+.n530-how{margin:.25rem 0 .375rem;font-size:.8125rem;line-height:1.35;color:var(--text-secondary,var(--text-muted))}
+.n530-ic{list-style:none;margin:0;padding:0}
+.n530-ic li{display:flex;gap:.75rem;align-items:baseline;justify-content:space-between;padding:.375rem 0;border-top:1px solid rgba(235,235,245,.12);font-size:.8125rem;line-height:1.35}
+body:not(.dark) .n530-ic li{border-top-color:rgba(60,60,67,.14)}
+.n530-ic li:first-child{border-top:0}
+.n530-ic b{font-weight:600;white-space:nowrap}
+.n530-ic span{text-align:end;color:var(--text-secondary,var(--text-muted))}
+</style>
+<script id="pvx-n530-js">
+/* PVX-N530: Directory against the HIG's App Shortcuts, Notifications and Status bars.
+   The four shortcuts on Directory's icon (n517) are findable: the Keyboard shortcuts card ends with
+   "From Directory's icon" where they exist, and one tip says so once, after the third person found by search.
+   As Flow's n375: only an installed Directory on a Mac, Windows or Android; never in a browser tab, never on iPhone or iPad. */
+(function(){
+  var W=window;
+  var SC=[['Find a person','Search by name, role, department or phone number'],['Favorites','The colleagues you starred'],
+          ['Doctors','The hospital’s doctors and specialists'],['Organization','Who reports to whom']];
+  function installed(){ if(W.__pvxDisplayMode) return W.__pvxDisplayMode!=='browser';
+    try{ return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: window-controls-overlay)').matches||matchMedia('(display-mode: minimal-ui)').matches; }catch(e){ return false; } }
+  function where(){ var u=navigator.userAgent||'', touch=navigator.maxTouchPoints>0;
+    if(/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&touch)) return null;   /* iPhone and iPad show no web-app shortcuts */
+    if(/Android/.test(u)) return {how:'Touch and hold Directory’s icon.',tip:'Touch and hold Directory’s icon for Find a person'};
+    if(/Macintosh|Mac OS X/.test(u)) return {how:'Right-click Directory in the Dock, or open the File menu.',tip:'Right-click Directory in the Dock for Find a person'};
+    if(/Windows/.test(u)) return {how:'Right-click Directory in the taskbar.',tip:'Right-click Directory in the taskbar for Find a person'};
+    return null; }
+  function avail(){ return installed()&&where(); }
+  W.pvxN530Where=function(){ return avail()||null; };
+  var esc=function(s){ return String(s).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+
+  /* 1. the Keyboard shortcuts card lists them, after Help, in the manifest's order */
+  function add(){ var w=avail(), list=document.querySelector('#shortcutsOverlay .kbd-list'); if(!w||!list||list.querySelector('.n530-ic')) return;
+    list.insertAdjacentHTML('beforeend','<div class="n520-kbd-h n530-ic-h" role="heading" aria-level="3" id="n530IcH">From Directory’s icon</div>'
+      +'<p class="n530-how">'+esc(w.how)+'</p><ul class="n530-ic" aria-labelledby="n530IcH">'
+      +SC.map(function(s){ return '<li><b>'+esc(s[0])+'</b><span>'+esc(s[1])+'</span></li>'; }).join('')+'</ul>'); }
+  function hook(){
+    var ts=W.toggleShortcuts; if(typeof ts==='function'&&!ts.__n530){ var f=function(){ var r=ts.apply(this,arguments); try{ add(); }catch(e){} return r; }; f.__n530=1; W.toggleShortcuts=f; try{ toggleShortcuts=f; }catch(e){} }
+    var list=document.querySelector('#shortcutsOverlay .kbd-list');   /* n520 may draw the list again */
+    if(list&&W.MutationObserver) new MutationObserver(function(){ var o=document.getElementById('shortcutsOverlay'); if(o&&o.classList.contains('show')) add(); }).observe(list,{childList:true});
+  }
+
+  /* 2. one tip, once per computer, after the third profile opened from a search */
+  var K='dir:tip-sc', get=function(){ try{ return localStorage.getItem(K); }catch(e){ return null; } }, put=function(v){ try{ localStorage.setItem(K,v); }catch(e){} };
+  function counted(){
+    try{ var w=avail(), q=document.getElementById('searchInput'); if(!w||!q||!q.value.trim()||get()==='shown') return;
+      var n=(+get()||0)+1;
+      if(n>=3){ put('shown'); setTimeout(function(){ try{ showToast('Tip: '+w.tip+', Favorites, Doctors and Organization.'); }catch(e){} },1200); }
+      else put(String(n));
+    }catch(e){}
+  }
+  function hookOpen(){
+    var od=W.openDrawer; if(typeof od!=='function'||od.__n530) return;
+    var f=function(id){ var r=od.apply(this,arguments); if(document.getElementById('drawer')&&document.getElementById('drawer').classList.contains('open')) counted(); return r; };
+    f.__n530=1; W.openDrawer=f; try{ openDrawer=f; }catch(e){}
+  }
+  function go(){ hook(); hookOpen(); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(go,0); }); else setTimeout(go,0);
+  W.pvxN530=true;
 })();
 </script>
 <script id="pvx-n500-js">
