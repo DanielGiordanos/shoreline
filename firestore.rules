@@ -792,6 +792,86 @@ match /client_intakes/{docId} {
       allow delete: if false;
     }
 
+    // cc1 (Dec 8 2026) — Command Center foundation (shoreline.pravix.app/command/, the owner only).
+    //   pvx_config/{hospital}: the hospital's live settings. Every staff app reads them through assets/pvx-config.js and
+    //     falls back to its built-in value for anything not set here. Only the owner writes them, only within 15 minutes
+    //     of signing in or re-entering the password, one version at a time (seq goes up by exactly 1), and only in the
+    //     same write as that version's change-log entry. Never deleted.
+    //   pvx_config/{hospital}/log/{entry}: one entry per version, stamped with the server's time and the owner's uid.
+    //     It can exist only if the live document names it (log_id) with the same seq, so the history has no gaps and
+    //     no extra entries. Written once; never changed or deleted, by anyone.
+    //   pvx_config/{hospital}/draft/current: the owner's staged changes. No other account reads or writes it, and
+    //     nothing in it reaches an app until it is published.
+    function ccOwner(hospital) {
+      return staff() && membership().get('role', '') == 'owner'
+        && membership().get('tenant_id', '') == hospital;
+    }
+    // the sign-in (or the password re-entry) behind this request is less than 15 minutes old
+    function ccFresh() {
+      return request.auth.token.get('auth_time', 0) is number
+        && request.time.toMillis() - request.auth.token.get('auth_time', 0) * 1000 < 15 * 60 * 1000;
+    }
+    function ccLogPath(hospital, entry) {
+      return /databases/$(database)/documents/pvx_config/$(hospital)/log/$(entry);
+    }
+    function ccValidLive(hospital) {
+      return request.resource.data.keys().hasOnly(
+           ['tenant_id', 'seq', 'log_id', 'values', 'published_at', 'published_by', 'published_by_uid'])
+        && request.resource.data.keys().hasAll(
+           ['tenant_id', 'seq', 'log_id', 'values', 'published_at', 'published_by', 'published_by_uid'])
+        && request.resource.data.tenant_id == hospital
+        && request.resource.data.seq is int
+        && request.resource.data.log_id is string
+        && request.resource.data.log_id.matches('^[0-9]{6,12}$')
+        && request.resource.data.values is map
+        && request.resource.data.published_at == request.time
+        && request.resource.data.published_by_uid == request.auth.uid
+        && request.resource.data.published_by == request.auth.token.get('email', '').lower()
+        && existsAfter(ccLogPath(hospital, request.resource.data.log_id))
+        && getAfter(ccLogPath(hospital, request.resource.data.log_id)).data.seq == request.resource.data.seq;
+    }
+    match /pvx_config/{hospital} {
+      allow get: if staff() && membership().get('tenant_id', '') == hospital;
+      allow list: if false;
+      allow create: if ccOwner(hospital) && ccFresh()
+        && request.resource.data.seq == 1
+        && ccValidLive(hospital);
+      allow update: if ccOwner(hospital) && ccFresh()
+        && request.resource.data.seq == resource.data.seq + 1
+        && ccValidLive(hospital);
+      allow delete: if false;
+      match /log/{entry} {
+        allow read: if ccOwner(hospital);
+        allow create: if ccOwner(hospital) && ccFresh()
+          && request.resource.data.keys().hasOnly(
+               ['seq', 'at', 'by', 'by_uid', 'kind', 'summary', 'changes', 'undo_of'])
+          && request.resource.data.keys().hasAll(
+               ['seq', 'at', 'by', 'by_uid', 'kind', 'summary', 'changes'])
+          && request.resource.data.seq is int
+          && request.resource.data.at == request.time
+          && request.resource.data.by_uid == request.auth.uid
+          && request.resource.data.by == request.auth.token.get('email', '').lower()
+          && request.resource.data.kind in ['publish', 'undo']
+          && request.resource.data.summary is string
+          && request.resource.data.summary.size() <= 300
+          && request.resource.data.changes is list
+          && request.resource.data.changes.size() >= 1
+          && request.resource.data.changes.size() <= 200
+          && (!('undo_of' in request.resource.data) || request.resource.data.undo_of is int)
+          && getAfter(/databases/$(database)/documents/pvx_config/$(hospital)).data.seq == request.resource.data.seq
+          && getAfter(/databases/$(database)/documents/pvx_config/$(hospital)).data.log_id == entry;
+        allow update, delete: if false;
+      }
+      match /draft/{doc} {
+        allow read, delete: if ccOwner(hospital) && doc == 'current';
+        allow create, update: if ccOwner(hospital) && doc == 'current'
+          && request.resource.data.keys().hasOnly(['items', 'updated_at', 'updated_by_uid'])
+          && request.resource.data.items is list
+          && request.resource.data.items.size() <= 200
+          && request.resource.data.updated_by_uid == request.auth.uid;
+      }
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
