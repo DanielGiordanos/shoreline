@@ -1,0 +1,194 @@
+/* Pravix Command Center · Pulse: anesthesia, live (cc5, Dec 8 2026).
+   Daniel: "I also want the ability to see live anesthesia cases as they happen."
+   Every record in Anesia that is planned, under anesthesia or just ended, as Anesia saves it. Anesia saves each entry the
+   moment it is made, so a new reading is here within a second or two. The first part of Pulse (step 4 of the build
+   order); the rest of the hospital's live view joins this section later.
+
+   What it reads: one listener on anesia_records (tenant_id ==, status in planned / active / ended) from the moment the
+   owner signs in until sign-out. Signed records aren't read. Nothing is written, and no rule changed: the owner's account
+   may already read these records. Every figure on a card is the record's own, worked out by Anesia's engine
+   (/anesia/engine.js): the weight in force, the gas setting, who is on the case, what is running. Nothing here judges a
+   reading: the only cue is how long ago the last vitals were written down. */
+(function () {
+  'use strict';
+  var A = window.Anesia, K = null, NS = 'http://www.w3.org/2000/svg', MIN = 60000, LATE = 10;      /* LATE: minutes without vitals before the line says so */
+  var st = blank();
+  function blank() { return { recs: null, off: null, tick: 0, fail: '', at: null, was: {}, flash: {} }; }
+  function stop() { if (st.off) { try { st.off(); } catch (e) {} } clearInterval(st.tick); st = blank(); badge(0); }
+
+  function start(kit) {
+    K = kit; if (st.off || !A) return;
+    st.off = K.db.collection('anesia_records').where('tenant_id', '==', K.hospital.id).where('status', 'in', ['planned', 'active', 'ended']).onSnapshot(got, lost);
+    clearInterval(st.tick); st.tick = setInterval(function () { clock(Date.now()); }, 1000);
+  }
+  function lost(e) {
+    st.fail = /permission-denied/.test(String((e && e.code) || '')) ? 'Pravix refused to show anesthesia records to this account.' : 'The live connection dropped. Check the connection, then try again.';
+    if (st.off) { try { st.off(); } catch (x) {} } st.off = null; redraw();
+  }
+  function got(snap) {
+    var list = [], first = st.recs === null, was = st.was, now = Date.now(), next = {};
+    snap.forEach(function (d) { var r = d.data(); if (r && typeof r === 'object' && r.patient) { r.id = r.id || d.id; list.push(r); } });
+    list.forEach(function (r) {
+      var v = lastOf(r.vitals), w = was[r.id];
+      next[r.id] = { status: r.status, v: v ? v.id : '' };
+      if (first) return;
+      if (r.status === 'active' && (!w || w.status !== 'active')) K.toast('Anesthesia started: ' + name(r) + '.');
+      else if (r.status === 'ended' && w && w.status === 'active') K.toast('Anesthesia ended: ' + name(r) + '.');
+      if (w && next[r.id].v && w.v !== next[r.id].v) st.flash[r.id] = now;      /* a reading just arrived: its card shows it */
+    });
+    st.was = next; st.recs = list; st.at = new Date(); st.fail = '';
+    badge(list.filter(function (r) { return r.status === 'active'; }).length); redraw();
+  }
+  function redraw() { if (K && K.view() === 'pulse') K.draw(); }      /* another section isn't redrawn for a reading */
+  function badge(n) { var b = document.getElementById('ccPulseCount'); if (!b) return; b.textContent = n ? String(n) : ''; b.hidden = !n; if (n) b.setAttribute('aria-label', n + ' under anesthesia'); }
+
+  /* ── reading a record ── */
+  function live(list) { return (list || []).filter(function (x) { return x && !x.void; }); }
+  function lastOf(list) { var a = live(list).sort(function (x, y) { return x.at - y.at; }); return a[a.length - 1] || null; }
+  function name(r) { return String((r.patient && r.patient.name) || '').trim() || 'Unnamed patient'; }
+  function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+  function clockTime(t) { return new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+  function span(ms) { var m = Math.max(0, Math.floor(ms / MIN)), h = Math.floor(m / 60); return h ? h + ' h ' + (m % 60) + ' min' : m + ' min'; }
+  function sameDay(t, now) { var a = new Date(t), b = new Date(now); return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate(); }
+  function about(r, now) {
+    var p = r.patient || {}, w = A.weightAt(r, now), bits = [cap(p.species), String(p.breed || '').trim(), w ? A.sig(w, 3) + ' kg' : '', p.asa ? 'ASA ' + p.asa + (p.emergency ? 'E' : '') : ''];
+    return bits.filter(Boolean).join(' · ');
+  }
+  function team(r, now) {
+    var on = A.staffOn(r, now).map(function (s) { return (A.ROLES[s.role] || 'Staff') + ' ' + s.name; });
+    if (!on.length && r.team) { if (r.team.resident) on.push('Intern ' + r.team.resident); if (r.team.supervisor) on.push('Supervisor ' + r.team.supervisor); }
+    return on;
+  }
+  var SHOWN = ['hr', 'rr', 'spo2', 'etco2', 'map', 'temp'];
+  function series(r, key) { return live(r.vitals).filter(function (v) { return typeof v[key] === 'number'; }).sort(function (a, b) { return a.at - b.at; }).map(function (v) { return [v.at, v[key]]; }); }
+  function running(r, now) {
+    var out = [], iso = A.gasAt(r, 'iso', now), sevo = A.gasAt(r, 'sevo', now), o2 = A.gasAt(r, 'o2', now), vent = A.ventAt(r, now);
+    if (iso) out.push('Isoflurane ' + iso + '%'); if (sevo) out.push('Sevoflurane ' + sevo + '%'); if (o2) out.push('O₂ ' + o2 + ' L/min');
+    if (vent && A.VENT[vent.mode]) out.push(A.VENT[vent.mode]);
+    live(r.infusions).forEach(function (i) { var x = A.rateAt(i, now), d = A.drug(r, i.drugId); if (x !== null && d) out.push(d.name + ' ' + x + ' ' + i.unit); });
+    return out;
+  }
+
+  /* ── drawing ── */
+  function spark(points, from, to) {
+    var s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 100 26'); s.setAttribute('preserveAspectRatio', 'none'); s.setAttribute('class', 'cc-spark'); s.setAttribute('aria-hidden', 'true');
+    if (points.length < 2) return s;
+    var lo = Infinity, hi = -Infinity; points.forEach(function (p) { lo = Math.min(lo, p[1]); hi = Math.max(hi, p[1]); });
+    var pad = (hi - lo) * 0.15 || 1, w = Math.max(1, to - from), d = points.map(function (p, i) {
+      return (i ? 'L' : 'M') + (Math.round((p[0] - from) / w * 1000) / 10) + ' ' + (Math.round((1 - (p[1] - (lo - pad)) / (hi - lo + 2 * pad)) * 240) / 10 + 1);
+    }).join(' ');
+    var path = document.createElementNS(NS, 'path'); path.setAttribute('d', d); path.setAttribute('vector-effect', 'non-scaling-stroke'); s.appendChild(path);
+    return s;
+  }
+  function tile(id, label, value, sub, lead) {
+    var h = K.h;
+    return h('div', { class: 'cc-card cc-stat cc-tile is-still' + (lead ? ' is-lead' : ''), id: id }, [
+      h('span', { class: 'cc-tile-top' }, [h('span', { class: 'cc-stat-label', text: label })]), h('span', { class: 'cc-stat-value', text: value }), h('span', { class: 'cc-stat-sub', text: sub })
+    ]);
+  }
+  function caseCard(r, now) {
+    var h = K.h, v = lastOf(r.vitals), from = r.start || now, ev = lastOf((r.events || []).filter(function (e) { return e.kind !== 'note'; })), who = team(r, now), run = running(r, now);
+    var abx = A.abxStatus(r, now).filter(function (a) { return a.minsLeft !== null; }), fresh = st.flash[r.id] && now - st.flash[r.id] < 2600;
+    return h('article', { class: 'cc-card cc-case' + (fresh ? ' is-new' : ''), id: 'ccCase-' + r.id, 'aria-labelledby': 'ccCase-' + r.id + 'H' }, [
+      h('header', { class: 'cc-case-head' }, [
+        h('div', { class: 'cc-case-who' }, [
+          h('h3', { id: 'ccCase-' + r.id + 'H' }, [name(r), r.kind === 'training' ? h('span', { class: 'cc-tag', text: 'Training' }) : null]),
+          h('p', { class: 'cc-note', text: about(r, now) }),
+          r.procedure ? h('p', { class: 'cc-case-proc', text: r.procedure }) : null
+        ]),
+        h('div', { class: 'cc-case-time' }, [
+          h('span', { class: 'cc-live' }, [h('i', { 'aria-hidden': 'true' }), 'Under anesthesia']),
+          h('b', { 'data-since': String(from), text: span(now - from) }),
+          h('span', { class: 'cc-note', text: 'since ' + clockTime(from) })
+        ])
+      ]),
+      h('dl', { class: 'cc-vitals' }, SHOWN.map(function (k) {
+        var key = k === 'map' && !series(r, 'map').length && series(r, 'sap').length ? 'sap' : k, pts = series(r, key), V = A.VITALS[key], last = pts[pts.length - 1];
+        return h('div', { class: 'cc-vital', 'data-k': key }, [
+          h('dt', { text: V.short }), h('dd', {}, [h('b', { text: last ? String(last[1]) : '–' }), h('small', { text: V.unit })]), spark(pts, from, Math.max(now, last ? last[0] : now))
+        ]);
+      })),
+      h('p', { class: 'cc-case-ago' + (v && now - v.at > LATE * MIN ? ' is-late' : ''), 'data-ago': v ? String(v.at) : '', text: v ? 'Last vitals ' + agoText(now - v.at) : 'No vitals written down yet' }),
+      run.length ? h('ul', { class: 'cc-chips', 'aria-label': 'Running now' }, run.map(function (x) { return h('li', { text: x }); })) : null,
+      abx.length ? h('p', { class: 'cc-ins-note' + (abx.some(function (a) { return a.minsLeft <= 0; }) ? ' is-warn' : ''), text: abx.map(function (a) { return a.name + (a.minsLeft > 0 ? ' redose in ' + a.minsLeft + ' min' : ' redose due'); }).join(' · ') + '.' }) : null,
+      h('footer', { class: 'cc-case-foot' }, [
+        h('p', { class: 'cc-note' }, [ev ? (A.EVENTS[ev.kind] || 'Event') + ' ' + clockTime(ev.at) : 'No events yet', who.length ? ' · ' + who.join(' · ') : '']),
+        h('a', { class: 'cc-btn is-quiet', href: '/anesia/#r=' + encodeURIComponent(r.id), target: '_blank', rel: 'noopener', text: 'Open in Anesia' })
+      ])
+    ]);
+  }
+  function agoText(ms) { var m = Math.floor(ms / MIN); return m < 1 ? 'just now' : m + ' min ago'; }
+  function recoveryCard(r, now) {
+    var h = K.h, rc = r.recovery, chk = lastOf(rc.checks), marks = rc.marks || {};
+    return h('article', { class: 'cc-card cc-case is-recovery', id: 'ccCase-' + r.id, 'aria-labelledby': 'ccCase-' + r.id + 'H' }, [
+      h('header', { class: 'cc-case-head' }, [
+        h('div', { class: 'cc-case-who' }, [h('h3', { id: 'ccCase-' + r.id + 'H' }, [name(r), r.kind === 'training' ? h('span', { class: 'cc-tag', text: 'Training' }) : null]), h('p', { class: 'cc-note', text: about(r, now) }), r.procedure ? h('p', { class: 'cc-case-proc', text: r.procedure }) : null]),
+        h('div', { class: 'cc-case-time' }, [h('span', { class: 'cc-live is-calm' }, [h('i', { 'aria-hidden': 'true' }), 'In recovery']), h('b', { 'data-since': String(rc.start), text: span(now - rc.start) }), h('span', { class: 'cc-note', text: 'anesthesia ' + span((r.end || rc.start) - (r.start || rc.start)) })])
+      ]),
+      h('ul', { class: 'cc-chips', 'aria-label': 'Recovery milestones' }, Object.keys(A.RMARKS).map(function (k) {
+        var m = marks[k]; return h('li', { class: m && m.at ? 'is-done' : 'is-todo' }, [A.RMARKS[k], m && m.at ? h('small', { text: clockTime(m.at) }) : null]);
+      })),
+      h('p', { class: 'cc-note', text: chk ? 'Checked ' + clockTime(chk.at) + ': ' + ['temp', 'hr', 'rr', 'spo2'].filter(function (k) { return typeof chk[k] === 'number'; }).map(function (k) { return A.VITALS[k].short + ' ' + chk[k] + ' ' + A.VITALS[k].unit; }).concat(chk.mentation && A.MENTATION[chk.mentation] ? [A.MENTATION[chk.mentation].toLowerCase()] : []).join(', ') + '.' : 'No recovery check yet.' }),
+      h('footer', { class: 'cc-case-foot' }, [h('p', { class: 'cc-note', text: team(r, r.end || now).join(' · ') }), h('a', { class: 'cc-btn is-quiet', href: '/anesia/#r=' + encodeURIComponent(r.id), target: '_blank', rel: 'noopener', text: 'Open in Anesia' })])
+    ]);
+  }
+  function row(r, text) {
+    var h = K.h;
+    return h('li', {}, [h('span', {}, [h('b', { text: name(r) }), r.kind === 'training' ? h('span', { class: 'cc-tag', text: 'Training' }) : null, h('small', { text: [r.procedure, text].filter(Boolean).join(' · ') })]),
+      h('a', { class: 'cc-btn is-quiet', href: '/anesia/#r=' + encodeURIComponent(r.id), target: '_blank', rel: 'noopener', 'aria-label': 'Open ' + name(r) + ' in Anesia', text: 'Open' })]);
+  }
+  /* the minutes move without a redraw: how long each case has run, and how long since its last vitals */
+  function clock(now) {
+    var root = document.getElementById('ccPulse'); if (!root) return;
+    [].forEach.call(root.querySelectorAll('[data-since]'), function (e) { var t = span(now - +e.getAttribute('data-since')); if (e.textContent !== t) e.textContent = t; });
+    [].forEach.call(root.querySelectorAll('[data-ago]'), function (e) {
+      var at = +e.getAttribute('data-ago'); if (!at) return;
+      var t = 'Last vitals ' + agoText(now - at); if (e.textContent !== t) e.textContent = t;
+      e.classList.toggle('is-late', now - at > LATE * MIN);
+    });
+  }
+
+  function view(kit) {
+    K = kit; if (!st.fail) start(kit);      /* after a refusal it waits for Try again */
+    var h = K.h, now = Date.now(), all = st.recs || [];
+    var active = all.filter(function (r) { return r.status === 'active'; }).sort(function (a, b) { return (a.start || 0) - (b.start || 0); });
+    var recov = all.filter(function (r) { return A && A.inRecovery(r); }).sort(function (a, b) { return a.recovery.start - b.recovery.start; });
+    var planned = all.filter(function (r) { return r.status === 'planned' && sameDay(r.updated_at || r.created_at, now); });
+    var done = all.filter(function (r) { return r.status === 'ended' && !A.inRecovery(r) && r.end && sameDay(r.end, now); }).sort(function (a, b) { return b.end - a.end; });
+    Object.keys(st.flash).forEach(function (k) { if (now - st.flash[k] > 3000) delete st.flash[k]; });
+    var head = [h('header', { class: 'cc-head' }, [
+      h('div', {}, [h('h1', { text: 'Pulse' }), h('p', { class: 'cc-sub', id: 'ccPulseSub', text: K.hospName() + ' · anesthesia, as it happens' })]),
+      st.recs && !st.fail ? h('p', { class: 'cc-live is-pill', id: 'ccPulseLive' }, [h('i', { 'aria-hidden': 'true' }), 'Live', h('small', { text: 'updated ' + st.at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' }) })]) : null
+    ])];
+    function page(kids) { return [h('div', { class: 'cc-ins cc-pulse', id: 'ccPulse' }, head.concat(kids))]; }
+    if (!A) return page([h('div', { class: 'cc-banner', id: 'ccPulseFail', role: 'alert' }, [h('div', { text: 'Anesia’s engine didn’t load, so its records can’t be read here. Reload the page.' })])]);
+    if (st.fail) return page([h('div', { class: 'cc-banner', id: 'ccPulseFail', role: 'alert' }, [h('div', { text: st.fail }),
+      h('button', { type: 'button', class: 'cc-btn', id: 'ccPulseRetry', onclick: function () { st.fail = ''; st.recs = null; start(K); K.draw(); }, text: 'Try again' })])]);
+    if (!st.recs) return page([h('div', { class: 'cc-card cc-empty', id: 'ccPulseLoading', role: 'status', text: 'Connecting to Anesia…' })]);
+
+    var longest = active.length ? span(now - (active[0].start || now)) : '';
+    return page([
+      h('div', { class: 'cc-ins-tiles is-four', id: 'ccPulseTiles' }, [
+        tile('ccPulseNow', 'Under anesthesia now', String(active.length), active.length ? 'Longest running ' + longest : 'No one right now', true),
+        tile('ccPulseRecov', 'In recovery', String(recov.length), recov.length ? 'Since anesthesia ended' : 'No one right now'),
+        tile('ccPulsePlan', 'Planned today', String(planned.length), planned.length ? 'Set up in Anesia, not started' : 'Nothing set up'),
+        tile('ccPulseDone', 'Finished today', String(done.length), done.length ? 'Ended, waiting to be signed' : 'None waiting to be signed')
+      ]),
+      active.length ? h('div', { class: 'cc-ins-row ' + (active.length > 1 ? 'is-2' : 'is-1'), id: 'ccPulseCases' }, active.map(function (r) { return caseCard(r, now); }))
+        : h('div', { class: 'cc-card cc-empty', id: 'ccPulseNone', text: 'No one is under anesthesia right now. A case appears here the moment it starts in Anesia.' }),
+      recov.length ? h('h2', { class: 'cc-pulse-h', text: 'In recovery' }) : null,
+      recov.length ? h('div', { class: 'cc-ins-row ' + (recov.length > 1 ? 'is-2' : 'is-1'), id: 'ccPulseRecovery' }, recov.map(function (r) { return recoveryCard(r, now); })) : null,
+      planned.length || done.length ? h('div', { class: 'cc-ins-row is-2' }, [
+        planned.length ? h('section', { class: 'cc-card cc-pad', id: 'ccPulsePlanned', 'aria-labelledby': 'ccPulsePlannedH' }, [h('h3', { id: 'ccPulsePlannedH', text: 'Planned today' }),
+          h('ul', { class: 'cc-pulse-list' }, planned.map(function (r) { return row(r, 'set up ' + clockTime(r.created_at)); }))]) : null,
+        done.length ? h('section', { class: 'cc-card cc-pad', id: 'ccPulseFinished', 'aria-labelledby': 'ccPulseFinishedH' }, [h('h3', { id: 'ccPulseFinishedH', text: 'Finished today' }),
+          h('ul', { class: 'cc-pulse-list' }, done.map(function (r) { return row(r, 'ended ' + clockTime(r.end) + ', ' + span(r.end - (r.start || r.end)) + ', not signed'); }))]) : null
+      ]) : null,
+      h('p', { class: 'cc-note', id: 'ccPulseNote', text: 'These are Anesia’s own records, shown as each entry is saved. Nothing here judges a reading; a card only says when vitals haven’t been written down for ' + LATE + ' minutes. Training records are marked.' })
+    ]);
+  }
+
+  window.ccViews = window.ccViews || {};
+  window.ccViews.pulse = { label: 'Pulse', view: view, open: start, reset: stop };
+  window.ccPulse = { state: function () { return { on: !!st.off, fail: st.fail, n: st.recs ? st.recs.length : null }; }, tick: clock };
+})();

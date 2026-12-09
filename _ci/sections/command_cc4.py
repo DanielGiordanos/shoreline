@@ -96,8 +96,8 @@ async def s_cc4(br):
     ok('7 days and 90 days end today, and know which months they touch', per['w'][1:4] == [7, '2026-12-02', '2026-12-08'] and per['q'][1:] == [90, '2026-09-10', '2026-12-08', '2026-09 2026-10* 2026-11* 2026-12'], per)
 
     # 2 · the page opens on this month and counts it
-    ok('Insights is the second section, and opens counting this month', await wait(p, READY, 8000)
-       and await p.evaluate("[...document.querySelectorAll('#ccTabs a')].map(a=>a.textContent.trim()).join()") == 'Home,Insights,People,Roles,Settings,Activity'
+    ok('Insights follows Home and Pulse, and opens counting this month', await wait(p, READY, 8000)
+       and await p.evaluate("[...document.querySelectorAll('#ccTabs a')].map(a=>a.textContent.trim()).join()") == 'Home,Pulse,Insights,People,Roles,Settings,Activity'
        and await p.evaluate("document.querySelector('#ccTabs [aria-current=page]').textContent") == 'Insights'
        and await p.evaluate("document.title") == 'Insights · Command Center · Pravix'
        and await p.evaluate(TXT, 'ccInsSub') == 'VCA Shoreline · December 2026, so far' and await p.evaluate("document.getElementById('ccInsPer').value") == 'month', await p.evaluate(TXT, 'ccInsSub'))
@@ -257,7 +257,7 @@ async def s_cc4(br):
         await p.screenshot(path=os.path.join(os.environ['PVX_SHOTS'], f'cc4-insights-{name}.png'), full_page=True)
         tabs = await p.evaluate("(()=>{const n=document.getElementById('ccTabs'),r=n.getBoundingClientRect(),c=n.querySelector('[aria-current=page]').getBoundingClientRect();return {tops:[...new Set([...n.querySelectorAll('a')].map(a=>Math.round(a.getBoundingClientRect().top)))].length,h:Math.round(r.height),seen:c.left>=r.left-1&&c.right<=r.right+1,scrolls:n.scrollWidth>n.clientWidth}})()")
         ok(f'{name}: text has contrast, nothing under 11 pt, nothing wider than the screen', s['low'] == [] and s['small'] == [] and s['sw'] <= s['cw'] and s['n'] > 60, {'low': s['low'][:4], 'small': s['small'][:4], 'sw': s['sw'], 'cw': s['cw']})
-        ok(f'{name}: the six sections are one row, with the open one in view', tabs['tops'] == 1 and tabs['seen'] and tabs['h'] <= 60, tabs)
+        ok(f'{name}: the sections are one row, with the open one in view', tabs['tops'] == 1 and tabs['seen'] and tabs['h'] <= 60, tabs)
         if not touch:
             across = await p.evaluate("(()=>{const c=[...document.querySelectorAll('#ccInsHeat .cc-heat-grid i')],r=x=>x.getBoundingClientRect(),t=[...document.querySelectorAll('#ccInsTiles .cc-tile')].map(x=>Math.round(r(x).top));return [r(c[1]).left>r(c[0]).left,Math.round(r(c[1]).top-r(c[0]).top),r(c[24]).top>r(c[0]).top,new Set(t).size]})()")
             ok(f'{name}: at a desk the hours run across, and the five tiles are one row', across == [True, 0, True, 1], across)

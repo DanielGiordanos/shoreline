@@ -226,6 +226,7 @@
     $('ccLogout').setAttribute('aria-label', 'Log out ' + n);
     $('ccHospital').textContent = hospName();
     gate('open'); route();
+    Object.keys(EXT).forEach(function (k) { try { if (EXT[k].open) EXT[k].open(KIT); } catch (e) {} });      /* cc5: a section that listens (Pulse) starts with the sign-in, so its tab can count */
     function refused(e) { if (/permission-denied/.test(String((e && e.code) || ''))) { S.blocked = true; S.got = { live: true, draft: true, log: true }; draw(); } }
     offs.push(liveRef.onSnapshot(function (s) {
       var d = s.exists ? s.data() : null;
@@ -1295,7 +1296,7 @@
     if (cur && tabs.scrollWidth > tabs.clientWidth) { var l = cur.offsetLeft - tabs.offsetLeft; if (l < tabs.scrollLeft || l + cur.offsetWidth > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = Math.max(0, l - 12); }
   }
   /* the tools a section in its own file is given: it draws with them and reads with the page's own database connection */
-  var KIT = { h: h, db: db, hospital: HOSPITAL, draw: draw, when: when, say: say, toast: toast, hospName: hospName,
+  var KIT = { h: h, db: db, hospital: HOSPITAL, draw: draw, when: when, say: say, toast: toast, hospName: hospName, view: function () { return S.view; },
               person: function (uid) {      /* who an account is, for a section that counts people's work: {name, role}, or nothing */
                 var m = S.mem.filter(function (x) { return x.uid === uid; })[0], w = S.who[uid];
                 return m || w ? { name: m ? person(m).name : String((w && w.name) || '').trim(), role: m ? m.role : '' } : null; },
