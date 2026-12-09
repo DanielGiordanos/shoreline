@@ -40,8 +40,8 @@ async def s_cc2(br):
     ids = re.findall(r"id: '([a-z_.]+)', area:", reg)
     rules = open(os.path.join(SITE, 'firestore.rules'), encoding='utf-8').read()
     app = open(os.path.join(SITE, 'command', 'app.js'), encoding='utf-8').read()
-    ok('The settings are the hospital’s five, the top bar, the announcement and the test note',
-       ids == ['hospital.name', 'hospital.full_name', 'hospital.address', 'hospital.logo_dark', 'hospital.logo_light', 'nav.bar', 'announce.banner', 'system.test_note'], ids)
+    ok('The settings are the hospital’s five, the top bar, the announcement, what each role can open (cc3) and the test note',
+       ids == ['hospital.name', 'hospital.full_name', 'hospital.address', 'hospital.logo_dark', 'hospital.logo_light', 'nav.bar', 'announce.banner', 'access.roles', 'system.test_note'], ids)
     ok('The rules and the page name the same two public groups, hospital and nav, and the rules allow no other in the public copy',
        "request.resource.data.values.keys().hasOnly(['hospital', 'nav'])" in rules and "['hospital', 'nav'].forEach(function (g)" in app)
     css = open(os.path.join(SITE, 'command', 'app.css'), encoding='utf-8').read(); apl = open(os.path.join(SITE, 'assets', 'pvx-apply.js'), encoding='utf-8').read()

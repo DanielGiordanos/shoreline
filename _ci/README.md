@@ -102,7 +102,7 @@ python3 _ci/seal_csp.py . --check    # says whether the page is sealed
 ```
 python3 _ci/stamp_command.py .            # after a change to any of those files: writes their ?v=
 python3 _ci/stamp_command.py . --check    # says whether every ?v= is current
-python3 _ci/run.py . --app command        # its checks (cc1, cc1-reader, cc2, cc2-apply), Chromium; add --engine webkit
+python3 _ci/run.py . --app command        # its checks (cc1, cc1-reader, cc2, cc2-apply, cc3, cc3-scope), Chromium; add --engine webkit
 ```
 - **The `?v=`.** Each file's address carries the start of its SHA-256, in `command/index.html` and, for the reader, in `assets/pvx-appearance.js`. `cc1` fails first if a stamp was missed, and names this tool.
 - **Waiting in a check.** The page's policy has no `'unsafe-eval'`, which Playwright's `wait_for_function` (and so `until`) needs to poll inside the page. On this page use the `wait(pg, js)` in `sections/command_cc1.py`, which asks from outside.
@@ -128,6 +128,31 @@ python3 _ci/run.py . --app command        # its checks (cc1, cc1-reader, cc2, cc
 
 ```
 python3 _ci/run.py . --id cc2,cc2-apply           # the editors and one publish; the settings on Flow, Yakuri, check-in, the tracker, the verify page
+```
+
+
+## After changing people and roles (cc3)
+**What cc3 added.** In `/command/`, **People** (who is who, role, suspend and reactivate, an end time, a password reset email, a record for a sign-in that has none) and **Roles** (what each role can open). On staff pages, `assets/pvx-scope.js` makes a person's record plain on screen.
+
+| Where | What it holds |
+| --- | --- |
+| `staff_members/{uid}` | A person's record. cc3: `until` (an end time; after it the record opens nothing), `access: {care, admit, program}` (present only once roles are on), and `log_id`, `changed_at`, `changed_by_uid` on a record the owner has changed. |
+| `pvx_people/{hospital}/who/{uid}` | Who an account is: `uid, email, name, seen_at`. A staff record holds no name, so each person's own browser writes theirs once a day (`pvx-scope.js`, by REST). Only the owner reads them. |
+| `pvx_people/{hospital}/log/{auto id}` | One entry per change to a record, in the same write as the change. Never changed or deleted. |
+| `access.roles` (a setting) | The matrix. It has no row in Settings (`hidden`); the Roles tab publishes it and then writes each person's three answers onto their record. |
+
+- **The rules read the record, not the matrix.** `careStaff()`, `programStaff()` and `mayAdmit()` in `firestore.rules` look at the signed-in person's own `access`. A record without it opens everything it did before cc3, so nothing changes for anyone until the owner turns roles on. The matrix is only where the owner's answers are kept and published.
+- **Which collections are "patient care" and which are "the program"** is decided in `firestore.rules` (search for `careStaff()` and `programStaff()`). The clinical apps share `visits` and `sheets`, so they open or close together. A new clinical collection takes `careStaff()`, not `staff()`. `assets/pvx-scope.js` has the matching lists of pages and top-bar links (`onCare`, `onProgram`, `CARE_NAV`, `PROGRAM_NAV`): keep the two in step.
+- **A change to a person is two documents in one write** (the record names its log entry, the entry names its record; the rules refuse either alone). The rules may read only so many documents per write: eight people fit (`security/people-roles.test.cjs` checks the page's exact write), so `savePeople` in `command/app.js` goes eight at a time, and one at a time if the database refuses a larger write.
+- **Who may admit.** With roles off it is still the Directory's list (`assets/pvx-admit.js`). With roles on, `pvx-scope.js` wraps each app's `pvxCanAdmit` / `tsCanAdmit` so the record's `access.admit` decides, and the rules refuse a visit becoming `Admitted` from a record that says no.
+- **What the free plan can't do:** create a sign-in, delete an account, or sign someone out everywhere. Those need a server. A sign-in is still created in the Firebase console; the People tab then takes its User UID. Suspending and an end time work now, because the rules stop answering the record.
+- **"See Pravix as a role"** (`?pvx-as=technician`) changes the owner's screen only, for that tab; the database still answers the owner. It is ignored for anyone whose own record isn't the owner's.
+- **The attribute `data-pvx-closed` is taken** (the apps mark their own closed panels with it). `pvx-scope.js` marks a removed link with `data-pvx-noaccess`.
+- **The `?v=`.** `python3 _ci/stamp_command.py .` also stamps `assets/pvx-scope.js` in `assets/pvx-appearance.js` and `yakuri/pvx-guard-n243.js`, then the guard in Yakuri's three pages. `/assets/pvx-admit.js` is named in `command/index.html` without a `?v=`, because it is rebuilt with the Directory.
+- **In a check.** `sections/command_cc3.py` has the people (`PEOPLE`), a stand-in for the Directory's list (`DIRECTORY`), a database that counts each write's documents and can refuse one (`SETUP`), and `staff(br, user, path, world(record))`, which opens a staff page as someone whose own record is `record`.
+
+```
+python3 _ci/run.py . --id cc3,cc3-scope             # People and Roles in the Command Center; a record's answers on Flow, the Directory and the program
 ```
 
 ## What never leaves the build machine

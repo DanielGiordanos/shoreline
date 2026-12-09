@@ -1,4 +1,4 @@
-/* Pravix Command Center (cc1, Dec 8 2026 — the foundation; cc2 — hospital, top bar and announcement).
+/* Pravix Command Center (cc1, Dec 8 2026 — the foundation; cc2 — hospital, top bar and announcement; cc3 — people and roles).
    The owner's page. From here a setting is staged, previewed, published to every staff app and, if needed, undone.
 
    What is where
@@ -19,6 +19,17 @@
    - pvx_public/{hospital}/assets/{sha256} a logo that was staged, stored once under the SHA-256 of its content; the
                                            settings then hold {asset, w, h}, never the picture itself
 
+   cc3: people and roles. These are not staged: a change to a person takes effect when it is confirmed.
+   - staff_members/{uid}                   each person's record: role, active, an optional end time ("until") and, once
+                                           roles are turned on, "access" (care, admit, program), which the rules read
+   - pvx_people/{hospital}/who/{uid}       who an account is (name, address, last seen), written by that person's own
+                                           browser (assets/pvx-scope.js): a staff record holds no name
+   - pvx_people/{hospital}/log/{auto id}   one entry per change to a record, written in the same batch as the change
+                                           (the rules refuse either without the other)
+   What each role can open is the setting access.roles. Turning roles on publishes it and then writes each person's
+   three answers onto their record, eight people to a write (the rules can't check more in one).
+   This page can't create a sign-in, delete an account or sign someone out everywhere: those need a server.
+
    Everything on screen is built with createElement and textContent. No setting, name or log entry is ever parsed as
    HTML. */
 (function () {
@@ -27,7 +38,7 @@
   var HOSPITAL = { id: 'shoreline', name: 'VCA Shoreline' };
   var FRESH_MS = 14 * 60 * 1000;      /* the rules allow 15 minutes; ask a minute early */
   var IDLE_MS = Math.min(15, Number(window.CC_IDLE_MIN) > 0 ? Number(window.CC_IDLE_MIN) : 15) * 60 * 1000;   /* without a touch, click or key, the page locks (a test can only shorten it) */
-  var VIEWS = { home: 'Home', settings: 'Settings', activity: 'Activity' };
+  var VIEWS = { home: 'Home', people: 'People', roles: 'Roles', settings: 'Settings', activity: 'Activity' };
   var U = window.pvxConfig.util, REG = window.ccSettings || [];
   var doc = document, root = doc.documentElement;
   function $(id) { return doc.getElementById(id); }
@@ -39,10 +50,15 @@
   var draftRef = liveRef.collection('draft').doc('current');
   var logCol = liveRef.collection('log');
   var pubRef = db.collection('pvx_public').doc(HOSPITAL.id);
+  var memCol = db.collection('staff_members');
+  var whoCol = db.collection('pvx_people').doc(HOSPITAL.id).collection('who');
+  var plogCol = db.collection('pvx_people').doc(HOSPITAL.id).collection('log');
 
   var S = { user: null, owner: false, view: 'home', blocked: false, busy: false,
             live: { seq: 0, values: {}, at: null, by: '' }, draft: [], log: [],
-            got: { live: false, draft: false, log: false }, edits: {} };
+            got: { live: false, draft: false, log: false }, edits: {},
+            mem: [], who: {}, plog: [], pgot: { mem: false, who: false, log: false }, pblocked: false,
+            open: '', until: {}, add: { uid: '', role: 'staff' }, matrix: null, dir: {}, asked: {} };
   var offs = [], turn = 0;
 
   /* ── small tools ── */
@@ -87,6 +103,8 @@
     if (c === 'cc/cancelled') return '';
     if (c === 'cc/nothing') return 'Nothing to publish: the live settings already match.';
     if (c === 'cc/moved') return 'The live settings changed while this was open. Look again, then publish.';
+    if (c === 'cc/busy') return 'Something else is still saving. Try again in a moment.';
+    if (err && err.done) return 'Saved for ' + err.done + ' ' + (err.done === 1 ? 'person' : 'people') + ', then stopped. Open Roles to finish.';
     if (/permission-denied/.test(c)) return 'Pravix refused this change. If it keeps happening, the Command Center’s database rules may not be published yet.';
     if (/unavailable|network|deadline|failed-precondition/.test(c)) return 'Couldn’t reach Pravix. Check the connection, then try again.';
     return 'That didn’t go through. Try again.';
@@ -103,12 +121,21 @@
       var kept = order.filter(function (id) { return more.indexOf(id) > -1; }).map(function (id) { return appLabel(m, id); });
       return 'Bar: ' + (bar.join(', ') || 'nothing') + ' · More: ' + (kept.join(', ') || 'nothing');
     }
+    if (m.type === 'roles' && isMap(v)) {
+      var off = [];
+      (m.roles || []).forEach(function (r) {
+        var a = isMap(v[r.id]) ? v[r.id] : {}, no = (m.caps || []).filter(function (c) { return a[c.id] === false || (c.id === 'admit' && a.care === false); }).map(function (c) { return 'no ' + c.short; });
+        if (no.length) off.push(r.label + ': ' + no.join(', '));
+      });
+      return off.length ? off.join(' · ') : 'Every role opens everything';
+    }
     if (m.type === 'banner' && isMap(v)) return '“' + String(v.text || '') + '” · ' + (TONES[v.tone] || 'Info') + (v.until ? ' · until ' + when(v.until) : ' · no end time');
     return typeof v === 'string' ? v : v === true ? 'On' : v === false ? 'Off' : JSON.stringify(v);
   }
   function chip(v, m) {
     m = m || { type: 'text' };
     if (v === undefined) {
+      if (m.type === 'roles') return h('span', { class: 'cc-val is-builtin', text: 'Not turned on' });
       var b = m.builtin !== undefined ? show(m, m.builtin) : m.type === 'banner' ? 'no announcement' : '';
       return h('span', { class: 'cc-val is-builtin', text: b ? 'Built-in · ' + b : 'Built-in' });
     }
@@ -151,6 +178,8 @@
   function reset() {
     stop(); S.owner = false; S.blocked = false; S.busy = false; S.draft = []; S.log = []; S.edits = {};
     S.live = { seq: 0, values: {}, at: null, by: '' }; S.got = { live: false, draft: false, log: false };
+    S.mem = []; S.who = {}; S.plog = []; S.pgot = { mem: false, who: false, log: false }; S.pblocked = false;
+    S.open = ''; S.until = {}; S.add = { uid: '', role: 'staff' }; S.matrix = null; S.dir = {}; S.asked = {};
     $('ccView').replaceChildren(); unlock(true); closeSheets(); doc.title = 'Command Center · Pravix';
   }
   /* the person's own staff_members record says whether they are the owner (the rules let each person read only their own).
@@ -207,6 +236,20 @@
       var rows = []; q.forEach(function (x) { rows.push(x.data()); });
       rows.sort(function (a, b) { return (b.seq || 0) - (a.seq || 0); }); S.log = rows; S.got.log = true; draw();
     }, refused));
+    /* cc3: the hospital's staff records, who each account is, and the log of changes to them */
+    function pRefused(e) { if (/permission-denied/.test(String((e && e.code) || ''))) { S.pblocked = true; S.pgot = { mem: true, who: true, log: true }; draw(); } }
+    offs.push(memCol.where('tenant_id', '==', HOSPITAL.id).onSnapshot(function (q) {
+      var rows = []; q.forEach(function (x) { rows.push(member(x.id, x.data() || {})); });
+      S.mem = rows; S.pgot.mem = true; S.pblocked = false; draw();
+    }, pRefused));
+    offs.push(whoCol.onSnapshot(function (q) {
+      var by = {}; q.forEach(function (x) { by[x.id] = x.data() || {}; });
+      S.who = by; S.pgot.who = true; directory(); draw();
+    }, pRefused));
+    offs.push(plogCol.orderBy('at', 'desc').limit(100).onSnapshot(function (q) {
+      var rows = []; q.forEach(function (x) { var d = x.data() || {}; d.id = x.id; rows.push(d); });
+      rows.sort(function (a, b) { return (toDate(b.at) || 0) - (toDate(a.at) || 0); }); S.plog = rows; S.pgot.log = true; draw();
+    }, pRefused));
   }
 
   /* ── staging ── */
@@ -252,7 +295,7 @@
     });
     return Promise.all(jobs).then(function () { return { items: out, assets: assets }; });
   }
-  function write(kind, items0, expect, undoOf) {
+  function write(kind, items0, expect, undoOf, keepDraft) {
     var me = S.user, email = String(me.email || '').toLowerCase();
     return prepare(items0).then(function (ready) {
       var items = ready.items;
@@ -278,7 +321,7 @@
             if (got[i + 1].exists) return;        /* the same picture was published before: it is stored once */
             tx.set(refs[i], { mime: 'image/png', b64: a.b64, w: a.w, h: a.h, bytes: Math.floor(a.b64.length * 3 / 4), created_at: ts(), created_by_uid: me.uid });
           });
-          if (kind === 'publish') tx.delete(draftRef);
+          if (kind === 'publish' && !keepDraft) tx.delete(draftRef);     /* cc3: Roles publishes its one setting and leaves whatever else is staged */
           return n;
         });
       });
@@ -319,8 +362,10 @@
   function confirmSheet(o) {
     var d = $('ccConfirm');
     $('ccConfirmTitle').textContent = o.title; $('ccConfirmText').textContent = o.text; $('ccConfirmErr').textContent = '';
-    $('ccConfirmList').replaceChildren.apply($('ccConfirmList'), o.changes.map(changeLine));
+    var rows = o.lines ? o.lines.map(function (t) { return h('li', { class: 'cc-change', text: t }); }) : (o.changes || []).map(changeLine);
+    $('ccConfirmList').replaceChildren.apply($('ccConfirmList'), rows); $('ccConfirmList').hidden = !rows.length;
     var go = $('ccConfirmGo'); go.textContent = o.action; go.disabled = false; $('ccConfirmCancel').disabled = false;
+    go.className = o.danger ? 'cc-btn is-danger' : 'cc-btn is-primary';
     confirmRun = o.run;
     if (!d.open) d.showModal();
   }
@@ -331,7 +376,9 @@
       .catch(function (x) { err.textContent = plain(x); go.disabled = false; });
   });
   $('ccConfirmCancel').addEventListener('click', function () { confirmRun = null; $('ccConfirm').close(); });
-  $('ccConfirm').addEventListener('close', function () { confirmRun = null; });
+  /* the sheet's "close" arrives a moment after it closes: if another question is already open by then, it is left alone.
+     A menu that was changed and then cancelled goes back to what is saved. */
+  $('ccConfirm').addEventListener('close', function () { if (!$('ccConfirm').open) confirmRun = null; draw(); });
 
   var passDone = null, passMode = '';
   function askPassword(mode) {
@@ -471,7 +518,8 @@
               h('div', { class: 'cc-stat-label', text: 'Staged changes' }),
               h('div', { class: 'cc-stat-value', id: 'ccStagedN', text: String(ch.length) }),
               h('div', { class: 'cc-stat-sub', text: ch.length ? 'Not live yet' : 'Nothing waiting' })
-            ])
+            ]),
+            peopleStat()
           ]),
           h('section', { class: 'cc-card', 'aria-labelledby': 'ccRecentH' }, [
             h('div', { class: 'cc-card-head' }, [h('h3', { id: 'ccRecentH', text: 'Recent activity' }), S.log.length ? h('a', { class: 'cc-btn is-quiet', href: '#activity', text: 'See all' }) : null]),
@@ -709,7 +757,7 @@
   }
   function viewSettings() {
     var areas = [], by = {};
-    REG.forEach(function (m) { if (!by[m.area]) { by[m.area] = []; areas.push(m.area); } by[m.area].push(m); });
+    REG.forEach(function (m) { if (m.hidden) return; if (!by[m.area]) { by[m.area] = []; areas.push(m.area); } by[m.area].push(m); });
     return [
       h('header', { class: 'cc-head' }, [h('div', {}, [h('h1', { text: 'Settings' }),
         h('p', { class: 'cc-sub', text: 'Changes are staged first. Nothing reaches the apps until you publish.' })])]),
@@ -728,11 +776,440 @@
   function viewActivity() {
     return [
       h('header', { class: 'cc-head' }, [h('div', {}, [h('h1', { text: 'Activity' }),
-        h('p', { class: 'cc-sub', text: 'Every published change, newest first. Entries can’t be edited or deleted.' })])]),
+        h('p', { class: 'cc-sub', text: 'Every published setting and every change to a person, newest first. Entries can’t be edited or deleted.' })])]),
       S.blocked ? blockedBanner() : null,
-      h('section', { class: 'cc-card', 'aria-label': 'Change log' }, [
+      h('section', { class: 'cc-card', 'aria-labelledby': 'ccLogH' }, [
+        h('div', { class: 'cc-card-head' }, [h('h3', { id: 'ccLogH', text: 'Settings' }), h('span', { class: 'cc-note', text: 'Each version can be undone' })]),
         S.log.length ? h('ul', { class: 'cc-rows', id: 'ccLog' }, S.log.map(function (e) { return entryRow(e, true); }))
           : h('p', { class: 'cc-empty', text: 'No changes yet.' })
+      ]),
+      h('section', { class: 'cc-card', 'aria-labelledby': 'ccPLogH' }, [
+        h('div', { class: 'cc-card-head' }, [h('h3', { id: 'ccPLogH', text: 'People' }), h('span', { class: 'cc-note', text: 'Roles, suspensions and end times' })]),
+        S.pblocked ? h('p', { class: 'cc-empty', text: 'Not available until the database rules are published.' })
+          : S.plog.length ? h('ul', { class: 'cc-rows', id: 'ccPLog' }, S.plog.map(plogRow))
+          : h('p', { class: 'cc-empty', text: 'No changes to people yet.' })
+      ])
+    ];
+  }
+
+  /* ══ cc3: people and roles ══ */
+  var RM = meta('access.roles');       /* the roles setting: its roles, its three columns and where the matrix starts */
+  var CAPS = RM.caps || [], ROLES = RM.roles || [];
+  var ROLE_NAMES = { owner: 'Owner', reviewer: 'Reviewer' };
+  ROLES.forEach(function (r) { ROLE_NAMES[r.id] = r.label; });
+  var ROLE_PICK = ROLES.map(function (r) { return r.id; }).concat(['reviewer']);
+  var KINDS = { add: 'Added', role: 'Role changed', suspend: 'Suspended', reactivate: 'Reactivated', until: 'End time changed', access: 'Role applied' };
+  var LOSE = { care: 'Can no longer open the patient care apps', admit: 'Can no longer admit patients', program: 'Can no longer open the graduate program' };
+  var GAIN = { care: 'Can open the patient care apps again', admit: 'Can admit patients', program: 'Can open the graduate program again' };
+  function roleName(r) { return ROLE_NAMES[r] || (r ? cap(String(r)) : 'No role'); }
+  function people(n) { return n + (n === 1 ? ' person' : ' people'); }
+  function names(a) { return a.length <= 6 ? a.join(', ') : a.slice(0, 6).join(', ') + ' and ' + (a.length - 6) + ' more'; }
+  function template() { var t = U.lookup(S.live.values, 'access.roles'); return isMap(t) ? t : null; }      /* null: roles aren't turned on */
+  /* the three answers a role gets from a matrix; null when the matrix has no row for it (owner, reviewer). Admitting needs the patient care apps */
+  function accessFor(t, role) {
+    var a = t && isMap(t[role]) ? t[role] : null; if (!a) return null;
+    var care = a.care !== false;
+    return { care: care, admit: care && a.admit !== false, program: a.program !== false };
+  }
+  function whole(t) {       /* a matrix with every role in it, in one fixed order: what isn't answered starts as the built-in template says */
+    var o = {}; ROLES.forEach(function (r) { o[r.id] = accessFor(t, r.id) || accessFor(RM.template, r.id) || { care: true, admit: true, program: true }; }); return o;
+  }
+  function eqAccess(a, b) { return (!a && !b) || (!!a && !!b && a.care === b.care && a.admit === b.admit && a.program === b.program); }
+  function member(id, d) {
+    var a = isMap(d.access) ? { care: d.access.care !== false, admit: d.access.admit !== false, program: d.access.program !== false } : null;
+    return { uid: id, active: d.active === true, role: String(d.role || ''), kura: d.kura_owner === true, rm: d.review_manager === true, access: a, until: toDate(d.until) };
+  }
+  function person(m) {
+    var w = S.who[m.uid] || null, email = w && w.email ? String(w.email) : '', name = w && w.name ? String(w.name).trim() : '';
+    if (!w && S.user && m.uid === S.user.uid) { email = String(S.user.email || '').toLowerCase(); name = (S.user.displayName || '').trim(); }   /* the owner's own row never waits for its record */
+    if (!name && email) name = fullName({ email: email });
+    return { name: name || 'Account ' + m.uid.slice(0, 6), email: email, seen: w ? w.seen_at : null, me: !!S.user && m.uid === S.user.uid };
+  }
+  function sorted() {
+    return S.mem.slice().sort(function (a, b) {
+      function rank(m) { return S.user && m.uid === S.user.uid ? 0 : m.role === 'owner' ? 1 : 2; }       /* you, then any other owner, then everyone by name */
+      var oa = rank(a), ob = rank(b); if (oa !== ob) return oa - ob;
+      var na = person(a).name.toLowerCase(), nb = person(b).name.toLowerCase(); return na < nb ? -1 : na > nb ? 1 : a.uid < b.uid ? -1 : 1;
+    });
+  }
+  function ended(m) { return !!m.until && m.until.getTime() <= Date.now(); }
+  function status(m) {
+    if (m.role === 'owner') return { text: 'Owner', dot: 'is-ok' };
+    if (!m.active) return { text: 'Suspended', dot: 'is-bad' };
+    if (ended(m)) return { text: 'Access ended ' + when(m.until), dot: 'is-bad' };
+    if (m.until) return { text: 'Access ends ' + when(m.until), dot: 'is-warn' };
+    return { text: 'Active', dot: 'is-ok' };
+  }
+  /* what the Directory says each person is (assets/pvx-admit.js, the list that decides who may admit while roles are
+     off). Only used to warn when it disagrees with the account's role about admitting. */
+  function directory() {
+    if (!window.PvxRoles || !PvxRoles.resolve) return;
+    Object.keys(S.who).forEach(function (uid) {
+      var w = S.who[uid] || {}, key = String(w.email || '');
+      if (!key || S.asked[uid] === key) return; S.asked[uid] = key;
+      try { PvxRoles.resolve(w.email, w.name || '').then(function (r) { S.dir[uid] = r || ''; draw(); }).catch(function () {}); } catch (e) {}
+    });
+  }
+  function dirKnown(m) { return Object.prototype.hasOwnProperty.call(S.dir, m.uid); }
+  function dirAdmits(m) { var r = S.dir[m.uid]; return !!r && !!window.PvxRoles && PvxRoles.canAdmit(r); }
+  function dirWord(r) { return r === 'management' ? 'a manager' : r === 'liaison' ? 'a liaison' : r === 'admin' ? 'an admin' : 'a doctor'; }
+
+  /* ── saving: each change is a record and its log entry in one write. The rules may read only so many documents while
+     checking one write; eight people fit (the emulator checks that), so more than that go in turns. If the database
+     refuses a turn of several people, the page goes on one person to a write, in case the live database counts
+     differently. If a turn still fails, the people before it are saved and the error says how many ── */
+  var CHUNK = 8;
+  function flat(x) { return { role: x.role, active: x.active, access: x.access ? { care: x.access.care, admit: x.access.admit, program: x.access.program } : null, until: x.until ? x.until.toISOString() : null }; }
+  function savePeople(changes, kind) {
+    var email = String(S.user.email || '').toLowerCase(), uid = S.user.uid, done = 0, size = CHUNK;
+    function turn(i) {
+      if (i >= changes.length) return Promise.resolve(done);
+      var part = changes.slice(i, i + size), b = db.batch();
+      part.forEach(function (c) {
+        var ref = plogCol.doc(), n = c.next;
+        var rec = { active: n.active, tenant_id: HOSPITAL.id, role: n.role, kura_owner: c.m ? c.m.kura : false, review_manager: c.m ? c.m.rm : false,
+          log_id: ref.id, changed_at: ts(), changed_by_uid: uid };
+        if (n.access) rec.access = { care: n.access.care, admit: n.access.admit, program: n.access.program };
+        if (n.until) rec.until = firebase.firestore.Timestamp.fromDate(n.until);
+        var e = { at: ts(), by: email, by_uid: uid, uid: c.uid, who: String(c.label || '').slice(0, 160), kind: kind, after: flat(n) };
+        if (c.m) e.before = flat(c.m);
+        b.set(memCol.doc(c.uid), rec); b.set(ref, e);
+      });
+      return b.commit().then(function () { done += part.length; return turn(i + part.length); }, function (e) {
+        if (size > 1 && part.length > 1 && /permission-denied/.test(String((e && e.code) || ''))) { size = 1; return turn(i); }
+        throw e;
+      });
+    }
+    return turn(0).catch(function (e) { throw { code: String((e && e.code) || ''), done: done }; });
+  }
+  /* a fresh sign-in first; if the database still refuses (this computer's clock can disagree about "15 minutes"), ask
+     once and try once more, unless part of it is already saved */
+  function guarded(fn) {
+    if (S.busy) return Promise.reject({ code: 'cc/busy' });
+    S.busy = true; var again = false;
+    function go(force) {
+      return ensureFresh(force).then(fn).catch(function (e) {
+        if (!again && !(e && e.done) && /permission-denied/.test(String((e && e.code) || ''))) { again = true; return go(true); }
+        throw e;
+      });
+    }
+    return go(false).then(function (r) { S.busy = false; return r; }, function (e) { S.busy = false; throw e; });
+  }
+  function change(m, patch) {
+    var next = { role: m.role, active: m.active, access: m.access, until: m.until };
+    Object.keys(patch).forEach(function (k) { next[k] = patch[k]; });
+    return { m: m, uid: m.uid, next: next, label: person(m).name };
+  }
+  function yn(v) { return v ? 'yes' : 'no'; }
+  /* which of the three answers change, in words. A record that had none (roles off, or a new record) has no "before":
+     only its noes are worth saying, since yes is what it had anyway. One that loses them says which noes are lifted. */
+  function accessLines(before, after) {
+    var out = [];
+    CAPS.forEach(function (c) {
+      var b = before ? before[c.id] !== false : null, a = after ? after[c.id] !== false : null;
+      if (b === null && a === false) out.push(c.label + ': no');
+      else if (b === false && a === null) out.push(c.label + ': no → not set');
+      else if (b !== null && a !== null && b !== a) out.push(c.label + ': ' + yn(b) + ' → ' + yn(a));
+    });
+    return out;
+  }
+  /* one confirmed change to people: the sheet, the fresh sign-in, the write, and the word afterwards */
+  function act(o) {
+    confirmSheet({ title: o.title, text: o.text, lines: o.lines || [], action: o.action, danger: o.danger,
+      run: function () { return guarded(o.run).then(function (r) { toast(typeof o.done === 'function' ? o.done(r) : o.done); draw(); }); } });
+  }
+  function askRole(m, role) {
+    if (role === m.role) return;
+    var p = person(m), t = template(), acc = role === 'reviewer' ? null : t ? accessFor(t, role) : m.access;
+    var lines = ['Role: ' + roleName(m.role) + ' → ' + roleName(role)];
+    if (role === 'reviewer') lines.push('A reviewer opens Intern reviews and nothing else.');
+    else if (m.role === 'reviewer') lines.push('This account will open the staff apps, not only Intern reviews.');
+    else lines = lines.concat(accessLines(m.access, acc));
+    act({ title: 'Change ' + p.name + ' to ' + roleName(role) + '?', text: 'It takes effect at once, on every device.', lines: lines, action: 'Change role',
+      run: function () { return savePeople([change(m, { role: role, access: acc })], 'role'); }, done: p.name + ' is now ' + roleName(role) + '.' });
+  }
+  function askActive(m, on) {
+    var p = person(m);
+    if (on) act({ title: 'Reactivate ' + p.name + '?', text: 'Pravix answers this account again at once.', action: 'Reactivate',
+      run: function () { return savePeople([change(m, { active: true })], 'reactivate'); }, done: p.name + ' is active again.' });
+    else act({ title: 'Suspend ' + p.name + '?', text: 'Pravix stops answering this account at once, on every device, until you reactivate it. Nothing they entered is removed.',
+      action: 'Suspend', danger: true,
+      run: function () { return savePeople([change(m, { active: false })], 'suspend'); }, done: p.name + ' is suspended.' });
+  }
+  function askUntil(m, d) {
+    var p = person(m);
+    function after() { delete S.until[m.uid]; }
+    if (d) act({ title: 'End access for ' + p.name + ' ' + when(d) + '?', text: 'After that, Pravix stops answering this account until you change or remove the end time.', action: 'Set end time',
+      run: function () { return savePeople([change(m, { until: d })], 'until'); }, done: function () { after(); return 'Access for ' + p.name + ' ends ' + when(d) + '.'; } });
+    else act({ title: 'Remove the end time for ' + p.name + '?', text: 'The account stays open until you suspend it or set another end time.', action: 'Remove end time',
+      run: function () { return savePeople([change(m, { until: null })], 'until'); }, done: function () { after(); return p.name + ' has no end time now.'; } });
+  }
+  function askReset(m) {
+    var p = person(m); if (!p.email) return;
+    confirmSheet({ title: 'Send ' + p.name + ' a password reset email?', text: 'It goes to ' + p.email + '. Their current password keeps working until they choose a new one.',
+      lines: [], action: 'Send email',
+      run: function () { return auth.sendPasswordResetEmail(p.email).then(function () { toast('Reset email sent to ' + p.email + '.'); }); } });
+  }
+  function askAdd() {
+    var uid = S.add.uid.trim(), role = S.add.role, t = template();
+    var err = !uid ? 'Paste the account’s User UID.' : !/^[A-Za-z0-9]{20,128}$/.test(uid) ? 'A User UID is 28 letters and digits, with no spaces.'
+      : S.mem.some(function (m) { return m.uid === uid; }) ? 'That account is already in the list.' : '';
+    S.add.err = err; if (err) { draw(); focusNext = 'ccAddUid'; return; }
+    var acc = role === 'reviewer' ? null : accessFor(t, role);
+    act({ title: 'Add this account as ' + roleName(role) + '?', text: role === 'reviewer' ? 'It opens Intern reviews and nothing else, at once.' : 'It can sign in and work at once.',
+      lines: ['Account ID: ' + uid].concat(accessLines(null, acc)), action: 'Add person',
+      run: function () { return savePeople([{ m: null, uid: uid, next: { role: role, active: true, access: acc, until: null }, label: uid }], 'add'); },
+      done: function () { S.add = { uid: '', role: 'staff' }; return 'Added. Their name appears once they open Pravix.'; } });
+  }
+
+  /* ── People ── */
+  function tag(text, dot) { return h('span', { class: 'cc-tag' }, [dot ? h('span', { class: 'cc-dot ' + dot, 'aria-hidden': 'true' }) : null, text]); }
+  function rolePick(id, label, value, extra, onpick) {
+    var opts = ROLE_PICK.slice(); if (extra && opts.indexOf(extra) < 0) opts.unshift(extra);
+    return h('select', { class: 'cc-input cc-select', id: id, 'aria-label': label, disabled: S.pblocked, onchange: function (e) { onpick(e.target.value); } },
+      opts.map(function (r) { return h('option', { value: r, selected: r === value, text: roleName(r) }); }));
+  }
+  function peopleBanner() {
+    return h('div', { class: 'cc-banner', role: 'status' }, [
+      h('p', {}, [h('b', { text: 'People and roles can’t load yet. ' }),
+        'Their database rules aren’t published. In GitHub, open the shoreline repository, then Actions, then “Publish Firestore rules”, and run it. Then reload this page.'])
+    ]);
+  }
+  function personPanel(m, p, k) {
+    var typed = S.until[m.uid], val = typed != null ? typed : (m.until ? localStamp(m.until) : '');
+    var d = val ? new Date(val) : null, okDate = !!d && !isNaN(d), past = okDate && typed != null && d.getTime() <= Date.now();
+    var same = okDate && !!m.until && localStamp(m.until) === localStamp(d);
+    return h('div', { class: 'cc-person-panel', id: k + '-panel', role: 'group', 'aria-label': 'Manage ' + p.name }, [
+      h('div', { class: 'cc-panel-row' }, [
+        h('div', { class: 'cc-row-main' }, [
+          h('div', { class: 'cc-row-title', text: m.active ? 'Suspend' : 'Suspended' }),
+          h('div', { class: 'cc-row-sub', text: m.active ? 'Pravix stops answering this account at once, on every device. Nothing they entered is removed.' : 'Pravix isn’t answering this account.' })
+        ]),
+        m.active ? h('button', { type: 'button', class: 'cc-btn', id: k + '-suspend', text: 'Suspend', onclick: function () { askActive(m, false); } })
+          : h('button', { type: 'button', class: 'cc-btn is-primary', id: k + '-reactivate', text: 'Reactivate', onclick: function () { askActive(m, true); } })
+      ]),
+      h('div', { class: 'cc-panel-row' }, [
+        h('div', { class: 'cc-row-main' }, [
+          h('label', { class: 'cc-row-title', for: k + '-until', text: 'Access ends' }),
+          h('div', { class: 'cc-row-sub', text: 'For a relief doctor, a student or a trial. Leave it empty for no end.' }),
+          h('input', { class: 'cc-input', id: k + '-until', type: 'datetime-local', value: val, 'aria-describedby': past ? k + '-past' : null,
+            onchange: function (e) { S.until[m.uid] = e.target.value; draw(); } }),
+          past ? h('div', { class: 'cc-warn-text', id: k + '-past', role: 'alert', text: 'That time has already passed.' }) : null
+        ]),
+        h('div', { class: 'cc-actions' }, [
+          h('button', { type: 'button', class: 'cc-btn is-primary', id: k + '-until-set', text: 'Set end time', disabled: !okDate || past || same || (typed == null && ended(m)), onclick: function () { askUntil(m, d); } }),
+          m.until ? h('button', { type: 'button', class: 'cc-btn', id: k + '-until-clear', text: 'Remove end time', onclick: function () { askUntil(m, null); } }) : null
+        ])
+      ]),
+      h('div', { class: 'cc-panel-row' }, [
+        h('div', { class: 'cc-row-main' }, [
+          h('div', { class: 'cc-row-title', text: 'Password' }),
+          h('div', { class: 'cc-row-sub', text: p.email ? 'Sends ' + p.email + ' a link to choose a new one.' : 'Available once this account has opened Pravix: that is how its address is known.' })
+        ]),
+        h('button', { type: 'button', class: 'cc-btn', id: k + '-reset', text: 'Send reset email', disabled: !p.email, onclick: function () { askReset(m); } })
+      ]),
+      h('div', { class: 'cc-note cc-id', text: 'Account ID ' + m.uid })
+    ]);
+  }
+  function personRow(m) {
+    var p = person(m), st = status(m), k = 'ccP-' + m.uid, fixed = m.role === 'owner' || p.me, open = !fixed && S.open === m.uid;
+    var t = template(), would = accessFor(t || RM.template, m.role), warn = m.role !== 'reviewer' && dirAdmits(m) && !!would && !would.admit;
+    return h('li', { class: 'cc-person', 'data-uid': m.uid }, [
+      h('span', { class: 'cc-avatar', 'aria-hidden': 'true', text: initials(p.name) }),
+      h('div', { class: 'cc-row-main' }, [
+        h('div', { class: 'cc-row-title' }, [h('span', { text: p.name }), p.me ? tag('You') : null]),
+        h('div', { class: 'cc-row-sub', text: p.email || 'No name yet: this account hasn’t opened Pravix since this list began.' }),
+        h('div', { class: 'cc-person-tags' }, [tag(st.text, st.dot), m.kura ? tag('Kura owner') : null, m.rm ? tag('Review manager') : null,
+          p.seen ? h('span', { class: 'cc-note', text: 'Last opened Pravix ' + when(p.seen) }) : null]),
+        warn ? h('div', { class: 'cc-warn-text', text: 'The Directory lists ' + p.name + ' as ' + dirWord(S.dir[m.uid]) + '. '
+          + (t ? 'As ' + roleName(m.role) + ', they can’t admit.' : 'As ' + roleName(m.role) + ', they couldn’t admit once roles are on.') }) : null
+      ]),
+      fixed ? h('span', { class: 'cc-role-fixed', text: roleName(m.role) })
+        : rolePick(k + '-role', 'Role for ' + p.name, m.role, m.role, function (r) { askRole(m, r); }),
+      fixed ? null : h('button', { type: 'button', class: 'cc-btn', id: k + '-more', 'aria-expanded': String(open), 'aria-controls': open ? k + '-panel' : null,
+        'aria-label': (open ? 'Close' : 'Manage') + ' ' + p.name, text: open ? 'Close' : 'Manage', disabled: S.pblocked,
+        onclick: function () { S.open = open ? '' : m.uid; focusNext = k + '-more'; draw(); } }),
+      open ? personPanel(m, p, k) : null
+    ]);
+  }
+  function addCard() {
+    return h('section', { class: 'cc-card cc-pad', 'aria-labelledby': 'ccAddH' }, [
+      h('h3', { id: 'ccAddH', text: 'Add a person' }),
+      h('p', { class: 'cc-note', text: 'First create their sign-in in the Firebase console (Authentication, then Add user). Then paste its User UID here and choose a role.' }),
+      h('div', { class: 'cc-field' }, [h('label', { for: 'ccAddUid', text: 'User UID' }),
+        h('input', { class: 'cc-input', id: 'ccAddUid', type: 'text', value: S.add.uid, autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', maxlength: '128', 'aria-describedby': 'ccAddErr',
+          oninput: function (e) { S.add.uid = e.target.value; if (S.add.err) { S.add.err = ''; $('ccAddErr').textContent = ''; } },
+          onkeydown: function (e) { if (e.key === 'Enter') { e.preventDefault(); askAdd(); } } })]),
+      h('div', { class: 'cc-field' }, [h('label', { for: 'ccAddRole', text: 'Role' }),
+        rolePick('ccAddRole', null, S.add.role, null, function (r) { S.add.role = r; })]),
+      h('p', { class: 'cc-err', id: 'ccAddErr', role: 'alert', text: S.add.err || '' }),
+      h('div', { class: 'cc-actions' }, [h('button', { type: 'button', class: 'cc-btn is-primary', id: 'ccAddGo', text: 'Add person', disabled: S.pblocked, onclick: askAdd })])
+    ]);
+  }
+  function viewPeople() {
+    var list = sorted(), off = list.filter(function (m) { return !m.active || ended(m); }).length;
+    return [
+      h('header', { class: 'cc-head' }, [h('div', {}, [h('h1', { text: 'People' }),
+        h('p', { class: 'cc-sub', text: 'Who can sign in to Pravix at ' + hospName() + ', and as what. A change here takes effect at once.' })])]),
+      S.pblocked ? peopleBanner() : null,
+      h('div', { class: 'cc-cols' }, [
+        h('div', { class: 'cc-main-col' }, [
+          h('section', { class: 'cc-card', 'aria-labelledby': 'ccPeopleH' }, [
+            h('div', { class: 'cc-card-head' }, [h('h3', { id: 'ccPeopleH', text: people(list.length) }), off ? h('span', { class: 'cc-note', id: 'ccPeopleOff', text: off + ' without access' }) : null]),
+            list.length ? h('ul', { class: 'cc-rows cc-people', id: 'ccPeople' }, list.map(personRow))
+              : h('p', { class: 'cc-empty', text: S.pblocked ? 'Nothing to show yet.' : 'No staff records yet.' })
+          ])
+        ]),
+        h('aside', { class: 'cc-side-col' }, [
+          addCard(),
+          h('section', { class: 'cc-card cc-pad', 'aria-labelledby': 'ccLimH' }, [
+            h('h3', { id: 'ccLimH', text: 'What this page can’t do yet' }),
+            h('ul', { class: 'cc-plain-list' }, [
+              h('li', { text: 'Create a sign-in or delete an account. Do those in the Firebase console.' }),
+              h('li', { text: 'Sign someone out of a device. Suspending does more: the database stops answering them everywhere.' }),
+              h('li', { text: 'These need a server, which comes with the paid Firebase plan.' })
+            ])
+          ])
+        ])
+      ])
+    ];
+  }
+  function plogRow(e) {
+    var b = isMap(e.before) ? e.before : null, a = isMap(e.after) ? e.after : {}, lines = [];
+    if (!b) lines.push('Role: ' + roleName(a.role));
+    else if (b.role !== a.role) lines.push('Role: ' + roleName(b.role) + ' → ' + roleName(a.role));
+    if (b && (b.until || null) !== (a.until || null)) lines.push('Access ends: ' + (b.until ? when(b.until) : 'no end time') + ' → ' + (a.until ? when(a.until) : 'no end time'));
+    if (!(b && (b.role === 'reviewer' || a.role === 'reviewer'))) lines = lines.concat(accessLines(b ? b.access : null, a.access));
+    var m = S.mem.filter(function (x) { return x.uid === e.uid; })[0];
+    var name = m ? person(m).name : (e.who || 'Account ' + String(e.uid || '').slice(0, 6));
+    return h('li', {}, [h('div', { class: 'cc-row-main' }, [
+      h('div', { class: 'cc-row-title', text: name + ' · ' + (KINDS[e.kind] || 'Changed') }),
+      h('div', { class: 'cc-row-sub', text: cap(when(e.at)) + ' · ' + (e.by || 'unknown') }),
+      lines.length ? h('ul', { class: 'cc-plain-list cc-row-changes' }, lines.map(function (t) { return h('li', { class: 'cc-change', text: t }); })) : null
+    ])]);
+  }
+  function peopleStat() {
+    var off = S.mem.filter(function (m) { return !m.active || ended(m); }).length, got = S.pgot.mem && !S.pblocked;
+    return h('a', { class: 'cc-card cc-stat cc-stat-link', href: '#people', id: 'ccPeopleStat' }, [
+      h('div', { class: 'cc-stat-label', text: 'People' }),
+      h('div', { class: 'cc-stat-value', text: got ? String(S.mem.length) : '–' }),
+      h('div', { class: 'cc-stat-sub', text: S.pblocked ? 'Needs the database rules' : !S.pgot.mem ? 'Loading' : (off ? off + ' without access · ' : '') + (template() ? 'Roles are on' : 'Roles are off') })
+    ]);
+  }
+
+  /* ── Roles: what each role can open. Turning it on publishes the matrix, then writes each person's three answers
+     onto their record, which is what the database reads ── */
+  function drift(t) { return S.mem.filter(function (m) { return m.role !== 'owner' && !eqAccess(m.access, accessFor(t, m.role)); }); }
+  /* who loses and who gains what, in words. With roles off, who may admit is the Directory's list (by address), so for
+     admitting "before" is what that list says; someone it can't be asked about (no address yet) is named apart */
+  function impact(changes) {
+    var lines = [], warn = [], blind = [];
+    CAPS.forEach(function (c) {
+      var lose = [], gain = [];
+      changes.forEach(function (x) {
+        var a = x.next.access ? x.next.access[c.id] : true, b = x.m.access ? x.m.access[c.id] : true;
+        if (c.id === 'admit' && !x.m.access) {
+          if (!dirKnown(x.m)) { if (!a) blind.push(x.label); return; }
+          b = dirAdmits(x.m);
+        }
+        if (b && !a) { lose.push(x.label); if (c.id === 'admit' && dirAdmits(x.m)) warn.push(x.label); } else if (!b && a) gain.push(x.label);
+      });
+      if (lose.length) lines.push(LOSE[c.id] + ': ' + names(lose));
+      if (gain.length) lines.push(GAIN[c.id] + ': ' + names(gain));
+    });
+    if (blind.length) lines.push('Not checked against the Directory, because they haven’t opened Pravix since this list began, and won’t be able to admit: ' + names(blind));
+    if (!lines.length && changes.length) lines.push('Nobody gains or loses anything today. ' + cap(people(changes.length)) + ' will be marked, so the database enforces these answers from now on.');
+    if (warn.length) lines.push('The Directory says ' + names(warn) + (warn.length === 1 ? ' admits' : ' admit') + '. If that’s right, change their role in People first.');
+    return lines;
+  }
+  /* the setting first (when it changes), then the people; a retry after the setting went through doesn't publish it twice */
+  function applyRoles(next, changes, expect) {
+    var wrote = false;
+    return function () {
+      var first = next === undefined || wrote ? Promise.resolve()
+        : write('publish', [next ? { id: 'access.roles', value: next } : { id: 'access.roles', unset: true }], expect, 0, true).then(function () { wrote = true; try { window.pvxConfig.refresh(); } catch (e) {} });
+      return first.then(function () { return changes.length ? savePeople(changes, 'access') : 0; });
+    };
+  }
+  function askRoles(next) {
+    var t = template(), differs = !t || !U.same(whole(t), next), changes = [];
+    S.mem.forEach(function (m) { if (m.role === 'owner') return; var a = accessFor(next, m.role); if (!eqAccess(m.access, a)) changes.push(change(m, { access: a })); });
+    act({ title: !t ? 'Turn roles on?' : differs ? 'Apply these changes?' : 'Fix ' + people(changes.length) + '?',
+      text: 'The database enforces this at once. A page that is already open catches up the next time it loads.', lines: impact(changes), action: !t ? 'Turn on' : differs ? 'Apply' : 'Fix',
+      run: applyRoles(differs ? next : undefined, changes, S.live.seq),
+      done: function () { S.matrix = null; return !t ? 'Roles are on.' : 'Roles are up to date.'; } });
+  }
+  function askRolesOff() {
+    var t = template(), changes = [];
+    S.mem.forEach(function (m) { if (m.role !== 'owner' && m.access) changes.push(change(m, { access: null })); });
+    act({ title: 'Turn roles off?', text: 'Every staff account goes back to opening what it did before roles were turned on. Who may admit goes back to the Directory’s list.',
+      lines: changes.length ? [cap(people(changes.length)) + ' will have their answers cleared.'] : [], action: 'Turn off', danger: true,
+      run: applyRoles(t ? null : undefined, changes, S.live.seq), done: function () { S.matrix = null; return 'Roles are off.'; } });
+  }
+  function viewRoles() {
+    var t = template(), base = whole(t), cur = S.matrix ? whole(S.matrix) : base, changed = !U.same(cur, base);
+    var out = drift(t), count = {}; S.mem.forEach(function (m) { count[m.role] = (count[m.role] || 0) + 1; });
+    function set(role, capId, on) {
+      var n = whole(S.matrix || t); n[role][capId] = on; if (capId === 'care' && !on) n[role].admit = false;
+      S.matrix = n; draw();
+    }
+    function fixedRow(id, words) {
+      return h('tr', { class: 'cc-matrix-fixed' }, [h('th', { scope: 'row' }, [ROLE_NAMES[id], h('span', { class: 'cc-order-note', text: people(count[id] || 0) })]),
+        h('td', { colspan: String(CAPS.length), text: words })]);
+    }
+    var stateText = S.pblocked ? 'Not available until the database rules are published.'
+      : !t ? 'Roles are off. Every staff account opens what it always did, and who may admit follows the Directory.'
+      : out.length ? cap(people(out.length)) + (out.length === 1 ? ' doesn’t' : ' don’t') + ' match their role yet.'
+      : 'Roles are on. Everyone matches their role.';
+    return [
+      h('header', { class: 'cc-head' }, [
+        h('div', {}, [h('h1', { text: 'Roles' }), h('p', { class: 'cc-sub', text: 'What each role can open. The database enforces it, not only the screen.' })]),
+        h('span', { class: 'cc-tag', id: 'ccRolesState' }, [h('span', { class: 'cc-dot ' + (!t ? '' : out.length ? 'is-warn' : 'is-ok'), 'aria-hidden': 'true' }), !t ? 'Off' : out.length ? 'Needs attention' : 'On'])
+      ]),
+      S.pblocked ? peopleBanner() : null,
+      h('div', { class: 'cc-cols' }, [
+        h('div', { class: 'cc-main-col' }, [
+          h('section', { class: 'cc-card', 'aria-labelledby': 'ccRolesH' }, [
+            h('div', { class: 'cc-card-head' }, [h('h3', { id: 'ccRolesH', text: 'What each role can open' }), changed ? h('span', { class: 'cc-warn-text', text: 'Not applied yet' }) : null]),
+            h('div', { class: 'cc-matrix-wrap' }, [h('table', { class: 'cc-matrix', id: 'ccMatrix', 'aria-labelledby': 'ccRolesH' }, [
+              h('thead', {}, [h('tr', {}, [h('th', { scope: 'col', text: 'Role' })].concat(CAPS.map(function (c) { return h('th', { scope: 'col', text: c.label }); })))]),
+              h('tbody', {}, ROLES.map(function (r) {
+                return h('tr', { 'data-role': r.id }, [h('th', { scope: 'row' }, [r.label, h('span', { class: 'cc-order-note', text: people(count[r.id] || 0) })])].concat(CAPS.map(function (c) {
+                  var id = 'ccM-' + r.id + '-' + c.id, locked = c.id === 'admit' && !cur[r.id].care;
+                  return h('td', {}, [h('label', { class: 'cc-check', for: id }, [
+                    h('input', { type: 'checkbox', id: id, checked: cur[r.id][c.id], disabled: locked || S.pblocked, 'aria-label': r.label + ': ' + c.label,
+                      onchange: function (e) { set(r.id, c.id, e.target.checked); } }),
+                    h('span', { class: 'cc-tick', 'aria-hidden': 'true' })])]);
+                })));
+              }).concat([fixedRow('owner', 'Everything, always. It can’t be changed here.'), fixedRow('reviewer', 'Intern reviews only.')]))
+            ])]),
+            h('div', { class: 'cc-matrix-foot' }, [
+              h('p', { class: 'cc-note', id: 'ccRolesText', role: 'status', text: stateText }),
+              h('div', { class: 'cc-actions' }, [
+                !t ? h('button', { type: 'button', class: 'cc-btn is-primary', id: 'ccRolesOn', text: 'Turn on', disabled: S.pblocked || S.blocked, onclick: function () { askRoles(cur); } })
+                  : changed ? h('button', { type: 'button', class: 'cc-btn is-primary', id: 'ccRolesApply', text: 'Apply changes', disabled: S.pblocked || S.blocked, onclick: function () { askRoles(cur); } })
+                  : out.length ? h('button', { type: 'button', class: 'cc-btn is-primary', id: 'ccRolesFix', text: 'Fix ' + people(out.length), disabled: S.pblocked, onclick: function () { askRoles(cur); } })
+                  : null,
+                changed ? h('button', { type: 'button', class: 'cc-btn', id: 'ccRolesReset', text: 'Reset', onclick: function () { S.matrix = null; focusNext = 'ccM-' + ROLES[0].id + '-' + CAPS[0].id; draw(); } }) : null,
+                t || out.length ? h('button', { type: 'button', class: 'cc-btn', id: 'ccRolesOff', text: 'Turn off', disabled: S.pblocked || S.blocked, onclick: askRolesOff }) : null
+              ])
+            ])
+          ])
+        ]),
+        h('aside', { class: 'cc-side-col' }, [
+          h('section', { class: 'cc-card cc-pad', 'aria-labelledby': 'ccCapsH' }, [
+            h('h3', { id: 'ccCapsH', text: 'What the columns mean' }),
+            h('ul', { class: 'cc-plain-list' }, CAPS.map(function (c) { return h('li', {}, [h('b', { text: c.label + '. ' }), c.help]); })),
+            h('p', { class: 'cc-note', text: 'Directory, Schedule, Yakuri and Intern reviews stay open to every staff account. A closed app shows a card that says so, and the database refuses its data.' })
+          ]),
+          t ? h('section', { class: 'cc-card cc-pad', 'aria-labelledby': 'ccAsH' }, [
+            h('h3', { id: 'ccAsH', text: 'See Pravix as a role' }),
+            h('p', { class: 'cc-note', text: 'Opens Flow the way that role sees it. Only your screen changes: you stay signed in as the owner.' }),
+            h('div', { class: 'cc-actions', id: 'ccViewAs' }, ROLES.concat([{ id: 'reviewer', label: 'Reviewer' }]).map(function (r) {
+              return h('a', { class: 'cc-btn', href: '/?pvx-as=' + r.id, target: '_blank', rel: 'noopener', 'aria-label': 'See Pravix as ' + r.label, text: r.label });
+            }))
+          ]) : null
+        ])
       ])
     ];
   }
@@ -751,7 +1228,9 @@
     if ($('ccHospital').textContent !== hospName()) $('ccHospital').textContent = hospName();
     var v = $('ccView'), act = doc.activeElement, keep = act && act.id && v.contains(act) ? { id: act.id, a: act.selectionStart, b: act.selectionEnd } : null;
     var ready = S.got.live && S.got.draft && S.got.log;
-    var kids = !ready ? [loading()] : S.view === 'settings' ? viewSettings() : S.view === 'activity' ? viewActivity() : viewHome();
+    if (S.view === 'people' || S.view === 'roles') ready = ready && S.pgot.mem && S.pgot.who && S.pgot.log;
+    var kids = !ready ? [loading()] : S.view === 'settings' ? viewSettings() : S.view === 'activity' ? viewActivity()
+      : S.view === 'people' ? viewPeople() : S.view === 'roles' ? viewRoles() : viewHome();
     v.replaceChildren.apply(v, kids.filter(Boolean));
     if (keep) { var e = $(keep.id); if (e) { try { e.focus(); if (keep.a != null && e.setSelectionRange) e.setSelectionRange(keep.a, keep.b); } catch (x) {} } }
     if (focusNext) { var f = $(focusNext); focusNext = ''; if (f) { try { f.focus(); } catch (x) {} } }
@@ -768,6 +1247,7 @@
   $('ccTheme').addEventListener('click', function () { root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light'; themeLabel(); });
   themeLabel();
 
-  window.ccApp = { state: function () { return JSON.parse(JSON.stringify({ view: S.view, owner: S.owner, blocked: S.blocked, live: { seq: S.live.seq, values: S.live.values }, draft: S.draft, log: S.log.length, locked: locked })); },
+  window.ccApp = { state: function () { return JSON.parse(JSON.stringify({ view: S.view, owner: S.owner, blocked: S.blocked, live: { seq: S.live.seq, values: S.live.values }, draft: S.draft, log: S.log.length, locked: locked,
+                     people: S.mem.length, plog: S.plog.length, pblocked: S.pblocked, rolesOn: !!template(), drift: template() || S.mem.some(function (m) { return m.access; }) ? drift(template()).length : 0 })); },
                    lockNow: lock, idleMs: IDLE_MS };
 })();

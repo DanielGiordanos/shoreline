@@ -1,4 +1,5 @@
-/* Pravix Command Center · the settings it can change (cc1, Dec 8 2026; cc2 added hospital, top bar and announcement).
+/* Pravix Command Center · the settings it can change (cc1, Dec 8 2026; cc2 added hospital, top bar and announcement;
+   cc3 added what each role can open).
    One entry per setting. An app reads a setting by its id with its own built-in value as the fallback
    (pvxConfig.get(id, builtIn) in assets/pvx-config.js), so a setting that was never published changes nothing.
 
@@ -12,6 +13,10 @@
                         picture itself stored once under the SHA-256 of its content.
               'navbar'  the top bar: {order: [ids], more: [ids]}. `apps` lists every app link the bar can hold.
               'banner'  the announcement: {text, tone: 'info' | 'warning' | 'critical', until?: ISO time}
+              'roles'   what each role can open: {role: {care, admit, program}} with a yes or no for each. It has no
+                        row in Settings (`hidden`): the Roles tab edits it, and writes the same three answers onto each
+                        person's staff record, which is what the database rules read. `template` is where the Roles tab
+                        starts; unset means roles aren't turned on and every staff account opens what it always did.
      builtin  what the apps do when the setting isn't published. Shown beside "Built-in"; never written anywhere.
 
    WHO CAN READ A SETTING is decided by the first word of its id, and enforced by the database rules:
@@ -66,6 +71,27 @@ window.ccSettings = [
     id: 'announce.banner', area: 'Announcement', label: 'Announcement',
     help: 'One line under the top bar of the staff apps, for signed-in staff only. Yakuri, Kura, Grid and Forms don’t show it yet. It never shows on check-in, the tracker or a sign-in screen.',
     type: 'banner', max: 200
+  },
+  {
+    id: 'access.roles', area: 'Roles', label: 'What each role can open', hidden: true,
+    help: 'Edited in Roles. Turning it on writes each person’s answers onto their staff record; the database refuses what a record doesn’t allow.',
+    type: 'roles',
+    roles: [
+      { id: 'admin', label: 'Admin' }, { id: 'management', label: 'Management' }, { id: 'doctor', label: 'Doctor' },
+      { id: 'intern', label: 'Intern' }, { id: 'liaison', label: 'Liaison' }, { id: 'technician', label: 'Technician' },
+      { id: 'staff', label: 'Staff' }
+    ],
+    caps: [
+      { id: 'care', label: 'Patient care apps', short: 'patient care', help: 'Flow, Rounds, Ultrasound, OR, Treatment, Anesia and Forms. They share the same patients, so they open or close together.' },
+      { id: 'admit', label: 'Admit patients', short: 'admitting', help: 'Move a patient to Admitted, or add one as a direct admit. Needs the patient care apps.' },
+      { id: 'program', label: 'Graduate program', short: 'the program', help: 'Curriculum, Assets, Calendar, Interns and Mentors. Intern reviews stay open to everyone who reviews.' }
+    ],
+    template: {
+      admin: { care: true, admit: true, program: true }, management: { care: true, admit: true, program: true },
+      doctor: { care: true, admit: true, program: true }, intern: { care: true, admit: true, program: true },
+      liaison: { care: true, admit: true, program: true }, technician: { care: true, admit: false, program: true },
+      staff: { care: true, admit: false, program: true }
+    }
   },
   {
     id: 'system.test_note', area: 'Foundation', label: 'Test note',
