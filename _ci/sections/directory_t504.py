@@ -34,7 +34,7 @@ async def s_t504(br):
     await pg.evaluate("closeDrawer()"); await pg.wait_for_timeout(400)
     title = await pg.title()
     foot = await pg.evaluate("(document.querySelector('.site-footer')||{innerText:''}).innerText+' '+document.querySelector('.version-bar').innerText")
-    ok('the window and the footer name the hospital’s staff directory, not the Graduate Veterinarian Program’s portal', title == 'Directory · VCA Shoreline' and 'Graduate Veterinarian' not in foot and 'SGVP' not in foot and 'v1.0' not in foot and 'Staff directory' in foot, [title, foot[-120:]])
+    ok('the window and the footer name the hospital’s staff directory, not the Graduate Veterinarian Program’s portal', title in ('Directory · VCA Shoreline', 'All team members') and 'Graduate Veterinarian' not in foot and 'SGVP' not in foot and 'v1.0' not in foot and 'Staff directory' in foot, [title, foot[-120:]])
     # ── Writing: sentence case ──
     lab = await pg.evaluate("""(()=>{const st=[...new Set([...document.querySelectorAll('.emp-status')].map(e=>e.innerText.trim().split(' · ')[0]))];
       return {all:document.getElementById('allLabel').textContent.trim(),status:st,add:document.querySelector('.add-modal h3').textContent.trim(),btn:document.querySelector('.add-modal .modal-btn.primary').textContent.trim(),

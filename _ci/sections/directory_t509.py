@@ -39,7 +39,7 @@ async def s_t509(br):
     ok('a reporting chip says it opens the profile, then the role (it showed only the role)', (d['chip'] or '').startswith('Open profile · '), d['chip'])
     await pg.click('#drawer [onclick^="toggleFav"]'); await pg.wait_for_timeout(300)
     f2 = await pg.evaluate("[document.querySelector('#drawer [onclick^=\"toggleFav\"]').title,document.querySelector('#drawer [onclick^=\"toggleFav\"]').getAttribute('aria-label')]")
-    ok('the profile’s star follows its state, for the pointer and VoiceOver: “Remove from favorites”', f2 == ['Remove from favorites', 'Remove from favorites'], f2)
+    ok('the profile’s star follows its state: its tooltip says “Remove from favorites” (n528: its name stays “Favorite <name>”, and VoiceOver hears it pressed)', f2[0] == 'Remove from favorites' and (f2[1] or '').startswith('Favorite '), f2)
     st = await pg.evaluate("(()=>{const b=document.querySelector('#drawer [onclick^=toggleFav]');const r=b.getBoundingClientRect();const h=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {fill:b.querySelector('svg').getAttribute('fill'),pressed:b.getAttribute('aria-pressed'),reach:b.contains(h)}})()")
     ok('the profile’s star fills when starred (it stayed empty until the profile was reopened)', st['fill'] == 'currentColor' and st['pressed'] == 'true', st)
     ok('the message (“… added to favorites”) sits above the profile’s buttons and doesn’t cover the star (it did, for 4 s, at every size)', st['reach'], st)

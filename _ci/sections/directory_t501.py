@@ -36,8 +36,8 @@ async def s_t501(br):
         sch = await pg.evaluate("getComputedStyle(document.documentElement).colorScheme")
         ok(f'{look}: the page declares its colour scheme, so the date picker, lists and scroll bars match (it was “normal”)', sch == look, sch)
         # the Departments menu, with Surgery chosen
-        await pg.evaluate("(()=>{const d=document.querySelector('details.dept-menu');d.open=true;d.querySelectorAll('button.chip')[2].click();d.open=true})()"); await pg.wait_for_timeout(600)
-        mn = await pg.evaluate("""(f)=>{const cr=eval(f);const c=[...document.querySelectorAll('details.dept-menu button.chip')];const p=c.filter(e=>e.getAttribute('aria-pressed')==='true');
+        await pg.evaluate("(()=>{const d=document.querySelector('details.dept-menu');d.open=true;d.querySelector('button.chip[data-filter=Surgery]').click();d.open=true})()"); await pg.wait_for_timeout(600)
+        mn = await pg.evaluate("""(f)=>{const cr=eval(f);const c=[...document.querySelectorAll('details.dept-menu button.chip')];const p=c.filter(e=>e.getAttribute('aria-pressed')==='true'||e.getAttribute('aria-checked')==='true');   /* n518: the items are menuitemradio */
           return {n:c.length,min:Math.min(...c.map(e=>cr(e))),pressed:p.map(e=>e.innerText.trim()),bold:p.every(e=>+getComputedStyle(e).fontWeight>=700),others:c.filter(e=>!p.includes(e)).every(e=>+getComputedStyle(e).fontWeight<700),
             mark:p.map(e=>parseFloat(getComputedStyle(e,'::after').width)||0),none:c.filter(e=>!p.includes(e)).map(e=>getComputedStyle(e,'::after').content).every(x=>x==='none')}}""", CR501)
         ok(f'{look}: every item in the Departments menu reads at 4.5:1 or more (in light they were dark blocks at 2.3:1)', mn['n'] >= 8 and mn['min'] >= 4.5, mn)

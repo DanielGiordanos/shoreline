@@ -30,7 +30,7 @@ async def s_t515(br):
     n = await pg.evaluate("document.querySelectorAll('#orgView details.oc-o-group').length")
     await pg.click('#orgView details.oc-o-group >> nth=1 >> summary'); await pg.wait_for_timeout(300)
     a = await pg.evaluate(OPEN515)
-    await pg.click('#orgView [data-oclist]'); await pg.wait_for_timeout(500); await pg.click('#orgView [data-oclist]'); await pg.wait_for_timeout(600)
+    await pg.click('#orgView [data-occhart]' if await pg.evaluate("!!document.querySelector('#orgView [data-occhart]')") else '#orgView [data-oclist]'); await pg.wait_for_timeout(500); await pg.click('#orgView [data-oclist]'); await pg.wait_for_timeout(600)  # n520: Chart | List
     b = await pg.evaluate(OPEN515)
     await pg.evaluate("setView('directory')"); await pg.wait_for_timeout(400); await list515(pg)
     c = await pg.evaluate(OPEN515)
@@ -64,7 +64,7 @@ async def s_t515(br):
       return [document.getElementById('drawer').classList.contains('open'),b.getAttribute('aria-current'),getComputedStyle(b).backgroundColor]})()""")
     ok('the row whose profile is open stays marked in the outline (aria-current, a filled row)', r1[0] is True and r1[1] == 'true' and r1[2] == 'rgb(21, 122, 147)', r1)
     await pg.keyboard.press('Escape'); await pg.wait_for_timeout(500)
-    r2 = await pg.evaluate("document.querySelectorAll('#orgView [aria-current=\"true\"]').length")
+    r2 = await pg.evaluate("document.querySelectorAll('#orgView [aria-current=\"true\"]:not(.oc-card)').length")   # n528: the chart's chosen card is current too
     ok('…and is no longer marked once the profile closes', r2 == 0, r2)
 
     sec = await pg.evaluate(TOK515, '--text-secondary')
