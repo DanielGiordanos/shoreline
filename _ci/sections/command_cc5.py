@@ -40,6 +40,11 @@ REFUSE5 = """(function(){ if(window.top!==window) return; var db=firebase.firest
  db.collection=function(n){ var q=col.call(db,n); if(n!=='anesia_records'||!window.__refuse5) return q;
   (function wrap(x){ var w=x.where; x.where=function(a,op,c){ var y=w.call(x,a,op,c); wrap(y); return y; }; x.onSnapshot=function(okf,err){ setTimeout(function(){ err({code:'permission-denied'}); },0); return function(){}; }; })(q); return q; }; })();"""
 # another computer saves a change to a record, as Anesia does
+BOARD = """(()=>{const t=document.getElementById('ccPulseToday');if(!t)return null;const g=t.querySelector('.cc-tb-grid').getBoundingClientRect(),n=t.querySelector('.cc-tb-now').getBoundingClientRect();
+  return {rows:[...t.querySelectorAll('.cc-tb-row')].map(r=>r.querySelector('.cc-tb-name').textContent+':'+[...r.querySelectorAll('.cc-tb-seg')].map(x=>x.className.replace('cc-tb-seg ','')+(x.dataset.live?'*':'')).join(',')+(r.querySelector('.cc-tb-done')?'+done':'')+'|'+r.querySelector('.cc-tb-state b').textContent+'|'+(r.querySelector('.cc-tb-state small')||{}).textContent),
+    said:[...t.querySelectorAll('.cc-tb-row > .cc-sr')].map(x=>x.textContent),head:t.querySelector('.cc-tb-head .cc-note').textContent,key:[...t.querySelectorAll('.cc-tb-key li')].map(x=>x.textContent),
+    ticks:[...t.querySelectorAll('.cc-tb-ticks > span')].map(x=>x.textContent),minor:[...t.querySelectorAll('.cc-tb-ticks > span.is-minor')].map(x=>x.textContent),
+    now:t.querySelector('.cc-tb-now').style.left,nowTall:Math.round(n.height)>=Math.round(g.height)}})()"""
 SAVE = "([id,fn])=>{ const db=firebase.firestore(), r=JSON.parse(JSON.stringify(window.__fs['anesia_records/'+id])); new Function('r','T','V',fn)(r,window.__T,window.__V); return db.collection('anesia_records').doc(id).set(r); }"
 TILES5 = "(()=>{const o={};document.querySelectorAll('#ccPulseTiles .cc-stat').forEach(t=>{o[t.id.replace('ccPulse','')]=[t.querySelector('.cc-stat-value').textContent,t.querySelector('.cc-stat-sub').textContent]});return o})()"
 CARD = "id=>{const c=document.getElementById('ccCase-'+id); if(!c) return null; const q=s=>[...c.querySelectorAll(s)].map(x=>x.textContent); return {name:c.querySelector('h3').firstChild.textContent,tag:q('h3 .cc-tag').join(),about:q('.cc-case-who .cc-note').join(),proc:q('.cc-case-proc').join(),state:q('.cc-live').join(),time:q('.cc-case-time b').join(),side:q('.cc-case-time .cc-note').join(),vit:[...c.querySelectorAll('.cc-vital')].map(v=>v.querySelector('dt').textContent+' '+v.querySelector('b').textContent+' '+v.querySelector('small').textContent),lines:[...c.querySelectorAll('.cc-spark')].map(s=>s.querySelector('path')?1:0).join(''),ago:q('.cc-case-ago').join(),late:!!c.querySelector('.cc-case-ago.is-late'),chips:q('.cc-chips li'),notes:q('.cc-ins-note'),foot:q('.cc-case-foot .cc-note').join(),href:c.querySelector('.cc-case-foot a').getAttribute('href'),fresh:c.classList.contains('is-new')}}"
@@ -68,19 +73,26 @@ async def s_cc5(br):
     ok('A training record is marked; a vital never written is a dash with no trace; systolic stands in when there is no mean', a2 and a2['tag'] == 'Training' and a2['about'] == 'Cat · 4.2 kg · ASA I' and a2['vit'] == ['HR 160 bpm', 'RR – br/min', 'SpO₂ – %', 'EtCO₂ – mmHg', 'SAP 110 mmHg', 'Temp – °F']
        and a2['lines'] == '000000' and a2['foot'] == 'No events yet · Intern Sam' and a2['time'] == '30 min', a2)
     # Dec 9: the four fixes (Daniel: "Do the first four fixes")
-    tl = await p.evaluate("""(()=>{const t=document.getElementById('ccPulseToday'),lead=document.getElementById('ccPulseNow');if(!t)return null;
-      return {rows:[...t.querySelectorAll('.cc-tl-row')].map(r=>r.querySelector('.cc-tl-name').textContent+':'+[...r.querySelectorAll('.cc-tl-seg')].map(x=>x.className.replace('cc-tl-seg ','')+(x.dataset.live?'*':'')).join('+')),
-        ticks:[...t.querySelectorAll('.cc-tl-ticks > span')].map(x=>x.textContent),now:t.querySelector('.cc-tl-now').style.left,label:t.getAttribute('aria-label'),
-        key:[...t.querySelectorAll('.cc-tl-key > span')].map(x=>x.textContent),inLead:lead.contains(t),bg:getComputedStyle(lead).backgroundColor,
-        wide:Math.round(lead.getBoundingClientRect().width)===Math.round(document.getElementById('ccPulseTiles').getBoundingClientRect().width)}})()""")
-    ok('The lead tile is navy, takes the whole row, and carries today’s cases on one clock: anesthesia, recovery, finished, with now marked',
-       tl and tl['now'] in ('80%', '80.00%') and tl == {'rows': ['Juniper:is-was+is-was', 'Mochi:is-was+is-rec*', 'Biscuit:is-an*', 'Practice Cat:is-an*'], 'ticks': ['11 AM', '12 PM', '1 PM', '2 PM', '4 PM'], 'now': tl and tl['now'],
-              'label': 'Today: Juniper: anesthesia 11:00 AM to 12:10 PM, recovered by 12:50 PM; Mochi: anesthesia 1:00 PM to 2:40 PM, in recovery since 2:40 PM; Biscuit: anesthesia 1:48 PM, still under; Practice Cat: anesthesia 2:30 PM, still under.',
-              'key': ['Anesthesia', 'Recovery', 'Finished'], 'inLead': True, 'bg': 'rgb(16, 34, 74)', 'wide': True}, tl)
+    # Dec 9: the Today board (Daniel: "One shared clock across the top, and every case as a bar: planned, anesthesia, surgery, recovery, done")
+    tb = await p.evaluate(BOARD)
+    ok('The Today board: every case of the day on one clock, in order, each as a bar of its phases with its state in words; a case signed earlier today is there (asked for once), another hospital’s and yesterday’s are not',
+       tb and tb['rows'] == ['Signed Already:is-an+done|Done, signed|at 10:00 AM', 'Juniper:is-an,is-rec+done|Done, not signed|at 12:50 PM', 'Mochi:is-an,is-rec*|In recovery|since 2:40 PM',
+                             'Biscuit:is-an*,is-surg*|In surgery|since 2:14 PM', 'Practice Cat:is-an*|Under anesthesia|since 2:30 PM', 'Pepper:is-plan*|Planned|set up 2:50 PM']
+       and tb['head'] == '6 cases on one clock' and tb['key'] == ['Planned', 'Anesthesia', 'Surgery', 'Recovery', 'Done'], tb)
+    ok('One shared clock across the top: the hours, now marked through every row; a phone shows every third hour',
+       tb['ticks'] == ['9 AM', '11 AM', '1 PM', '5 PM'] and tb['minor'] == ['11 AM', '1 PM', '5 PM'] and tb['now'] in ('75%', '75.00%') and tb['nowTall'], {k: tb[k] for k in ('ticks', 'minor', 'now', 'nowTall')})
+    ok('Each row is spoken as a sentence: the patient, the procedure, the state, then each phase with its times',
+       tb['said'][3] == 'Biscuit, Dental with extractions: in surgery since 2:14 PM; anesthesia 1:48 PM on; surgery 2:14 PM on.'
+       and tb['said'][1] == 'Juniper, Dental: done, not signed at 12:50 PM; anesthesia 11:00 AM to 12:10 PM; recovery 12:10 PM to 12:50 PM.'
+       and tb['said'][4].startswith('Practice Cat, Spay, training: under anesthesia since 2:30 PM'), tb['said'])
+    lead = await p.evaluate("(()=>{const l=document.getElementById('ccPulseNow');return [getComputedStyle(l).backgroundColor, !!l.querySelector('.cc-tb, .cc-tl')]})()")
+    ok('The lead tile stays navy and holds only its count', lead == ['rgb(16, 34, 74)', False], lead)
     await p.evaluate("ccPulse.tick(Date.now()+10*60000)")
-    moved = await p.evaluate("[document.querySelector('.cc-tl-now').style.left, document.querySelector('#ccPulseToday [data-live]').style.width]")
+    moved = await p.evaluate("[document.querySelector('.cc-tb-now').style.left, document.querySelector('.cc-tb-nowlbl').style.left, document.querySelector('[data-rec=a1] .is-surg').style.width]")
     await p.evaluate("ccPulse.tick(Date.now())")      # back to the page's own time
-    ok('On the clock, now and the live bars move on by themselves', moved[0].startswith('83.3') and moved[1].endswith('%'), moved)
+    ok('On the clock, now and the live bars move on by themselves', moved[0].startswith('77.0') and moved[1] == moved[0] and moved[2].endswith('%'), moved)
+    await p.click('[data-rec=a1] button.cc-tb-who')
+    ok('A name on the board takes you to its case', await wait(p, "document.activeElement && document.activeElement.id==='ccCase-a1H'", 3000))
     tr = await p.evaluate("[...document.querySelectorAll('#ccCase-a1 .cc-vital')].map(v=>{const t=v.querySelector('.cc-trend');return v.dataset.k+':'+(t?t.textContent+'|'+t.getAttribute('aria-label'):'')})")
     ok('Each vital says which way it moved over the last 15 minutes, against the last reading at least that old, without judging it',
        tr == ['hr:↓ 3|down 3 in 15 minutes', 'rr:→ 0|no change in 15 minutes', 'spo2:→ 0|no change in 15 minutes', 'etco2:→ 0|no change in 15 minutes', 'map:↑ 4|up 4 in 15 minutes', 'temp:↓ 0.5|down 0.5 in 15 minutes']
@@ -101,6 +113,9 @@ async def s_cc5(br):
     ok('A time-out saved in Anesia shows what is still open, then done; a confirmation shows when', part and full)
     foot = await p.evaluate("(()=>{const f=document.querySelector('#ccCase-a1 .cc-case-foot'),t=f.querySelector('p').getBoundingClientRect(),a=f.querySelector('.cc-case-acts').getBoundingClientRect();return [Math.round(a.top)>=Math.round(t.bottom), Math.round(a.right)===Math.round(f.getBoundingClientRect().right)]})()")
     ok('Who is on the case has its own row, with the buttons under it at the end', foot == [True, True], foot)
+    await p.evaluate(SAVE, ['a6', "r.status='signed';"])
+    kept = await wait(p, "(()=>{const r=document.querySelector('#ccPulseToday [data-rec=a6] .cc-tb-state b');return !!r&&r.textContent==='Done, signed'})()", 4000)
+    ok('A case signed while Pulse is open leaves the lists but stays on the board, as done and signed', kept and await p.evaluate("!document.getElementById('ccPulseFinished')"))
 
     # as it happens
     await p.evaluate(SAVE, ['a1', "r.vitals.push(V('v5',15,0,{hr:88,rr:11,spo2:99,etco2:42,map:71,temp:98.9}))"])

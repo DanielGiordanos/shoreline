@@ -299,6 +299,33 @@ async function main() {
       b.set(pub(owner), pubDoc(7, { values: { hospital: h } })); b.set(asset(owner, id2), imgDoc(b2)); b.delete(draft(owner));
       await assertSucceeds(b.commit());
     });
+    /* ── Pulse alerts (Dec 9): the owner's own rules ── */
+    const alerts = (db, id) => doc(db, 'pvx_config', 'shoreline', 'owner', id || 'alerts');
+    const rule = { id: 'r1', kind: 'vital', key: 'map', op: 'below', value: 60, mins: 5, on: true };
+    const alertDoc = (uid, extra) => Object.assign({ rules: [rule], training: false, updated_at: serverTimestamp(), updated_by_uid: uid || 'owner-a' }, extra || {});
+    await check('alerts: the owner saves and reads his own, on any sign-in age (a preference, not a publish)', async () => {
+      await assertSucceeds(setDoc(alerts(owner), alertDoc()));
+      await assertSucceeds(setDoc(alerts(ownerStale), alertDoc(null, { training: true })));
+      await assertSucceeds(getDoc(alerts(owner)));
+    });
+    await check('alerts: nobody else reads or writes them: admin, management, doctor, reviewer, an inactive owner, another hospital\'s owner, unlisted, signed out', async () => {
+      for (const db of [admin, mgmt, dr, rev, ownerOff, ownerOther, unlisted, anon]) {
+        await assertFails(getDoc(alerts(db)));
+        await assertFails(setDoc(alerts(db), alertDoc('owner-a')));
+      }
+    });
+    await check('alerts: one document only, its fields only, at most 20 rules, stamped truthfully; never deleted', async () => {
+      await assertFails(setDoc(alerts(owner, 'other'), alertDoc()));
+      await assertFails(setDoc(alerts(owner), alertDoc(null, { extra: 1 })));
+      await assertFails(setDoc(alerts(owner), alertDoc(null, { rules: 'map < 60' })));
+      await assertFails(setDoc(alerts(owner), alertDoc(null, { rules: Array.from({ length: 21 }, (_, i) => Object.assign({}, rule, { id: 'r' + i })) })));
+      await assertSucceeds(setDoc(alerts(owner), alertDoc(null, { rules: Array.from({ length: 20 }, (_, i) => Object.assign({}, rule, { id: 'r' + i })) })));
+      await assertFails(setDoc(alerts(owner), alertDoc(null, { training: 'yes' })));
+      await assertFails(setDoc(alerts(owner), alertDoc('someone-else')));
+      await assertFails(setDoc(alerts(owner), alertDoc(null, { updated_at: new Date(0) })));
+      await assertFails(deleteDoc(alerts(owner)));
+      await assertFails(getDocs(collection(owner, 'pvx_config', 'shoreline', 'owner')));   /* read by its address, never listed */
+    });
     process.stdout.write('Passed ' + passed + ' Command Center authorization tests.\n');
   } finally {
     await env.cleanup();
