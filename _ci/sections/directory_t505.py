@@ -66,7 +66,7 @@ async def s_t505(br):
       for(let i=0;i<40&&photos[{ids[0]}]===before;i++)await new Promise(r=>setTimeout(r,100));await new Promise(r=>setTimeout(r,200));const ph=photos[{ids[0]}]||'';
       const im=new Image();await new Promise(r=>{{im.onload=im.onerror=r;im.src=ph}});const t=__toast();
       return {{had:!!before,type:ph.slice(0,15),kb:Math.round(ph.length/1024),w:im.naturalWidth,h:im.naturalHeight,t,shown:!!document.querySelector('{sel(ids[0])} .emp-avatar img'),kept:(localStorage.getItem('dir_photos')||'').includes(ph.slice(0,60))}}}})()""")
-    ok('editing: a dropped photo becomes that person’s photo, made small enough to keep (512 pt at most)', p['type'] == 'data:image/jpeg' and max(p['w'], p['h']) == 512 and p['kb'] < 200 and p['shown'] and p['kept'], p)
+    ok('editing: a dropped photo becomes that person’s photo, made small enough to keep (n534: the square its circle shows, 256–512 px a side)', p['type'] == 'data:image/jpeg' and p['w'] == p['h'] and 256 <= p['w'] <= 512 and p['kb'] < 200 and p['shown'] and p['kept'], p)
     ok('a new photo says “Photo updated” with Undo', p['t']['text'] == 'Photo updated' and p['t']['undo'], p['t'])
     u = await pg.evaluate(f"""(async()=>{{[...document.querySelectorAll('#toast button')].find(b=>b.textContent.trim()==='Undo').click();await new Promise(r=>setTimeout(r,300));return {{left:!!photos[{ids[0]}],img:!!document.querySelector('{sel(ids[0])} .emp-avatar img'),t:__toast().text}}}})()""")
     ok('Undo takes the photo off again', not u['left'] and not u['img'], u)

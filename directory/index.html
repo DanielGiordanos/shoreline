@@ -1,6 +1,59 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script id="pvx-n534-early">
+/* PVX-N534 · HIG Images, Inclusion: a name's letters and a photo's pixels.
+   Loaded before every other script, because the first list is drawn while the page is still being read. */
+(function(W){
+  /* the first letter as people see it: a whole character, never half of one (é made of e + ´, an emoji, 𝒜) */
+  var SEG;
+  function g1(s){
+    s=String(s||'').trim(); if(!s) return '';
+    try{ if(SEG===undefined) SEG=(W.Intl && Intl.Segmenter)?new Intl.Segmenter(undefined,{granularity:'grapheme'}):null;
+         if(SEG){ var it=SEG.segment(s)[Symbol.iterator]().next(); if(!it.done) return it.value.segment; } }catch(e){}
+    return Array.from(s)[0]||'';
+  }
+  function up(s){ try{ return s.toLocaleUpperCase(); }catch(e){ return s.toUpperCase(); } }
+  /* the letter a name is filed under: Á with A, É with E; a name that starts outside A–Z goes under # */
+  function base(s){ try{ return s.normalize('NFD').replace(/[̀-ͯ]/g,''); }catch(e){ return s; } }
+  function letter(name){ var b=up(base(g1(name))); return /^[A-Z]$/.test(b)?b:'#'; }
+  /* a person's initials follow their name. Kept as stored while every stored letter still starts a word of the
+     name (so "Amanda Van Kuren" keeps AK); once the name changes, they are made again from it. */
+  function words(n){ return String(n||'').trim().split(/\s+/).filter(Boolean); }
+  function made(n){ var w=words(n); return up(g1(w[0]||'?')+(w.length>1?g1(w[1]):'')); }
+  function initials(emp){
+    emp=emp||{}; var stored=String(emp.initials||'').replace(/\d/g,''), w=words(emp.name);
+    if(stored && w.length){
+      var starts=w.map(function(x){ return up(base(g1(x))); });
+      var ok=Array.from(stored).every(function(ch){ return starts.indexOf(up(base(ch)))>=0; });
+      if(ok) return stored;
+    }
+    return made(emp.name);
+  }
+  function pair(first,last){ return up(g1(first)+g1(last)); }
+  /* a photo is kept as the square its circle shows (a 76-pt card circle needs 228 px at 3×), halved until it is
+     512 px or less: every step averages exactly four pixels into one, so fine detail turns into its true colour
+     instead of banding. A photo already that small keeps its own pixels. */
+  function square(img){
+    var w=img.naturalWidth||1, h=img.naturalHeight||1, s=Math.min(w,h);
+    var src=img, x=(w-s)/2, y=(h-s)/2, cw=s, cur=s, c, g;
+    while(cur>512){
+      var n=Math.round(cur/2); c=document.createElement('canvas'); c.width=c.height=n; g=c.getContext('2d');
+      g.imageSmoothingEnabled=true; g.imageSmoothingQuality='high'; g.drawImage(src,x,y,cw,cw,0,0,n,n);
+      src=c; x=0; y=0; cw=n; cur=n;
+    }
+    var o=document.createElement('canvas'); o.width=o.height=cur; g=o.getContext('2d');
+    g.fillStyle='#fff'; g.fillRect(0,0,cur,cur); g.drawImage(src,x,y,cw,cw,0,0,cur,cur);
+    return o.toDataURL('image/jpeg',0.86);
+  }
+  function unreadable(file){
+    var t=((file&&file.type)||'')+' '+((file&&file.name)||'');
+    return /heic|heif/i.test(t) ? 'This browser can’t open HEIC photos. Choose a JPEG or PNG, or add the photo in Safari.'
+                                : 'The photo couldn’t be read. Choose a JPEG or PNG.';
+  }
+  W.pvxN534Letter=letter; W.pvxN534Initials=initials; W.pvxN534Pair=pair; W.pvxN534Square=square; W.pvxN534Unread=unreadable;
+})(window);
+</script>
 <script src="/assets/pvx-appearance.js?v=110011ea35"></script>
 <script id="pvx-n225-text">
 /* PVX-N225 - Dynamic Type: on iPhone and iPad the page's text follows the system text size (-apple-system-body is 17 pt
@@ -4051,7 +4104,7 @@ const font_size = Math.round(parseInt(size)*0.3);
 const photo = photos[emp.id];
 const inner = photo
 ?`<img src="${photo}" alt="" decoding="async" data-pvx-n512>`
-:`<span style="font-size:${font_size}px;">${emp.initials.replace(/\d/g,'')}</span>`;
+:`<span style="font-size:${font_size}px;">${escH(pvxN534Initials(emp))}</span>`;
 /* PVX-N500: the dot is the schedule's "On Today", nothing else; the card says it in words beside it */
 var _st500 = null; try{ _st500 = empStatus(emp); }catch(e){}
 const isOnline = !!(_st500 && _st500.state==='on');
@@ -4219,7 +4272,7 @@ const photo = photos[id];
 
 const avatarInner = photo
 ?`<img src="${photo}" alt="" decoding="async" data-pvx-n512 style="width:100%;height:100%;object-fit:cover;border-radius:50%;">`
-:`<span>${emp.initials.replace(/\d/g,'')}</span>`;
+:`<span>${escH(pvxN534Initials(emp))}</span>`;
 document.getElementById('drawerHero').innerHTML =`
     <div class="drawer-avatar-ring">
       <div class="drawer-avatar">${avatarInner}</div>
@@ -4439,7 +4492,7 @@ const lastName  = document.getElementById('f-lastName').value.trim();
 if(!firstName && !lastName) { showToast('Enter a first or last name.',{error:true}); try{document.getElementById('f-firstName').focus()}catch(_){} return; }
 if(window.pvxN505Check && !pvxN505Check()) return; /* PVX-N505: an email, phone number and extension are checked before they're saved */
 const fullName  = [firstName,lastName].filter(Boolean).join(' ');
-const initials  = [firstName[0]||'', lastName[0]||''].join('').toUpperCase();
+const initials  = pvxN534Pair(firstName,lastName);
 const newId     = Math.max(...EMPLOYEES.map(e=>e.id)) + 1;
 const newEmp = {
 id:newId, name:fullName, initials,
@@ -7161,7 +7214,7 @@ function escA(s){ return escH(s); }
 function byId(id){ id=Number(id); return EMPLOYEES.find(e=>e.id===id)||null; }
 function firstName(emp){ return (emp.name||'').split(' ')[0]; }
 function staffSlug(emp){ return emp.staffId || String(emp.name||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''); }
-function empInitials(emp){ return (emp.initials||'').replace(/\d/g,'') || (emp.name||'?').split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(); }
+function empInitials(emp){ return pvxN534Initials(emp); }   /* PVX-N534 */
 function smallAvatar(emp, cls){ const ph=photos[emp.id]; return`<span class="${cls||'pc-av'}" aria-hidden="true">${ph?`<img src="${ph}" alt="">`:escH(empInitials(emp))}</span>`; }
 function uid(prefix){ return (prefix||'id')+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7); }
 function reducedMotion(){ return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); }
@@ -8126,15 +8179,15 @@ transition:color .12s ease,transform .16s ease,width .18s ease,height .18s ease,
 </style>
 <script id="az-index-js">
 (function(){
-var LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+var LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ#'.split('');   /* PVX-N534: # for names that start outside A–Z */
 var bar=document.createElement('nav'); bar.className='az-bar'; bar.setAttribute('aria-label','Jump to letter');
-LETTERS.forEach(function(L){var b=document.createElement('button');b.type='button';b.className='az-let';b.textContent=L;b.dataset.letter=L;b.setAttribute('aria-label','Jump to '+L);bar.appendChild(b);});
+LETTERS.forEach(function(L){var b=document.createElement('button');b.type='button';b.className='az-let';b.textContent=L;b.dataset.letter=L;b.setAttribute('aria-label',L==='#'?'Jump to other names':'Jump to '+L);if(L==='#')b.title='Names that don’t start with A to Z';bar.appendChild(b);});
 document.body.appendChild(bar);
 function cards(){return Array.prototype.slice.call(document.querySelectorAll('#empGrid .emp-card:not(.search-hidden), #favGrid .emp-card:not(.search-hidden)'));}
 function nameOf(c){var n=c.querySelector('.emp-name');return n?(n.textContent||'').trim():'';}
-function firstFor(L){var cs=cards();for(var i=0;i<cs.length;i++){if(nameOf(cs[i]).charAt(0).toUpperCase()===L)return cs[i];}return null;}
+function firstFor(L){var cs=cards();for(var i=0;i<cs.length;i++){if(pvxN534Letter(nameOf(cs[i]))===L)return cs[i];}return null;}
 bar.addEventListener('click',function(e){var b=e.target.closest('.az-let');if(!b)return;var c=firstFor(b.dataset.letter);if(c){c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.add('az-flash');setTimeout(function(){c.classList.remove('az-flash');},900);}});
-function update(){var present={};cards().forEach(function(c){var ch=nameOf(c).charAt(0).toUpperCase();if(ch)present[ch]=1;});Array.prototype.forEach.call(bar.querySelectorAll('.az-let'),function(b){var empty=!present[b.dataset.letter];b.classList.toggle('az-empty',empty);b.disabled=empty;});azRove();}
+function update(){var present={};cards().forEach(function(c){var ch=nameOf(c)?pvxN534Letter(nameOf(c)):'';if(ch)present[ch]=1;});Array.prototype.forEach.call(bar.querySelectorAll('.az-let'),function(b){var empty=!present[b.dataset.letter];b.classList.toggle('az-empty',empty);b.disabled=empty;});azRove();}
 /* DTA-D03 n134: one Tab stop; arrows, Home and End move between letters that have entries; Enter/Space jumps */
 function azRove(){var ls=Array.prototype.filter.call(bar.querySelectorAll('.az-let'),function(b){return !b.disabled;});var cur=ls.filter(function(b){return b.tabIndex===0;})[0]||ls[0];ls.forEach(function(b){b.tabIndex=(b===cur)?0:-1;});}
 bar.addEventListener('keydown',function(e){var k=e.key;if(k==='Enter'||k===' '){e.stopPropagation();return;}/* the page's card navigation must not also act on these keys */ if(k!=='ArrowDown'&&k!=='ArrowUp'&&k!=='Home'&&k!=='End')return;e.stopPropagation();var ls=Array.prototype.filter.call(bar.querySelectorAll('.az-let'),function(b){return !b.disabled;});if(!ls.length)return;e.preventDefault();var i=ls.indexOf(document.activeElement);var j=k==='Home'?0:k==='End'?ls.length-1:k==='ArrowDown'?Math.min(ls.length-1,i+1):Math.max(0,i-1);ls.forEach(function(b,x){b.tabIndex=x===j?0:-1;});ls[j].focus();});
@@ -8958,17 +9011,14 @@ html body .emp-card.n505-drag{opacity:.55}
     if(!file || !person(id)) return;
     if(!/^image\//.test(file.type||'')){ toast('That file isn’t an image. Choose a photo, such as a JPEG or PNG.',{error:true}); return; }
     try{ pvxN529Busy(id,true); }catch(_){}   /* n529: the well shows a spinner while the photo is prepared */
-    var img=new Image(), rd=new FileReader(), unread=function(){ try{ pvxN529Busy(id,false); }catch(_){} toast('The photo couldn\u2019t be read. Choose a JPEG or PNG.',{error:true}); };
+    var img=new Image(), rd=new FileReader(), unread=function(){ try{ pvxN529Busy(id,false); }catch(_){} toast(pvxN534Unread(file),{error:true}); };
     img.onload=function(){
       var data='';
       try{
-        var w=img.naturalWidth||1, h=img.naturalHeight||1, k=Math.min(1, 512/Math.max(w,h));
-        var c=document.createElement('canvas'); c.width=Math.max(1,Math.round(w*k)); c.height=Math.max(1,Math.round(h*k));
-        var g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.drawImage(img,0,0,c.width,c.height);
-        data=c.toDataURL('image/jpeg',0.86);
+        data=pvxN534Square(img);   /* PVX-N534: the square its circle shows, 512 px, shrunk in halves */
       }catch(e){}
       try{ pvxN529Busy(id,false); }catch(_){}
-      if(!/^data:image\//.test(data)){ toast('The photo couldn’t be read. Choose a JPEG or PNG.',{error:true}); return; }
+      if(!/^data:image\//.test(data)){ toast(pvxN534Unread(file),{error:true}); return; }
       setPhoto(id, data);
     };
     img.onerror=unread; rd.onerror=unread;
@@ -9789,7 +9839,7 @@ html body #shortcutsOverlay .kbd-keys{display:inline-flex;align-items:center}
     out+='<table class="n510-list"><thead><tr><th scope="col">Name</th><th scope="col">Department</th><th scope="col">Phone</th><th scope="col">Ext.</th><th scope="col">Email</th></tr></thead><tbody>';
     var letter='';
     rows.forEach(function(e){
-      var L=String(e.name||'?').charAt(0).toUpperCase();
+      var L=pvxN534Letter(e.name||'?');
       if(L!==letter){ letter=L; out+='<tr class="n510-letter"><th colspan="5" scope="rowgroup">'+h(L)+'</th></tr>'; }
       out+='<tr><th scope="row"><span class="n510-name">'+h(e.name)+'</span>'+(e.title?'<span class="n510-role">'+h(e.title)+'</span>':'')+'</th>'
         +'<td>'+h(e.dept||'')+'</td><td class="n510-num">'+h(e.phone||'')+'</td><td class="n510-num">'+h(e.ext||'')+'</td><td class="n510-mail">'+h(e.email||'')+'</td></tr>';
@@ -12634,6 +12684,329 @@ body:not(.dark) .n530-ic li{border-top-color:rgba(60,60,67,.14)}
   function go(){ hook(); hookOpen(); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(go,0); }); else setTimeout(go,0);
   W.pvxN530=true;
+})();
+</script>
+<style id="pvx-n531-css">
+/* PVX-N531 · HIG Focus and selection: one indicator. The card's focus ring (n136, as everywhere) shows where the
+   keyboard is; the old keyboard selection no longer draws a second outline beside it. */
+html body .emp-card.kbd-sel{outline:none;box-shadow:none}
+html body .emp-card.kbd-sel:has(.emp-open:focus-visible){outline:2px solid var(--cyan-ink,#0F6B82);outline-offset:3px}
+html body.dark .emp-card:has(.emp-open:focus-visible){outline-color:#38BDD2}
+/* the search field's focus is a ring people can see (it was a 2 px glow at 8–10 % and a faint border) */
+html body .fs-search .fs-bar:focus-within{border-color:#0F6B82;box-shadow:0 0 0 1px #0F6B82,0 1px 3px rgba(60,80,120,.10)}
+html body.dark .fs-search .fs-bar:focus-within{border-color:#38BDD2;box-shadow:0 0 0 1px #38BDD2}
+@media (forced-colors:active){ html body .fs-search .fs-bar:focus-within{outline:2px solid Highlight;outline-offset:1px} }
+/* the chart zooms with a pinch, so the page doesn't */
+html body #orgView .oc-viewport{touch-action:pan-x pan-y}
+</style>
+<script id="pvx-n531-js">
+/* PVX-N531: Directory against the HIG's Focus and selection, Gestures and Keyboards.
+   One focus in the list of people: the arrow keys move the keyboard focus itself from person to person (the
+   highlight is the focus ring, never a second marker); Tab reaches each list once, at the person you were on;
+   a redraw (a search, starring someone, a change from elsewhere) keeps the focus on the same person; the arrow
+   keys move between people only when the focus is on a person or on nothing, so tabs and the A–Z index keep
+   their own arrows; Space presses the focused control, as everywhere; the search field shows a ring when focused.
+   Gestures: pinching on a trackpad or a touch screen zooms the Organization chart, around the fingers. */
+(function(){
+  var W=window, D=document;
+  var GRIDS=['favGrid','empGrid'];
+  var CTRL='button,a[href],input,select,textarea,[tabindex]';
+  function editing(){ try{ return !!dirEditMode; }catch(e){ return D.body.classList.contains('dir-edit'); } }
+  function reduce(){ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } }
+  function shown(c){ return !c.classList.contains('search-hidden') && c.getClientRects().length>0; }
+  function cards(){ var out=[]; GRIDS.forEach(function(g){ var el=D.getElementById(g); if(el) [].forEach.call(el.querySelectorAll('.emp-card'),function(c){ if(shown(c)) out.push(c); }); }); return out; }
+  function cardOf(el){ return el&&el.closest?el.closest('#favGrid .emp-card,#empGrid .emp-card'):null; }
+  function main(c){ return c.querySelector('.emp-open')||c.querySelector('input,button:not([tabindex="-1"]),a[href]')||c.querySelector(CTRL); }
+  function kind(el){ var c=String(el.className&&el.className.baseVal!==undefined?el.className.baseVal:el.className||'').split(/\s+/)[0]; return el.tagName+'.'+c+(el.dataset&&el.dataset.field?'['+el.dataset.field+']':''); }
+
+  /* ── where the keyboard is in the list: the person, the control, and the list ── */
+  var at={id:null, grid:null, kind:null, el:null, idx:0, kb:false};
+  var keyed=0;
+  D.addEventListener('keydown',function(){ keyed=Date.now(); },true);
+  D.addEventListener('pointerdown',function(){ keyed=0; },true);
+  function mark(c){ cards().forEach(function(x){ x.classList.toggle('kbd-sel', x===c); }); }
+  D.addEventListener('focusin',function(e){
+    var c=cardOf(e.target);
+    if(c){ var l=cards(); at={id:c.dataset.id, grid:c.parentNode&&c.parentNode.id, kind:kind(e.target), el:e.target, idx:Math.max(0,l.indexOf(c)), kb:Date.now()-keyed<800};
+      try{ dirSel=Array.prototype.indexOf.call(D.querySelectorAll('.emp-card'),c); }catch(_){}
+      mark(c); rove(); }
+    else { mark(null); try{ dirSel=-1; }catch(_){} if(e.target!==D.body) at.el=null; }
+  });
+
+  /* ── Tab reaches each list once: only the current person's controls are in the Tab order ── */
+  function rove(){
+    GRIDS.forEach(function(g){
+      var el=D.getElementById(g); if(!el) return;
+      var list=[].filter.call(el.querySelectorAll('.emp-card'),shown);
+      var cur=editing()?null:(list.filter(function(c){ return c.dataset.id===at.id&&at.grid===g; })[0]||list.filter(function(c){ return c.dataset.id===at.id; })[0]||list[0]);
+      [].forEach.call(el.querySelectorAll('.emp-card'),function(c){
+        var out=!editing()&&c!==cur;
+        [].forEach.call(c.querySelectorAll(CTRL),function(x){
+          if(out){ if(!x.hasAttribute('data-n531t')){ x.setAttribute('data-n531t',x.hasAttribute('tabindex')?x.getAttribute('tabindex'):''); x.setAttribute('tabindex','-1'); } }
+          else if(x.hasAttribute('data-n531t')){ var o=x.getAttribute('data-n531t'); x.removeAttribute('data-n531t'); if(o==='') x.removeAttribute('tabindex'); else x.setAttribute('tabindex',o); }
+        });
+      });
+    });
+  }
+  W.pvxN531Rove=rove;
+
+  /* ── a redraw keeps the focus on the same person, and the same control ── */
+  function restore(){
+    if(!at.el||at.el.isConnected) return;
+    var a=D.activeElement; if(a&&a!==D.body&&a!==D.documentElement) return;
+    if(D.body.classList.contains('drawer-open')) return;
+    var l=cards(); if(!l.length){ at.el=null; return; }
+    var same=l.filter(function(c){ return c.dataset.id===at.id; }), c=same.filter(function(x){ return x.parentNode.id===at.grid; })[0]||same[0];
+    if(!c){ if(!at.kb){ at.el=null; return; } c=l[Math.min(at.idx,l.length-1)]; }   /* gone (a search): the person now in its place, after keyboard use only */
+    var t=[].filter.call(c.querySelectorAll(CTRL),function(x){ return kind(x)===at.kind; })[0]||main(c);
+    if(t){ var kb=at.kb; rove(); try{ t.focus({preventScroll:true, focusVisible:kb}); }catch(e){ t.focus(); } }
+  }
+  var due=false;
+  function soon(){ if(due) return; due=true; Promise.resolve().then(function(){ due=false; restore(); rove(); }); }
+  function watch(){ GRIDS.forEach(function(g){ var el=D.getElementById(g); if(el) new MutationObserver(soon).observe(el,{childList:true,subtree:true,attributes:true,attributeFilter:['class']}); }); }
+
+  /* ── the arrow keys move the focus itself, and only from a person or from nothing ── */
+  function free(){ var a=D.activeElement; return !a||a===D.body||a===D.documentElement||!!cardOf(a); }
+  function go(c){
+    var t=main(c); if(!t) return;
+    at.id=c.dataset.id; at.grid=c.parentNode.id; rove();
+    try{ t.focus({preventScroll:true, focusVisible:true}); }catch(e){ t.focus(); }
+    c.scrollIntoView({block:'nearest', behavior:reduce()?'auto':'smooth'});
+  }
+  function from(){ var c=cardOf(D.activeElement); if(c&&shown(c)) return c; var l=cards(); return null; }
+  W.dirMove=function(d){
+    if(!free()) return;
+    var l=cards(); if(!l.length) return;
+    var c=from();
+    if(!c){ go(d>0?l[0]:l[l.length-1]); return; }
+    if(Math.abs(d)===1){ var i=l.indexOf(c)+d; if(i>=0&&i<l.length) go(l[i]); return; }
+    /* up and down: the nearest person in the row above or below, even across lists */
+    var r=c.getBoundingClientRect(), cx=r.left+r.width/2, best=null, bt=null, bd=1e9;
+    l.forEach(function(x){ if(x===c) return; var q=x.getBoundingClientRect();
+      var below=q.top>r.top+4, above=q.top<r.top-4; if(d>0?!below:!above) return;
+      if(bt===null||(d>0?q.top<bt-4:q.top>bt+4)){ bt=q.top; bd=1e9; best=null; }
+      if(Math.abs(q.top-bt)<=4){ var dx=Math.abs(q.left+q.width/2-cx); if(dx<bd){ bd=dx; best=x; } } });
+    if(best) go(best);
+  };
+  W.dirCols=function(){ return 2; };   /* sign only: dirMove finds the row itself */
+  W.dirHighlight=function(){};
+  W.dirFavSel=function(){};             /* Space presses the focused control; the star is in each person's Tab stops */
+  W.dirOpenSel=function(){ var c=from(); if(c){ var id=parseInt(c.dataset.id,10); if(!isNaN(id)) openDrawer(id); } };
+
+  /* ── the shortcuts card says what Space does now ── */
+  function card(){
+    var list=D.querySelector('#shortcutsOverlay .kbd-list'); if(!list) return;
+    [].forEach.call(list.querySelectorAll('.kbd-row'),function(r){
+      var d=r.querySelector('.kbd-desc'); if(!d) return;
+      if(d.textContent==='Add or remove a favorite') r.remove();
+      else if(d.textContent==='Open the selected person’s profile'){
+        d.textContent='Open the person’s profile';
+        var k=r.querySelector('.kbd-keys'); if(k&&!/Space/.test(k.textContent)) k.insertAdjacentHTML('beforeend','<span class="n509-or">or</span><kbd>Space</kbd>');
+      }
+    });
+  }
+  var ts=W.toggleShortcuts;
+  if(ts){ W.toggleShortcuts=function(){ var r=ts.apply(this,arguments); card(); return r; }; }
+
+  /* ── Gestures: a pinch zooms the Organization chart, around the fingers ── */
+  function vp(){ return D.querySelector('#orgView .oc-viewport'); }
+  function scaleNow(){ var c=D.querySelector('#orgView .oc-canvas'); var m=c&&/scale\(([\d.]+)\)/.exec(c.style.transform||''); return m?parseFloat(m[1]):1; }
+  var acc=0, busy=false;
+  function step(dir, fx, fy){
+    var v=vp(); if(!v||busy) return;
+    var b=D.querySelector('#orgView [data-zoom="'+(dir>0?'in':'out')+'"]'); if(!b||b.getAttribute('aria-disabled')==='true') return;
+    var s0=scaleNow(), x=v.scrollLeft+fx, y=v.scrollTop+fy, a=D.activeElement, keep=a&&v.contains(a)?a.getAttribute('data-oc'):null, out=!(a&&D.getElementById('orgView').contains(a));
+    busy=true; b.click(); busy=false;
+    var s1=scaleNow(); if(s1===s0) return;
+    var n=vp(); if(n){ var k=s1/s0; n.scrollLeft=x*k-fx; n.scrollTop=y*k-fy; }
+    if(keep){ var o=D.querySelector('#orgView .oc-card[data-oc="'+keep+'"]'); if(o) o.focus({preventScroll:true}); }
+    else if(out&&a&&a.isConnected){ try{ a.focus({preventScroll:true}); }catch(e){} }
+    else if(n){ n.focus({preventScroll:true}); }
+  }
+  function focal(e,v){ var r=v.getBoundingClientRect(); return [Math.max(0,Math.min(r.width,(e.clientX||r.left+r.width/2)-r.left)), Math.max(0,Math.min(r.height,(e.clientY||r.top+r.height/2)-r.top))]; }
+  /* trackpad pinch in Chrome and Edge, and ctrl + wheel */
+  D.addEventListener('wheel',function(e){
+    if(!e.ctrlKey) return; var v=vp(); if(!v||!v.contains(e.target)) return;
+    e.preventDefault(); acc+=-e.deltaY*(e.deltaMode===1?16:1);
+    var f=focal(e,v);
+    while(Math.abs(acc)>=40){ var d=acc>0?1:-1; acc-=d*40; step(d,f[0],f[1]); }
+  },{passive:false});
+  /* trackpad pinch in Safari, and a two-finger pinch on iPhone and iPad */
+  var g0=1, gf=null;
+  D.addEventListener('gesturestart',function(e){ var v=vp(); if(!v||!v.contains(e.target)) return; e.preventDefault(); g0=1; gf=focal(e,v); },{passive:false});
+  D.addEventListener('gesturechange',function(e){ if(!gf) return; e.preventDefault();
+    var r=e.scale/g0; if(r>1.15){ g0=e.scale; step(1,gf[0],gf[1]); } else if(r<1/1.15){ g0=e.scale; step(-1,gf[0],gf[1]); } },{passive:false});
+  D.addEventListener('gestureend',function(e){ if(gf){ e.preventDefault(); gf=null; } },{passive:false});
+
+  function init(){ watch(); rove(); card(); }
+  if(D.readyState==='loading') D.addEventListener('DOMContentLoaded',init); else init();
+  W.pvxN531=true;
+})();
+</script>
+<style id="pvx-n532-css">
+/* PVX-N532 · HIG Pointing devices, Apple Pencil and Scribble */
+/* hover over a column of letters tints them; it never grows one over its neighbours (it was scale 1.55 on 1 pt gaps) */
+html body .az-let:hover{transform:none!important;background:rgba(56,189,210,.14);border-radius:6px}
+html body:not(.dark) .az-let:hover{background:rgba(15,107,130,.10);color:#0F6B82}
+/* a control that can't act shows the arrow; the no-entry pointer is for a drop that isn't allowed */
+html body .qa-btn.qa-none,html body .drawer-action-btn[disabled]{cursor:default}
+/* the Organization chart can be dragged with a mouse or trackpad, as a finger drags it */
+html body #orgView .oc-viewport.n532-pan{cursor:grab}
+html body #orgView .oc-viewport.n532-panning,html body #orgView .oc-viewport.n532-panning *{cursor:grabbing!important;-webkit-user-select:none;user-select:none}
+/* on touch, a field keeps the room for its Clear button from the moment it's focused, so writing never narrows it */
+@media (pointer:coarse){ html body :is(.n527-wrap,.n525-wrap)>input:focus{padding-right:44px!important} }
+</style>
+<script id="pvx-n532-js">
+/* PVX-N532: Directory against the HIG's Pointing devices and Apple Pencil and Scribble.
+   - A sheet stays where it opened: a centred sheet that grew or shrank while someone was writing (the usual email's
+     note appearing under the name) moved every field by half the change; it now keeps its top and grows downward.
+   - The Organization chart drags with a mouse or trackpad (open hand, closed hand while dragging), as a finger
+     drags it; dragging its background selected the toolbar's text instead. */
+(function(){
+  var W=window, D=document;
+  var SHEETS=[['#addModalOverlay','.add-modal'],['#schedScrim','.sched-panel'],['.dx-scrim','.dx-panel']];
+  function phone(){ try{ return matchMedia('(max-width:600px)').matches; }catch(e){ return false; } }
+
+  /* ── a sheet keeps its place while its contents change ── */
+  function hold(scrim,panel){
+    if(!scrim.classList.contains('show')||phone()) return;
+    if(panel.dataset.n532) return;
+    var cs=getComputedStyle(scrim); if(cs.alignItems!=='center') return;
+    var top=panel.offsetTop, pt=parseFloat(cs.paddingTop)||0;      /* layout position: open animations don't count */
+    if(!(top>0)) return;
+    panel.dataset.n532=String(top);
+    scrim.style.alignItems='flex-start';
+    panel.style.marginTop=(top-pt)+'px';
+    panel.style.maxHeight='calc(100% - '+(top+pt)+'px)';
+  }
+  function free(scrim,panel){
+    if(!panel.dataset.n532) return;
+    delete panel.dataset.n532; scrim.style.alignItems=''; panel.style.marginTop=''; panel.style.maxHeight='';
+  }
+  function each(fn){ SHEETS.forEach(function(S){ [].forEach.call(D.querySelectorAll(S[0]),function(sc){ var p=sc.querySelector(S[1]); if(p) fn(sc,p); }); }); }
+  function watch(){
+    each(function(sc,p){
+      new MutationObserver(function(){
+        if(sc.classList.contains('show')) requestAnimationFrame(function(){ requestAnimationFrame(function(){ hold(sc,p); }); });
+        else free(sc,p);
+      }).observe(sc,{attributes:true,attributeFilter:['class']});
+      if(sc.classList.contains('show')) hold(sc,p);
+    });
+  }
+  /* a new window size or orientation centres it again, then holds */
+  var rz=0;
+  W.addEventListener('resize',function(){ clearTimeout(rz); rz=setTimeout(function(){ each(function(sc,p){ if(sc.classList.contains('show')){ free(sc,p); hold(sc,p); } }); },120); });
+  W.pvxN532Hold=hold;
+
+  /* ── the chart drags with a mouse or trackpad ── */
+  function vp(t){ return t&&t.closest?t.closest('#orgView .oc-viewport'):null; }
+  function over(v){ return v.scrollWidth>v.clientWidth+1||v.scrollHeight>v.clientHeight+1; }
+  D.addEventListener('pointerover',function(e){ var v=vp(e.target); if(v) v.classList.toggle('n532-pan', e.pointerType==='mouse'&&over(v)); });
+  var drag=null;
+  D.addEventListener('pointerdown',function(e){
+    if(e.pointerType!=='mouse'||e.button!==0||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey) return;
+    var v=vp(e.target); if(!v||!over(v)) return;
+    var hit=e.target.closest('button,a[href],input,select,textarea,[role=button],[role=treeitem],.oc-card,[tabindex]'); if(hit&&hit!==v&&v.contains(hit)) return;
+    e.preventDefault();                         /* no text selection, no focus change */
+    try{ var s=W.getSelection(); if(s&&!s.isCollapsed) s.removeAllRanges(); }catch(_){}
+    drag={v:v,x:e.clientX,y:e.clientY,l:v.scrollLeft,t:v.scrollTop,id:e.pointerId,on:false};
+    try{ v.setPointerCapture(e.pointerId); }catch(_){}
+  },true);
+  D.addEventListener('pointermove',function(e){
+    if(!drag||e.pointerId!==drag.id) return;
+    var dx=e.clientX-drag.x, dy=e.clientY-drag.y;
+    if(!drag.on){ if(Math.abs(dx)+Math.abs(dy)<4) return; drag.on=true; drag.v.classList.add('n532-panning'); }
+    drag.v.scrollLeft=drag.l-dx; drag.v.scrollTop=drag.t-dy;
+  },true);
+  function end(e){
+    if(!drag||(e&&e.pointerId!==drag.id)) return;
+    var d=drag; drag=null; d.v.classList.remove('n532-panning');
+    try{ d.v.releasePointerCapture(d.id); }catch(_){}
+    if(d.on){ var eat=function(c){ c.stopPropagation(); c.preventDefault(); D.removeEventListener('click',eat,true); }; D.addEventListener('click',eat,true); setTimeout(function(){ D.removeEventListener('click',eat,true); },0); }
+  }
+  D.addEventListener('pointerup',end,true); D.addEventListener('pointercancel',end,true);
+  W.addEventListener('blur',function(){ end(); });
+
+  if(D.readyState==='loading') D.addEventListener('DOMContentLoaded',watch); else watch();
+  W.pvxN532=true;
+})();
+</script>
+<style id="pvx-n533-css">
+/* PVX-N533 · HIG VoiceOver */
+/* words written for VoiceOver alone */
+html body .n533-sr{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:nowrap!important;border:0!important}
+</style>
+<script id="pvx-n533-js">
+/* PVX-N533: Directory against the HIG's VoiceOver (Machine learning and Generative AI: nothing to change).
+   - A person is read in the order a sighted person reads the card: name, role, department, contact. The card's
+     picture band (initials, department, role) was read first, and the department twice.
+   - Initials beside a name are decoration (n512's rule for photos): never read.
+   - A profile's sections are headings (Contact, Reporting, Professional, Biography, Weekly schedule), so the rotor
+     can move between them; the department isn't read twice.
+   - The search field is a search landmark; Organization's legend (what the lines look like) is left out, and the
+     chart says where the same structure is as an outline. */
+(function(){
+  var W=window, D=document;
+  function hide(el){ if(el&&el.getAttribute('aria-hidden')!=='true') el.setAttribute('aria-hidden','true'); }
+  function txt(el){ return el?String(el.textContent||'').replace(/\s+/g,' ').trim():''; }
+
+  /* ── a person's card: name, role, department, contact ── */
+  function card(c){
+    var vis=c.querySelector('.emp-avatar-wrap'), meta=c.querySelector('.emp-visual-meta');
+    hide(vis); hide(meta);
+    var block=c.querySelector('.emp-name-block'), h=block&&block.querySelector('.emp-name');
+    if(!h) return;
+    var role=txt(c.querySelector('.emp-title'))||txt(c.querySelector('.emp-visual-role'));
+    var sr=block.querySelector(':scope > .n533-sr');
+    if(!role||D.body.classList.contains('dir-edit')||block.querySelector('input,textarea')){ if(sr) sr.remove(); return; }   /* while editing, the role is its own field */
+    if(!sr){ sr=D.createElement('span'); sr.className='n533-sr'; h.insertAdjacentElement('afterend',sr); }
+    if(sr.textContent!==role) sr.textContent=role;
+  }
+  function cards(){ [].forEach.call(D.querySelectorAll('#favGrid .emp-card,#empGrid .emp-card'),card); }
+
+  /* ── a profile: initials hidden, sections are headings, the department read once ── */
+  function drawer(){
+    var d=D.getElementById('drawer'); if(!d) return;
+    [].forEach.call(d.querySelectorAll('.drawer-avatar'),function(a){ if(!a.querySelector('img')||!a.querySelector('img').alt) hide(a); });
+    [].forEach.call(d.querySelectorAll('.drawer-section-title'),function(t){
+      var btn=t.closest('button'), h=btn?btn.parentElement:t;   /* a title that is its section's disclosure: the heading holds the button */
+      if(btn&&t.getAttribute('role')==='heading'){ t.removeAttribute('role'); t.removeAttribute('aria-level'); }
+      if(h&&h.getAttribute('role')!=='heading'){ h.setAttribute('role','heading'); h.setAttribute('aria-level','3'); }
+    });
+    var title=d.querySelector('.drawer-title'), badge=d.querySelector('.dh-tags .dept-badge,.drawer-dept-badge');
+    if(title&&badge&&txt(badge)&&txt(title).indexOf(txt(badge))>=0) hide(badge);
+  }
+
+  /* ── Organization: initials and the legend left out; the chart points to its outline ── */
+  function org(){
+    var o=D.getElementById('orgView'); if(!o) return;
+    [].forEach.call(o.querySelectorAll('.oc-initials'),hide);
+    [].forEach.call(o.querySelectorAll('.oc-legend'),hide);
+    var v=o.querySelector('.oc-viewport');
+    if(v){
+      if(v.getAttribute('aria-label')!=='Organization chart') v.setAttribute('aria-label','Organization chart');
+      var n=D.getElementById('n533OrgHint');
+      if(!n){ n=D.createElement('span'); n.id='n533OrgHint'; n.className='n533-sr'; n.textContent='List shows the same reporting structure as an outline.'; o.appendChild(n); }
+      if(v.getAttribute('aria-describedby')!=='n533OrgHint') v.setAttribute('aria-describedby','n533OrgHint');
+    }
+  }
+
+  /* ── the search field is a landmark the rotor can find ── */
+  function search(){
+    var b=D.querySelector('.fs-search .fs-bar'); if(!b) return;
+    if(b.getAttribute('role')!=='search'){ b.setAttribute('role','search'); b.setAttribute('aria-label','Directory'); }
+  }
+
+  var due=0;
+  function all(){ due=0; cards(); drawer(); org(); search(); }
+  function soon(){ if(!due) due=requestAnimationFrame(all); }
+  function watch(){
+    ['favGrid','empGrid','drawer','orgView'].forEach(function(id){ var el=D.getElementById(id); if(el) new MutationObserver(soon).observe(el,{childList:true,subtree:true}); });
+    all();
+  }
+  W.pvxN533Apply=all;
+  if(D.readyState==='loading') D.addEventListener('DOMContentLoaded',watch); else watch();
+  W.pvxN533=true;
 })();
 </script>
 <script id="pvx-n500-js">
