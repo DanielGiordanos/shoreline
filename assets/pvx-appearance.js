@@ -8,6 +8,10 @@
    Loaded first in <head> on every staff page. Pages keep their own switch; this script presses it when it must change. */
 (function () {
   if (window.pvxAppearance) return;
+  if (/(?:^\?|&)watch=1(?:&|$)/.test(location.search)) {   /* cc6: a page watched from the Command Center takes its appearance from it (?theme=), and saves nothing */
+    window.pvxAppearance = { want: function () { return document.body && !document.body.classList.contains('dark') ? 'light' : 'dark'; }, choice: function () { return null; }, system: function () { return 'dark'; }, apply: function () {} };
+    return;
+  }
   var LS = 'pvx:theme:', LAST = 'pvx:theme:last', TOGGLE = '.theme-toggle,.kura-theme-toggle';
   var mq = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
