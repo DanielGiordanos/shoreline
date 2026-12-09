@@ -67,12 +67,40 @@ async def s_cc5(br):
     a2 = await p.evaluate(CARD, 'a2')
     ok('A training record is marked; a vital never written is a dash with no trace; systolic stands in when there is no mean', a2 and a2['tag'] == 'Training' and a2['about'] == 'Cat · 4.2 kg · ASA I' and a2['vit'] == ['HR 160 bpm', 'RR – br/min', 'SpO₂ – %', 'EtCO₂ – mmHg', 'SAP 110 mmHg', 'Temp – °F']
        and a2['lines'] == '000000' and a2['foot'] == 'No events yet · Intern Sam' and a2['time'] == '30 min', a2)
+    # Dec 9: the four fixes (Daniel: "Do the first four fixes")
+    tl = await p.evaluate("""(()=>{const t=document.getElementById('ccPulseToday'),lead=document.getElementById('ccPulseNow');if(!t)return null;
+      return {rows:[...t.querySelectorAll('.cc-tl-row')].map(r=>r.querySelector('.cc-tl-name').textContent+':'+[...r.querySelectorAll('.cc-tl-seg')].map(x=>x.className.replace('cc-tl-seg ','')+(x.dataset.live?'*':'')).join('+')),
+        ticks:[...t.querySelectorAll('.cc-tl-ticks > span')].map(x=>x.textContent),now:t.querySelector('.cc-tl-now').style.left,label:t.getAttribute('aria-label'),
+        key:[...t.querySelectorAll('.cc-tl-key > span')].map(x=>x.textContent),inLead:lead.contains(t),bg:getComputedStyle(lead).backgroundColor,
+        wide:Math.round(lead.getBoundingClientRect().width)===Math.round(document.getElementById('ccPulseTiles').getBoundingClientRect().width)}})()""")
+    ok('The lead tile is navy, takes the whole row, and carries today’s cases on one clock: anesthesia, recovery, finished, with now marked',
+       tl and tl['now'] in ('80%', '80.00%') and tl == {'rows': ['Juniper:is-was+is-was', 'Mochi:is-was+is-rec*', 'Biscuit:is-an*', 'Practice Cat:is-an*'], 'ticks': ['11 AM', '12 PM', '1 PM', '2 PM', '4 PM'], 'now': tl and tl['now'],
+              'label': 'Today: Juniper: anesthesia 11:00 AM to 12:10 PM, recovered by 12:50 PM; Mochi: anesthesia 1:00 PM to 2:40 PM, in recovery since 2:40 PM; Biscuit: anesthesia 1:48 PM, still under; Practice Cat: anesthesia 2:30 PM, still under.',
+              'key': ['Anesthesia', 'Recovery', 'Finished'], 'inLead': True, 'bg': 'rgb(16, 34, 74)', 'wide': True}, tl)
+    await p.evaluate("ccPulse.tick(Date.now()+10*60000)")
+    moved = await p.evaluate("[document.querySelector('.cc-tl-now').style.left, document.querySelector('#ccPulseToday [data-live]').style.width]")
+    await p.evaluate("ccPulse.tick(Date.now())")      # back to the page's own time
+    ok('On the clock, now and the live bars move on by themselves', moved[0].startswith('83.3') and moved[1].endswith('%'), moved)
+    tr = await p.evaluate("[...document.querySelectorAll('#ccCase-a1 .cc-vital')].map(v=>{const t=v.querySelector('.cc-trend');return v.dataset.k+':'+(t?t.textContent+'|'+t.getAttribute('aria-label'):'')})")
+    ok('Each vital says which way it moved over the last 15 minutes, against the last reading at least that old, without judging it',
+       tr == ['hr:↓ 3|down 3 in 15 minutes', 'rr:→ 0|no change in 15 minutes', 'spo2:→ 0|no change in 15 minutes', 'etco2:→ 0|no change in 15 minutes', 'map:↑ 4|up 4 in 15 minutes', 'temp:↓ 0.5|down 0.5 in 15 minutes']
+       and await p.evaluate("document.querySelector('#ccCase-a1 .cc-trend-key').textContent") == 'Arrows: change over the last 15 min'
+       and await p.evaluate("document.querySelectorAll('#ccCase-a2 .cc-trend').length") == 0, tr)
+    ck = await p.evaluate("[...document.querySelectorAll('#ccCase-a1 .cc-checks li')].map(l=>l.dataset.check+':'+l.className+':'+l.textContent)")
+    ok('The two checks before incision show on the card: patient confirmed, time-out', ck == ['confirm:is-open:Patient not confirmed', 'timeout:is-open:No time-out yet'], ck)
     a3 = await p.evaluate(CARD, 'a3')
     ok('A patient in recovery: how long, the milestones reached and not, the last check', a3 and [a3['name'], a3['about'], a3['state'], a3['time'], a3['side']] == ['Mochi', 'Cat · DSH · 5 kg · ASA IIIE', 'In recovery', '20 min', 'anesthesia 1 h 40 min']
        and a3['chips'] == ['Extubated2:44 PM', 'Head up', 'Sternal', 'Standing'] and await p.evaluate("document.querySelector('#ccCase-a3 .cc-case-head').parentElement.querySelectorAll(':scope > .cc-note')[0].textContent") == 'Checked 2:50 PM: Temp 99.1 °F, HR 88 bpm, RR 20 br/min, SpO₂ 97 %, quiet.', a3)
     lists = await p.evaluate("['ccPulsePlanned','ccPulseFinished'].map(id=>[...document.querySelectorAll('#'+id+' li')].map(l=>l.querySelector('b').textContent+' | '+l.querySelector('small').textContent))")
     ok('Planned today (not last week’s plan) and finished today (not yesterday’s, not a signed one)', lists == [['Pepper | Mass removal · set up 2:50 PM'], ['Juniper | Dental · ended 12:10 PM, 1 h 10 min, not signed']], lists)
     ok('Nothing was written', await p.evaluate("window.__fsLog.length") == 0, await p.evaluate("window.__fsLog.slice(0,2)"))
+    await p.evaluate(SAVE, ['a1', "r.timeouts=[{id:'to1',at:__T(13,46),by:'KH',ca:__T(13,46),items:['identity','procedure','code','allergies','abx'],note:''}];"])
+    part = await wait(p, "(document.querySelector('#ccCase-a1 [data-check=timeout]')||{}).textContent==='Time-out: 3 of 8 not done1:46 PM'", 4000)
+    await p.evaluate(SAVE, ['a1', "r.confirmed={at:__T(13,44),by:'KH'}; r.timeouts.push({id:'to2',at:__T(13,47),by:'KH',ca:__T(13,47),items:['identity','procedure','code','allergies','abx','machine','emergency','plan'],note:''});"])
+    full = await wait(p, "[...document.querySelectorAll('#ccCase-a1 .cc-checks li')].map(l=>l.className+':'+l.textContent).join()==='is-done:Patient confirmed1:44 PM,is-done:Time-out done1:47 PM'", 4000)
+    ok('A time-out saved in Anesia shows what is still open, then done; a confirmation shows when', part and full)
+    foot = await p.evaluate("(()=>{const f=document.querySelector('#ccCase-a1 .cc-case-foot'),t=f.querySelector('p').getBoundingClientRect(),a=f.querySelector('.cc-case-acts').getBoundingClientRect();return [Math.round(a.top)>=Math.round(t.bottom), Math.round(a.right)===Math.round(f.getBoundingClientRect().right)]})()")
+    ok('Who is on the case has its own row, with the buttons under it at the end', foot == [True, True], foot)
 
     # as it happens
     await p.evaluate(SAVE, ['a1', "r.vitals.push(V('v5',15,0,{hr:88,rr:11,spo2:99,etco2:42,map:71,temp:98.9}))"])

@@ -420,7 +420,8 @@ html.cc-dragging .cc-order > li.is-dragging { transition: none; position: relati
 .cc-case-ago { color: var(--ink2); font-size: 0.8125rem; font-weight: 600; }
 .cc-case-ago.is-late { color: var(--warn); }
 .cc-case-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; padding-top: 12px; border-top: 1px solid var(--line); }
-.cc-case-foot > p { flex: 1 1 220px; min-width: 0; }
+.cc-case-foot > p { flex: 1 1 100%; min-width: 0; }      /* Dec 9: who is on the case has its own row; the buttons sit under it, at the end */
+.cc-case-foot > .cc-case-acts { margin-left: auto; }
 /* cc6: Watch live, Anesia's own screen for one case, full screen and view only */
 .cc-case-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .cc-watch .cc-ico { width: 18px; height: 18px; stroke-width: 1.8; color: var(--accent-ink); }
@@ -576,3 +577,45 @@ html.cc-locked main, html.cc-locked .cc-tabs { visibility: hidden; }
   .cc-tabs a[aria-current="page"] { outline: 2px solid Highlight; }
 }
 @media print { .cc-bar, .cc-tabs, .cc-toast { display: none; } }
+
+/* Dec 9 · Pulse, four fixes: a navy lead tile with today's cases on one clock; which way each vital is moving; the two
+   checks before incision; the team on its own row (above, with the footer) */
+.cc-pulse .cc-tile.is-lead { --inv: #10224A; --inv-ink: #E6EEF6; --inv-ink2: #B4CAE0; --inv-accent: #4DC8E0; --inv-track: rgba(150,185,220,.12); border: 1px solid rgba(77,200,224,.28); }
+:root[data-theme="light"] .cc-pulse .cc-tile.is-lead { --inv: #0E1628; border-color: transparent; }
+/* the lead tile takes the whole row: the count on the left, the day on the right; the other three share the row under it */
+.cc-pulse .cc-ins-tiles.is-four { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cc-pulse .cc-ins-tiles.is-four .cc-tile.is-lead { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(180px, 240px) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 32px; }
+.cc-pulse .cc-tile.is-lead > .cc-tile-top { grid-area: 1 / 1; }
+.cc-pulse .cc-tile.is-lead > .cc-stat-value { grid-area: 2 / 1; }
+.cc-pulse .cc-tile.is-lead > .cc-stat-sub { grid-area: 3 / 1; }
+.cc-pulse .cc-tile.is-lead > .cc-tl { grid-area: 1 / 2 / 4 / 3; margin-top: 2px; }
+.cc-tl { margin-top: 16px; display: flex; flex-direction: column; gap: 6px; }
+.cc-tl-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.cc-tl-row, .cc-tl-axis { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; gap: 12px; }
+.cc-tl-name { min-width: 0; color: var(--inv-ink2); font-size: 0.75rem; font-weight: 600; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-tl-track { position: relative; height: 10px; border-radius: 5px; background: var(--inv-track); }
+.cc-tl-seg { position: absolute; top: 0; bottom: 0; border-radius: 5px; box-shadow: 0 0 0 2px var(--inv); }
+.cc-tl-seg.is-an, .cc-tl-key i.is-an { background: var(--inv-accent); }
+.cc-tl-seg.is-rec, .cc-tl-key i.is-rec { background: #C9D9EA; }
+.cc-tl-seg.is-was, .cc-tl-key i.is-was { background: rgba(150,185,220,.42); }
+.cc-tl-ticks { position: relative; height: 16px; }
+.cc-tl-ticks > span, .cc-tl-now { position: absolute; top: 0; transform: translateX(-50%); color: var(--inv-ink2); font-size: 0.6875rem; font-weight: 600; line-height: 16px; white-space: nowrap; }
+.cc-tl-now { color: var(--inv-accent); font-weight: 700; }
+.cc-tl-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 0; color: var(--inv-ink2); font-size: 0.75rem; font-weight: 600; }
+.cc-tl-key > span { display: inline-flex; align-items: center; gap: 6px; }
+.cc-tl-key i { display: inline-block; width: 14px; height: 8px; border-radius: 4px; }
+.cc-checks { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--ink); font-size: 0.8125rem; font-weight: 600; }
+.cc-checks li { display: inline-flex; align-items: center; gap: 6px; }
+.cc-checks small { color: var(--ink3); font-size: 0.75rem; font-weight: 600; }
+.cc-checks .cc-ico { flex: none; width: 16px; height: 16px; }
+.cc-checks .is-done .cc-ico { color: var(--ok); }
+.cc-checks .is-open .cc-ico { color: var(--warn); }
+.cc-trend { margin-top: 2px; color: var(--ink2); font-size: 0.75rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cc-case-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.cc-case-meta > p { margin: 0; }
+@media (max-width: 720px) {
+  .cc-tl-row, .cc-tl-axis { grid-template-columns: 64px minmax(0, 1fr); gap: 8px; }
+  .cc-pulse .cc-ins-tiles.is-four .cc-tile.is-lead { display: flex; }
+  .cc-pulse .cc-tile.is-lead > .cc-tl { margin-top: 16px; }
+}
+@media (forced-colors: active) { .cc-tl-seg, .cc-tl-key i { forced-color-adjust: none; } .cc-tl-track { border: 1px solid CanvasText; } }
