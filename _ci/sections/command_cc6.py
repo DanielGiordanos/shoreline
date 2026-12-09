@@ -1,6 +1,6 @@
 """Pravix Command Center — Pulse: the live mirror (cc6, Dec 9 2026).
 Daniel: "Remember this is to display on my command center. It's view only. Imagine I can see what the techs see in real
-time." Watch live, on a case's card in Pulse, opens Anesia's own screen for that case, full screen, in a frame
+time." Watch live, on a case's card in Pulse, opens Anesia's own screen for that case, in a window over the blurred page, in a frame
 (/anesia/?embed=1&watch=1#r=<id>). Anesia then listens to that one record, writes nothing anywhere, and nothing in it can be
 pressed, typed or dragged; it still scrolls.
 cc6       the button on live and recovery cards only; the sheet (name, live, view only, Close, Open in Anesia); Anesia's
@@ -69,13 +69,14 @@ async def s_cc6(br):
     log0 = await p.evaluate("window.__fsLog.length"); st0 = await p.evaluate(STORE); cookie0 = await p.evaluate("document.cookie")
     await p.click('[data-watch="a1"]')
     shown0 = await wait(p, MIRROR); await p.wait_for_timeout(350)      # after its short rise
-    m = await p.evaluate("""(()=>{const m=document.getElementById('ccMirror'),r=m.getBoundingClientRect();
-         return {role:m.getAttribute('role'),modal:m.getAttribute('aria-modal'),box:[r.left,r.top,r.width===innerWidth,Math.round(r.height)===innerHeight],
+    m = await p.evaluate("""(()=>{const m=document.getElementById('ccMirrorWin'),o=document.getElementById('ccMirror'),r=m.getBoundingClientRect(),q=o.getBoundingClientRect(),cs=getComputedStyle(o);
+         return {role:m.getAttribute('role'),modal:m.getAttribute('aria-modal'),box:[q.width===innerWidth,Math.round(q.height)===innerHeight,r.left>=20,r.top>=20,Math.round(r.right)<=innerWidth-20,Math.round(r.bottom)<=innerHeight-20],
+           blur:/blur/.test(cs.backdropFilter||cs.webkitBackdropFilter||''),inert:['ccBar','ccTabs','ccMain'].every(i=>document.getElementById(i).inert),
            h:document.getElementById('ccMirrorH').textContent,live:document.getElementById('ccMirrorLive').textContent,
            sub:document.getElementById('ccMirrorSub').textContent,href:document.getElementById('ccMirrorAnesia').getAttribute('href'),
            focus:document.activeElement.id,on:document.documentElement.classList.contains('cc-mirror-on')}})()""")
-    ok('The mirror opens full screen as a dialog: the patient, Live · view only, Open in Anesia and Close, with focus on Close',
-       shown0 and m == {'role': 'dialog', 'modal': 'true', 'box': [0, 0, True, True], 'h': 'Biscuit', 'live': 'Liveview only',
+    ok('The mirror opens as a window over the page, which stays behind it blurred and out of reach: the patient, Live · view only, Open in Anesia and Close, with focus on Close',
+       shown0 and m == {'role': 'dialog', 'modal': 'true', 'box': [True, True, True, True, True, True], 'blur': True, 'inert': True, 'h': 'Biscuit', 'live': 'Liveview only',
                         'sub': 'What the team sees in Anesia, as they chart it. Nothing can be changed here.', 'href': '/anesia/#r=a1', 'focus': 'ccMirrorClose', 'on': True}, m)
     src = await p.evaluate("document.getElementById('ccMirrorFrame').getAttribute('src')")
     ok('It shows Anesia’s own page for that case, in watch mode', src == '/anesia/?embed=1&watch=1&theme=dark#r=a1', src)
@@ -140,7 +141,11 @@ async def s_cc6(br):
     ok('Escape on the sheet closes it', await wait(p, "!" + MIRROR, 3000))
     await p.click('[data-watch="a1"]'); await wait(p, MIRROR)
     await p.click('#ccMirrorClose')
-    ok('Close closes it', await wait(p, "!" + MIRROR, 3000) and await p.evaluate("document.activeElement.dataset.watch") == 'a1')
+    ok('Close closes it, and the page can be reached again', await wait(p, "!" + MIRROR, 3000) and await p.evaluate("document.activeElement.dataset.watch") == 'a1'
+       and not await p.evaluate("['ccBar','ccTabs','ccMain'].some(i=>document.getElementById(i).inert)"))
+    await p.click('[data-watch="a1"]'); await wait(p, MIRROR); await p.wait_for_timeout(350)
+    await p.mouse.click(8, 300)
+    ok('A press beside the window closes it', await wait(p, "!" + MIRROR, 3000))
     await p.click('[data-watch="a2"]'); await wait(p, MIRROR)
     ok('The content policy refused nothing, and no script failed', await p.evaluate("window.__csp") == [] and e == [], [await p.evaluate("window.__csp"), e])
     await p.evaluate("firebase.auth().signOut()")      # the session ending, as Log out or the idle sign-out does
@@ -153,14 +158,15 @@ async def s_cc6(br):
         await p.click('[data-watch="a1"]'); f = await frame_of(p)
         drawn = f is not None and await fwait(f, f"{SHOWN}==='Biscuit'", 10000)
         await p.wait_for_timeout(700)
-        bar = await p.evaluate("""(()=>{const b=document.querySelector('.cc-mirror-bar'),r=b.getBoundingClientRect(),fr=document.getElementById('ccMirrorFrame').getBoundingClientRect();
+        bar = await p.evaluate("""(()=>{const b=document.querySelector('.cc-mirror-bar'),r=b.getBoundingClientRect(),fr=document.getElementById('ccMirrorFrame').getBoundingClientRect(),w=document.getElementById('ccMirrorWin').getBoundingClientRect();
           const kids=[...b.children].map(k=>k.getBoundingClientRect());
-          return {sw:b.scrollWidth<=b.clientWidth+1,inside:kids.every(k=>k.left>=-1&&k.right<=innerWidth+1),frame:Math.round(fr.top)===Math.round(r.bottom)&&Math.round(fr.bottom)===innerHeight,
+          return {sw:b.scrollWidth<=b.clientWidth+1,inside:kids.every(k=>k.left>=-1&&k.right<=innerWidth+1),frame:Math.round(fr.top)===Math.round(r.bottom)&&Math.round(fr.bottom)===Math.round(w.bottom-1)||Math.round(fr.bottom)===Math.round(w.bottom),
+            win:innerWidth<=720?(w.left===0&&Math.round(w.right)===innerWidth&&w.top>=14&&w.top<40):(w.left>=24&&w.top>=24&&w.bottom<=innerHeight-24),
             x:[...document.querySelectorAll('#ccMirror button,#ccMirror a')].every(t=>{const q=t.getBoundingClientRect();return q.width>=44&&q.height>=44})}})()""")
         s = await p.evaluate(SCAN)
         await p.screenshot(path=os.path.join(os.environ['PVX_SHOTS'], f'cc6-mirror-{name}.png'))
         light = await f.evaluate("!document.body.classList.contains('dark')")
-        ok(f'{name}: the record fills the sheet under its bar, in the Command Center’s appearance', drawn and bar['frame'] and light == (not dark), [drawn, bar, light])
+        ok(f'{name}: the record fills the window under its bar (a sheet from the top on a phone), in the Command Center’s appearance', drawn and bar['frame'] and bar['win'] and light == (not dark), [drawn, bar, light])
         ok(f'{name}: the bar fits, its text has contrast and is 11 pt or more, Close and Open in Anesia are finger-sized',
            bar['sw'] and bar['inside'] and bar['x'] and s['low'] == [] and s['small'] == [], {'bar': bar, 'low': s['low'][:4], 'small': s['small'][:4]})
         ok(f'{name}: no script error', e == [], e)

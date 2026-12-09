@@ -11,7 +11,7 @@
    reading: the only cue is how long ago the last vitals were written down.
 
    cc6, the live mirror (Dec 9). Daniel: "Remember this is to display on my command center. It's view only. Imagine I can
-   see what the techs see in real time." Watch live opens Anesia's own screen for one case, full screen, in a frame:
+   see what the techs see in real time." Watch live opens Anesia's own screen for one case in a window over the blurred page (a sheet on a phone), in a frame:
    /anesia/?embed=1&watch=1#r=<id>. Anesia then listens to that one record, writes nothing (not the record, not the sheet,
    not that someone is watching) and nothing in it can be pressed or typed; see the first block of anesia/app.js. */
 (function () {
@@ -159,7 +159,8 @@
     var frame = h('iframe', { id: 'ccMirrorFrame', src: '/anesia/?embed=1&watch=1&theme=' + themeOf() + '#r=' + encodeURIComponent(id), title: 'Anesia: ' + name(r) + ', view only' });
     var x = h('button', { type: 'button', class: 'cc-btn cc-mirror-x', id: 'ccMirrorClose', 'aria-label': 'Close', title: 'Close (Esc)', onclick: function () { shut(); } }, [cross()]);
     var open = h('a', { class: 'cc-btn is-quiet cc-mirror-open', id: 'ccMirrorAnesia', href: '/anesia/#r=' + encodeURIComponent(id), target: '_blank', rel: 'noopener', text: 'Open in Anesia' });
-    var root = h('div', { class: 'cc-mirror', id: 'ccMirror', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ccMirrorH', 'aria-describedby': 'ccMirrorSub', 'data-rec': id }, [
+    /* a window over the Command Center, which stays in view behind it, blurred; on a phone, a sheet from the top edge */
+    var win = h('div', { class: 'cc-mirror-win', id: 'ccMirrorWin', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ccMirrorH', 'aria-describedby': 'ccMirrorSub' }, [
       h('header', { class: 'cc-mirror-bar' }, [
         h('p', { class: 'cc-live is-pill', id: 'ccMirrorLive' }, [h('i', { 'aria-hidden': 'true' }), 'Live', h('small', { text: 'view only' })]),
         h('div', { class: 'cc-mirror-who' }, [h('h2', { id: 'ccMirrorH' }, [name(r), r.kind === 'training' ? h('span', { class: 'cc-tag', text: 'Training' }) : null]),
@@ -168,6 +169,7 @@
       ]),
       h('div', { class: 'cc-mirror-body' }, [frame])
     ]);
+    var root = h('div', { class: 'cc-mirror', id: 'ccMirror', 'data-rec': id, onclick: function (e) { if (e.target === root) shut(); } }, [win]);   /* a press beside the window closes it */
     function onMsg(e) {
       if (e.origin !== location.origin || !frame.contentWindow || e.source !== frame.contentWindow || !e.data) return;
       var m = e.data.anesia;
@@ -187,12 +189,14 @@
     mir = { root: root, frame: frame, back: back, id: id, onMsg: onMsg, onKey: onKey, mo: mo };
     addEventListener('message', onMsg); root.addEventListener('keydown', onKey);
     document.body.appendChild(root); document.documentElement.classList.add('cc-mirror-on');
+    mir.under = ['ccBar', 'ccTabs', 'ccMain', 'ccFoot'].map(function (i) { return document.getElementById(i); }).filter(Boolean);
+    mir.under.forEach(function (el) { el.inert = true; });   /* behind the window: seen, not reached */
     x.focus();
   }
   function shut(quiet) {
     if (!mir) return; var m = mir; mir = null;
     removeEventListener('message', m.onMsg); if (m.mo) m.mo.disconnect();
-    m.root.remove(); document.documentElement.classList.remove('cc-mirror-on');      /* the frame unloads, and its listener stops */
+    (m.under || []).forEach(function (el) { el.inert = false; }); m.root.remove(); document.documentElement.classList.remove('cc-mirror-on');      /* the frame unloads, and its listener stops */
     if (quiet) return;
     var b = m.back && m.back.isConnected ? m.back : document.querySelector('[data-watch="' + m.id + '"]') || document.getElementById('ccMain');
     try { b.focus({ preventScroll: true }); } catch (e) {}

@@ -426,9 +426,19 @@ html.cc-dragging .cc-order > li.is-dragging { transition: none; position: relati
 .cc-watch .cc-ico { width: 18px; height: 18px; stroke-width: 1.8; color: var(--accent-ink); }
 html.cc-mirror-on, html.cc-mirror-on body { overflow: hidden; }
 html.cc-mirror-on .cc-toast { z-index: 30; }
-.cc-mirror { position: fixed; inset: 0; z-index: 25; display: flex; flex-direction: column; background: var(--page); color: var(--ink); animation: cc-mirror-in .22s cubic-bezier(.2,.8,.2,1); }
+/* the Command Center stays behind, blurred and dimmed; the window itself is flat */
+.cc-mirror { position: fixed; inset: 0; z-index: 25; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
+  padding: max(40px, env(safe-area-inset-top, 0px)) max(48px, env(safe-area-inset-right, 0px)) max(40px, env(safe-area-inset-bottom, 0px)) max(48px, env(safe-area-inset-left, 0px));
+  background: rgba(3, 7, 15, .52); -webkit-backdrop-filter: blur(16px) saturate(115%); backdrop-filter: blur(16px) saturate(115%); animation: cc-scrim-in .2s ease-out; }
+:root[data-theme="light"] .cc-mirror { background: rgba(29, 29, 31, .26); }
+.cc-mirror-win { display: flex; flex-direction: column; width: min(1240px, 100%); height: min(860px, 100%); overflow: hidden;
+  background: var(--page); color: var(--ink); border: 1px solid var(--line); border-radius: 20px;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, .45), 0 2px 8px rgba(0, 0, 0, .2); animation: cc-mirror-in .26s cubic-bezier(.2, .8, .2, 1); }
+:root[data-theme="light"] .cc-mirror-win { box-shadow: 0 28px 70px rgba(29, 29, 31, .22), 0 2px 8px rgba(29, 29, 31, .08); }
+@keyframes cc-scrim-in { from { opacity: 0; } }
+@media (prefers-reduced-transparency: reduce) { .cc-mirror { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(3, 7, 15, .78); } :root[data-theme="light"] .cc-mirror { background: rgba(29, 29, 31, .55); } }
 .cc-mirror-bar { flex: none; display: flex; align-items: center; gap: 10px 14px; box-sizing: border-box; min-height: 68px;
-  padding: max(10px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+  padding: 10px 14px 10px 18px;
   background: var(--bar2); border-bottom: 1px solid var(--line); }
 .cc-mirror-who { flex: 1 1 auto; min-width: 0; }
 .cc-mirror-who h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 1.0625rem; font-weight: 700; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -438,8 +448,8 @@ html.cc-mirror-on .cc-toast { z-index: 30; }
 .cc-mirror-x .cc-ico { width: 20px; height: 20px; stroke-width: 2; }
 .cc-mirror-body { position: relative; flex: 1 1 auto; min-height: 0; }
 .cc-mirror-body iframe { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; background: transparent; color-scheme: normal; }
-@keyframes cc-mirror-in { from { opacity: 0; transform: translateY(10px); } }
-@media (prefers-reduced-motion: reduce) { .cc-mirror { animation: cc-fade .15s linear; } }
+@keyframes cc-mirror-in { from { opacity: 0; transform: translateY(12px) scale(.975); } }
+@media (prefers-reduced-motion: reduce) { .cc-mirror, .cc-mirror-win { animation: cc-fade .15s linear; } }
 .cc-case .cc-chips li { padding: 6px 12px; }
 .cc-case .cc-chips li.is-done { background: var(--soft); color: var(--accent-ink); font-weight: 600; }
 .cc-case .cc-chips li.is-done small { color: var(--accent-ink); }
@@ -496,6 +506,8 @@ html.cc-locked main, html.cc-locked .cc-tabs { visibility: hidden; }
 .cc-foot { padding: 0 max(32px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) max(32px, env(safe-area-inset-left, 0px)); max-width: 1400px; width: 100%; margin: 0 auto; box-sizing: border-box; color: var(--ink3); font-size: 0.75rem; }
 
 @media (max-width: 720px) {
+  .cc-mirror { align-items: stretch; padding: max(14px, env(safe-area-inset-top, 0px)) 0 0; }   /* a sheet from the top edge, the page still showing above it */
+  .cc-mirror-win { width: 100%; height: 100%; border-radius: 16px 16px 0 0; border-bottom: 0; }
   .cc-mirror-bar { flex-wrap: wrap; min-height: 0; }
   .cc-mirror-who { order: 1; flex: 1 1 calc(100% - 60px); }
   .cc-mirror-x { order: 2; }
@@ -555,6 +567,7 @@ html.cc-locked main, html.cc-locked .cc-tabs { visibility: hidden; }
 }
 @media (forced-colors: active) {
   .cc-mirror-bar { border-bottom: 1px solid CanvasText; }
+  .cc-mirror-win { border: 2px solid CanvasText; }
   .cc-bars-track i, .cc-day i, .cc-split i, .cc-key, .cc-tile-meter i, .cc-heat i.l4, .cc-heat-key i.l4 { background: Highlight; forced-color-adjust: none; }
   .cc-split i.is-out, .cc-key.is-out, .cc-heat i.l1, .cc-heat i.l2, .cc-heat i.l3 { background: GrayText; forced-color-adjust: none; }
   .cc-day.is-on i { background: CanvasText; }
