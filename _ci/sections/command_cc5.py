@@ -134,7 +134,7 @@ async def s_cc5(br):
     a1 = await p.evaluate(CARD, 'a1')
     ok('The minutes move without a redraw, and vitals not written for ten minutes are pointed out', a1['time'] == '1 h 27 min' and a1['ago'] == 'Last vitals 15 min ago' and a1['late'], [a1['time'], a1['ago'], a1['late']])
     await p.click('#ccLogout')
-    ok('Logging out stops listening and clears the count', await wait(p, "!document.getElementById('ccSignIn').hidden") and await p.evaluate("ccPulse.state()") == {'on': False, 'fail': '', 'n': None, 'watching': None} and await p.evaluate(BADGE) == '')
+    ok('Logging out stops listening and clears the count', await wait(p, "!document.getElementById('ccSignIn').hidden") and await p.evaluate("ccPulse.state()") == {'on': False, 'fail': '', 'n': None, 'watching': None, 'rewind': None} and await p.evaluate(BADGE) == '')
     ok('No script error', e == [], e)
     await c.close()
 

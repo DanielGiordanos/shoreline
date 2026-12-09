@@ -167,8 +167,9 @@
   function gate(mode, text) {
     var open = mode === 'open';
     $('ccGate').hidden = open; $('ccView').hidden = !open; $('ccTabs').hidden = !open; $('ccFoot').hidden = !open;
-    $('ccOwnerOnly').hidden = !open; $('ccHospital').hidden = !open; $('ccMe').hidden = !open; $('ccLogout').hidden = !open;
+    $('ccOwnerOnly').hidden = !open; $('ccHospital').hidden = !open; $('ccMe').hidden = !open; $('ccLogout').hidden = !open; $('ccWallBtn').hidden = !open;
     if (open) return;
+    wallOff(true);
     $('ccGateText').textContent = text;
     $('ccGateSpin').hidden = mode !== 'loading';
     $('ccSignIn').hidden = mode !== 'signin';
@@ -388,9 +389,11 @@
   var passDone = null, passMode = '';
   function askPassword(mode) {
     var d = $('ccPass'); passMode = mode;
-    $('ccPassTitle').textContent = mode === 'lock' ? 'Command Center is locked' : 'Enter your password to continue';
-    $('ccPassText').textContent = mode === 'lock' ? 'Nobody used this page for 15 minutes. Enter the password for ' + (S.user.email || 'your account') + ' to carry on.'
-      : 'A change that reaches every app needs a sign-in from the last 15 minutes. Enter the password for ' + (S.user.email || 'your account') + '.';
+    var acct = S.user.email || 'your account', wall = mode === 'wall-exit' || mode === 'wall-names';
+    $('ccPassTitle').textContent = mode === 'lock' ? 'Command Center is locked' : wall ? 'Wall mode is locked' : 'Enter your password to continue';
+    $('ccPassText').textContent = mode === 'lock' ? 'Nobody used this page for 15 minutes. Enter the password for ' + acct + ' to carry on.'
+      : wall ? 'It locked itself after 15 minutes, so the screen keeps showing but nobody can change it. Enter the password for ' + acct + ' to ' + (mode === 'wall-names' ? 'show patient names.' : 'leave Wall mode.')
+      : 'A change that reaches every app needs a sign-in from the last 15 minutes. Enter the password for ' + acct + '.';
     $('ccPassCancel').textContent = mode === 'lock' ? 'Log out' : 'Cancel';
     $('ccPassGo').textContent = mode === 'lock' ? 'Unlock' : 'Continue';
     $('ccPassErr').textContent = ''; $('ccPassInput').value = ''; $('ccPassGo').disabled = false;
@@ -438,12 +441,137 @@
   });
   function unlock(quiet) { locked = false; root.classList.remove('cc-locked'); if (!quiet) lastAct = Date.now(); }
   function lock() {
+    if (W.on) { seal(); return; }      /* cc8: a TV keeps showing; what it seals is the way out */
     if (locked || !S.owner) return;
     closeSheets(); Object.keys(EXT).forEach(function (k) { if (EXT[k].lock) EXT[k].lock(); }); locked = true; root.classList.add('cc-locked');
     askPassword('lock').then(function () { unlock(); say('Unlocked.'); }, function () {});
   }
-  setInterval(function () { if (S.owner && !locked && Date.now() - lastAct > IDLE_MS) lock(); }, Math.min(15000, IDLE_MS / 2));
-  doc.addEventListener('visibilitychange', function () { if (doc.visibilityState === 'visible' && S.owner && !locked && Date.now() - lastAct > IDLE_MS) lock(); });
+  setInterval(function () { if (S.owner && !locked && !W.sealed && Date.now() - lastAct > IDLE_MS) lock(); }, Math.min(15000, IDLE_MS / 2));
+  doc.addEventListener('visibilitychange', function () { if (doc.visibilityState === 'visible' && S.owner && !locked && !W.sealed && Date.now() - lastAct > IDLE_MS) lock(); });
+
+  /* ── cc8 · Wall mode: a TV in the office. Full screen, big type, Pulse then the Today board then Insights, round and round.
+     Initials instead of patient names by default; names come back with the switch. After 15 minutes untouched it seals itself:
+     the screen keeps showing, and leaving Wall mode or bringing names back asks for the password ── */
+  var WALL = [{ v: 'pulse', part: 'live', label: 'Pulse' }, { v: 'pulse', part: 'today', label: 'Today' }, { v: 'insights', label: 'Insights' }];
+  var WALL_MS = Math.max(3, Number(window.CC_WALL_SEC) || 20) * 1000;      /* a test can shorten the turn */
+  var W = { on: false, i: 0, paused: false, t0: 0, gone: 0, timer: 0, hideT: 0, initials: true, sealed: false, wake: null, fs: false, layer: null, z: 1 };
+  try { W.initials = localStorage.getItem('pvx_cc_wall_names') !== '1'; } catch (e) {}
+  function wallIco(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; }
+  function wallKit() { return W.on ? { part: WALL[W.i].part || '', initials: W.initials } : null; }
+  function wallOn() {
+    if (W.on || !S.owner || locked) return;
+    closeSheets(); Object.keys(EXT).forEach(function (k) { if (EXT[k].lock) EXT[k].lock(); });
+    W.on = true; W.sealed = false; W.paused = false; root.classList.add('cc-wall');
+    var lay = h('div', { class: 'cc-wall-ui', id: 'ccWall' }, [
+      h('div', { class: 'cc-wall-top', id: 'ccWallTop' }, [
+        h('span', { class: 'cc-wall-where' }, [h('b', { id: 'ccWallHosp', text: hospName() }), h('span', { class: 'cc-wall-steps', id: 'ccWallSteps', 'aria-hidden': 'true' },
+          WALL.map(function (p, i) { return h('i', { 'data-i': String(i), text: p.label }); }))]),
+        h('span', { class: 'cc-wall-flags' }, [h('span', { class: 'cc-wall-flag', id: 'ccWallPriv' }), h('span', { class: 'cc-wall-flag is-lock', id: 'ccWallSealed', hidden: true })]),
+        h('span', { class: 'cc-wall-clock', id: 'ccWallClock', 'aria-hidden': 'true' }),
+        h('span', { class: 'cc-wall-prog', 'aria-hidden': 'true' }, [h('i', { id: 'ccWallProg' })])
+      ]),
+      h('div', { class: 'cc-wall-bar', id: 'ccWallBar', role: 'toolbar', 'aria-label': 'Wall mode' }, [
+        h('div', { class: 'cc-wall-pages', role: 'group', 'aria-label': 'Show' }, WALL.map(function (p, i) {
+          return h('button', { type: 'button', class: 'cc-wall-page', 'data-wall': String(i), 'aria-pressed': 'false', text: p.label, onclick: function () { wallGo(i, true); } }); })),
+        h('button', { type: 'button', class: 'cc-btn cc-wall-pause', id: 'ccWallPause', onclick: function () { wallPause(!W.paused); } }),
+        h('button', { type: 'button', class: 'cc-wall-switch', id: 'ccWallNames', role: 'switch', 'aria-checked': 'false', onclick: function () { wallNames(W.initials); } },
+          [h('span', { class: 'cc-wall-knob', 'aria-hidden': 'true' }), 'Patient names']),
+        h('button', { type: 'button', class: 'cc-btn is-primary', id: 'ccWallExit', onclick: wallExit, text: 'Exit Wall mode' })
+      ])
+    ]);
+    doc.body.appendChild(lay); W.layer = lay;
+    $('ccWallSealed').innerHTML = wallIco('<rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.3 10.5V8a3.7 3.7 0 0 1 7.4 0v2.5"/>') + '<span>Locked</span>';
+    ['ccBar', 'ccTabs', 'ccFoot'].forEach(function (id) { $(id).inert = true; });
+    try { if (doc.documentElement.requestFullscreen && !doc.fullscreenElement) doc.documentElement.requestFullscreen({ navigationUI: 'hide' }).then(function () { W.fs = true; }, function () {}); } catch (e) {}
+    try { if (navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { W.wake = l; }, function () {}); } catch (e) {}      /* the TV doesn't dim */
+    wallFlags(); wallGo(0); wallShow();
+    W.timer = setInterval(wallTick, 250); wallTick();
+    say('Wall mode. It shows Pulse, the Today board and Insights in turn, every ' + Math.round(WALL_MS / 1000) + ' seconds. Escape leaves it.');
+  }
+  function wallGo(i, by) {
+    W.i = (i + WALL.length) % WALL.length; W.t0 = Date.now(); W.gone = 0;
+    S.view = WALL[W.i].v; paint(); wallFit();
+    [].forEach.call(W.layer.querySelectorAll('[data-wall]'), function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-wall') === W.i)); });
+    [].forEach.call(W.layer.querySelectorAll('#ccWallSteps i'), function (b) { b.classList.toggle('is-on', +b.getAttribute('data-i') === W.i); });
+    if (by) { say(WALL[W.i].label + '.'); wallShow(); }
+  }
+  function wallTick() {
+    if (!W.on) return;
+    var now = Date.now(), el = W.paused ? W.gone : now - W.t0;
+    if (!W.paused && el >= WALL_MS) { wallGo(W.i + 1); el = 0; }
+    $('ccWallProg').style.transform = 'scaleX(' + Math.min(1, el / WALL_MS).toFixed(4) + ')';
+    var c = new Date(now), t = c.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    if ($('ccWallClock').textContent !== t) $('ccWallClock').textContent = t;
+    if (now - (W.fitAt || 0) > 4000) wallFit();
+    if (!W.sealed && S.owner && Date.now() - lastAct > IDLE_MS) seal();
+  }
+  /* the page grows to fill the screen, and shrinks a little when there is more than fits */
+  function wallFit() {
+    if (!W.on) return; W.fitAt = Date.now();
+    var v = $('ccView'), wz = Math.max(1, Math.min(2.6, innerWidth / 1240)), top = 72 * wz;
+    root.style.setProperty('--wz', String(Math.round(wz * 100) / 100));
+    v.style.zoom = '1'; var hgt = v.scrollHeight || 1;
+    var z = Math.max(1, Math.min(wz, (innerHeight - top - 40) / hgt));      /* never smaller than the page itself: what doesn't fit scrolls */
+    v.style.zoom = String(Math.round(z * 100) / 100); W.z = z;
+  }
+  function wallPause(p) {
+    if (!W.on) return;
+    if (p) { W.gone = Date.now() - W.t0; W.paused = true; } else { W.t0 = Date.now() - W.gone; W.paused = false; }
+    wallFlags(); say(p ? 'Paused on ' + WALL[W.i].label + '.' : 'Playing.');
+  }
+  function wallFlags() {
+    var b = $('ccWallPause'); if (!b) return;
+    b.innerHTML = W.paused ? wallIco('<path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/>') + '<span>Play</span>' : wallIco('<path d="M9 5.5v13M15 5.5v13"/>') + '<span>Pause</span>';
+    b.setAttribute('aria-label', W.paused ? 'Play' : 'Pause');
+    $('ccWallNames').setAttribute('aria-checked', String(!W.initials));
+    $('ccWallPriv').textContent = W.initials ? 'Initials only' : 'Names shown';
+    $('ccWallPriv').classList.toggle('is-names', !W.initials);
+    $('ccWallSealed').hidden = !W.sealed;
+    root.classList.toggle('cc-wall-sealed', W.sealed);
+  }
+  function wallNames(show) {
+    if (!W.on) return;
+    var go = function () { W.initials = !show; try { localStorage.setItem('pvx_cc_wall_names', show ? '1' : '0'); } catch (e) {} wallFlags(); paint(); say(show ? 'Patient names shown.' : 'Initials only.'); };
+    if (show && W.sealed) askPassword('wall-names').then(function () { W.sealed = false; lastAct = Date.now(); go(); }, function () { wallFlags(); });      /* hiding names never asks */
+    else go();
+  }
+  function seal() { if (!W.on || W.sealed) return; closeSheets(); W.sealed = true; wallFlags(); say('Wall mode locked. It keeps showing; the password ends it.'); }
+  function wallExit() {
+    if (!W.on) return;
+    if (W.sealed) askPassword('wall-exit').then(function () { wallOff(); say('Wall mode ended.'); }, function () {});
+    else { wallOff(); say('Wall mode ended.'); }
+  }
+  function wallOff(quiet) {
+    if (!W || !W.on) return;
+    W.on = false; W.sealed = false; clearInterval(W.timer); clearTimeout(W.hideT);
+    if (W.layer) W.layer.remove(); W.layer = null;
+    root.classList.remove('cc-wall', 'cc-wall-sealed', 'cc-wall-idle'); $('ccView').style.zoom = ''; root.style.removeProperty('--wz');
+    ['ccBar', 'ccTabs', 'ccFoot'].forEach(function (id) { $(id).inert = false; });
+    try { if (W.fs && doc.fullscreenElement) doc.exitFullscreen(); } catch (e) {} W.fs = false;
+    try { if (W.wake) W.wake.release(); } catch (e) {} W.wake = null;
+    lastAct = Date.now();
+    if (quiet) return;
+    route(); try { $('ccWallBtn').focus(); } catch (e) {}
+  }
+  /* the controls come up when the mouse moves or a key is pressed, and fade after a few seconds */
+  function wallShow() {
+    if (!W.on) return; root.classList.remove('cc-wall-idle'); clearTimeout(W.hideT);
+    W.hideT = setTimeout(function () { if (W.on && !W.layer.querySelector('.cc-wall-bar').contains(doc.activeElement) && !W.over) root.classList.add('cc-wall-idle'); }, 4000);
+  }
+  $('ccWallBtn').addEventListener('click', wallOn);
+  ['pointermove', 'pointerdown', 'keydown'].forEach(function (t) { addEventListener(t, function () { if (W.on) wallShow(); }, { passive: true }); });
+  addEventListener('focusin', function (e) { if (W.on && W.layer && W.layer.contains(e.target)) wallShow(); });
+  addEventListener('pointerover', function (e) { if (W.on && W.layer) W.over = W.layer.querySelector('.cc-wall-bar').contains(e.target); });
+  addEventListener('resize', function () { if (W.on) wallFit(); });
+  addEventListener('keydown', function (e) {
+    if (!W.on || $('ccPass').open || $('ccConfirm').open || e.altKey || e.ctrlKey || e.metaKey) return;
+    var inBar = W.layer && W.layer.contains(doc.activeElement) && doc.activeElement.tagName === 'BUTTON';
+    if (e.key === 'Escape') { e.preventDefault(); wallExit(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); wallGo(W.i + 1, true); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); wallGo(W.i - 1, true); }
+    else if (e.key === ' ' && !inBar) { e.preventDefault(); wallPause(!W.paused); }
+  });
+  doc.addEventListener('visibilitychange', function () { if (W.on && doc.visibilityState === 'visible' && !W.wake && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { W.wake = l; }, function () {}); });
 
   /* ── what the owner sees ── */
   function askPublish() {
@@ -1292,19 +1420,21 @@
     v.replaceChildren.apply(v, kids.filter(Boolean));
     if (keep) { var e = $(keep.id); if (e) { try { e.focus(); if (keep.a != null && e.setSelectionRange) e.setSelectionRange(keep.a, keep.b); } catch (x) {} } }
     if (focusNext) { var f = $(focusNext); focusNext = ''; if (f) { try { f.focus(); } catch (x) {} } }
+    if (W && W.on) wallFit();      /* cc8: what the TV shows still fits after it changes */
     var cur = $('ccTabs').querySelector('a[aria-current="page"]'), tabs = $('ccTabs');      /* on a phone the row of sections scrolls: keep the open one in view */
     if (cur && tabs.scrollWidth > tabs.clientWidth) { var l = cur.offsetLeft - tabs.offsetLeft; if (l < tabs.scrollLeft || l + cur.offsetWidth > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = Math.max(0, l - 12); }
   }
   /* the tools a section in its own file is given: it draws with them and reads with the page's own database connection */
   var KIT = { h: h, db: db, hospital: HOSPITAL, draw: draw, when: when, say: say, toast: toast, hospName: hospName, view: function () { return S.view; },
-              awake: function () { if (!locked) lastAct = Date.now(); },      /* cc6: use inside a section's frame counts against the idle lock */
+              awake: function () { if (!locked) lastAct = Date.now(); },
+              wall: function () { return wallKit(); },      /* cc8: {part, initials} on the TV, or nothing */      /* cc6: use inside a section's frame counts against the idle lock */
               person: function (uid) {      /* who an account is, for a section that counts people's work: {name, role}, or nothing */
                 var m = S.mem.filter(function (x) { return x.uid === uid; })[0], w = S.who[uid];
                 return m || w ? { name: m ? person(m).name : String((w && w.name) || '').trim(), role: m ? m.role : '' } : null; },
               peopleKey: function () { return S.mem.length + ':' + Object.keys(S.who).length; } };
   function route() {
     var want = (location.hash || '').replace('#', '');
-    S.view = VIEWS[want] ? want : 'home';
+    S.view = W && W.on ? WALL[W.i].v : VIEWS[want] ? want : 'home';      /* in Wall mode the hash waits for its end */
     paint();
   }
   addEventListener('hashchange', function () { if (S.owner) { route(); try { $('ccMain').focus({ preventScroll: true }); } catch (e) {} scrollTo(0, 0); } });
@@ -1316,5 +1446,6 @@
 
   window.ccApp = { state: function () { return JSON.parse(JSON.stringify({ view: S.view, owner: S.owner, blocked: S.blocked, live: { seq: S.live.seq, values: S.live.values }, draft: S.draft, log: S.log.length, locked: locked,
                      people: S.mem.length, plog: S.plog.length, pblocked: S.pblocked, rolesOn: !!template(), drift: template() || S.mem.some(function (m) { return m.access; }) ? drift(template()).length : 0 })); },
-                   lockNow: lock, idleMs: IDLE_MS };
+                   lockNow: lock, idleMs: IDLE_MS,
+                   wall: function () { return W.on ? { i: W.i, label: WALL[W.i].label, paused: W.paused, initials: W.initials, sealed: W.sealed, z: W.z } : null; } };
 })();
