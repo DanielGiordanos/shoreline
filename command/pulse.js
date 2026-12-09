@@ -8,13 +8,18 @@
    owner signs in until sign-out. Signed records aren't read. Nothing is written, and no rule changed: the owner's account
    may already read these records. Every figure on a card is the record's own, worked out by Anesia's engine
    (/anesia/engine.js): the weight in force, the gas setting, who is on the case, what is running. Nothing here judges a
-   reading: the only cue is how long ago the last vitals were written down. */
+   reading: the only cue is how long ago the last vitals were written down.
+
+   cc6, the live mirror (Dec 9). Daniel: "Remember this is to display on my command center. It's view only. Imagine I can
+   see what the techs see in real time." Watch live opens Anesia's own screen for one case, full screen, in a frame:
+   /anesia/?embed=1&watch=1#r=<id>. Anesia then listens to that one record, writes nothing (not the record, not the sheet,
+   not that someone is watching) and nothing in it can be pressed or typed; see the first block of anesia/app.js. */
 (function () {
   'use strict';
   var A = window.Anesia, K = null, NS = 'http://www.w3.org/2000/svg', MIN = 60000, LATE = 10;      /* LATE: minutes without vitals before the line says so */
   var st = blank();
   function blank() { return { recs: null, off: null, tick: 0, fail: '', at: null, was: {}, flash: {} }; }
-  function stop() { if (st.off) { try { st.off(); } catch (e) {} } clearInterval(st.tick); st = blank(); badge(0); }
+  function stop() { shut(true); if (st.off) { try { st.off(); } catch (e) {} } clearInterval(st.tick); st = blank(); badge(0); }
 
   function start(kit) {
     K = kit; if (st.off || !A) return;
@@ -113,7 +118,8 @@
       abx.length ? h('p', { class: 'cc-ins-note' + (abx.some(function (a) { return a.minsLeft <= 0; }) ? ' is-warn' : ''), text: abx.map(function (a) { return a.name + (a.minsLeft > 0 ? ' redose in ' + a.minsLeft + ' min' : ' redose due'); }).join(' · ') + '.' }) : null,
       h('footer', { class: 'cc-case-foot' }, [
         h('p', { class: 'cc-note' }, [ev ? (A.EVENTS[ev.kind] || 'Event') + ' ' + clockTime(ev.at) : 'No events yet', who.length ? ' · ' + who.join(' · ') : '']),
-        h('a', { class: 'cc-btn is-quiet', href: '/anesia/#r=' + encodeURIComponent(r.id), target: '_blank', rel: 'noopener', text: 'Open in Anesia' })
+        h('div', { class: 'cc-case-acts' }, [h('button', { type: 'button', class: 'cc-btn cc-watch', 'data-watch': r.id, onclick: function (e) { watch(r.id, e.currentTarget); } }, [eye(), 'Watch live']),
+          h('a', { class: 'cc-btn is-quiet', href: '/anesia/#r=' + encodeURIComponent(r.id), target: '_blank', rel: 'noopener', text: 'Open in Anesia' })])
       ])
     ]);
   }
@@ -129,13 +135,67 @@
         var m = marks[k]; return h('li', { class: m && m.at ? 'is-done' : 'is-todo' }, [A.RMARKS[k], m && m.at ? h('small', { text: clockTime(m.at) }) : null]);
       })),
       h('p', { class: 'cc-note', text: chk ? 'Checked ' + clockTime(chk.at) + ': ' + ['temp', 'hr', 'rr', 'spo2'].filter(function (k) { return typeof chk[k] === 'number'; }).map(function (k) { return A.VITALS[k].short + ' ' + chk[k] + ' ' + A.VITALS[k].unit; }).concat(chk.mentation && A.MENTATION[chk.mentation] ? [A.MENTATION[chk.mentation].toLowerCase()] : []).join(', ') + '.' : 'No recovery check yet.' }),
-      h('footer', { class: 'cc-case-foot' }, [h('p', { class: 'cc-note', text: team(r, r.end || now).join(' · ') }), h('a', { class: 'cc-btn is-quiet', href: '/anesia/#r=' + encodeURIComponent(r.id), target: '_blank', rel: 'noopener', text: 'Open in Anesia' })])
+      h('footer', { class: 'cc-case-foot' }, [h('p', { class: 'cc-note', text: team(r, r.end || now).join(' · ') }), h('div', { class: 'cc-case-acts' }, [h('button', { type: 'button', class: 'cc-btn cc-watch', 'data-watch': r.id, onclick: function (e) { watch(r.id, e.currentTarget); } }, [eye(), 'Watch live']),
+        h('a', { class: 'cc-btn is-quiet', href: '/anesia/#r=' + encodeURIComponent(r.id), target: '_blank', rel: 'noopener', text: 'Open in Anesia' })])])
     ]);
   }
   function row(r, text) {
     var h = K.h;
     return h('li', {}, [h('span', {}, [h('b', { text: name(r) }), r.kind === 'training' ? h('span', { class: 'cc-tag', text: 'Training' }) : null, h('small', { text: [r.procedure, text].filter(Boolean).join(' · ') })]),
       h('a', { class: 'cc-btn is-quiet', href: '/anesia/#r=' + encodeURIComponent(r.id), target: '_blank', rel: 'noopener', 'aria-label': 'Open ' + name(r) + ' in Anesia', text: 'Open' })]);
+  }
+  /* ── cc6: the live mirror ── */
+  var mir = null;
+  function svg(d, w) { var s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'cc-ico'); s.setAttribute('aria-hidden', 'true');
+    d.forEach(function (x) { var p = document.createElementNS(NS, 'path'); p.setAttribute('d', x); p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', w || 2); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round'); s.appendChild(p); });
+    return s; }
+  function eye() { return svg(['M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z', 'M12 9.2a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6z']); }
+  function cross() { return svg(['M6 6l12 12', 'M18 6L6 18'], 2.2); }
+  function themeOf() { return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'; }
+  function watch(id, from) {
+    var r = (st.recs || []).filter(function (x) { return x.id === id; })[0]; if (!r || !K) return;
+    shut(true);
+    var h = K.h, back = from || null;
+    var frame = h('iframe', { id: 'ccMirrorFrame', src: '/anesia/?embed=1&watch=1&theme=' + themeOf() + '#r=' + encodeURIComponent(id), title: 'Anesia: ' + name(r) + ', view only' });
+    var x = h('button', { type: 'button', class: 'cc-btn cc-mirror-x', id: 'ccMirrorClose', 'aria-label': 'Close', title: 'Close (Esc)', onclick: function () { shut(); } }, [cross()]);
+    var open = h('a', { class: 'cc-btn is-quiet cc-mirror-open', id: 'ccMirrorAnesia', href: '/anesia/#r=' + encodeURIComponent(id), target: '_blank', rel: 'noopener', text: 'Open in Anesia' });
+    var root = h('div', { class: 'cc-mirror', id: 'ccMirror', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ccMirrorH', 'aria-describedby': 'ccMirrorSub', 'data-rec': id }, [
+      h('header', { class: 'cc-mirror-bar' }, [
+        h('p', { class: 'cc-live is-pill', id: 'ccMirrorLive' }, [h('i', { 'aria-hidden': 'true' }), 'Live', h('small', { text: 'view only' })]),
+        h('div', { class: 'cc-mirror-who' }, [h('h2', { id: 'ccMirrorH' }, [name(r), r.kind === 'training' ? h('span', { class: 'cc-tag', text: 'Training' }) : null]),
+          h('p', { class: 'cc-note', id: 'ccMirrorSub', text: 'What the team sees in Anesia, as they chart it. Nothing can be changed here.' })]),
+        open, x
+      ]),
+      h('div', { class: 'cc-mirror-body' }, [frame])
+    ]);
+    function onMsg(e) {
+      if (e.origin !== location.origin || !frame.contentWindow || e.source !== frame.contentWindow || !e.data) return;
+      var m = e.data.anesia;
+      if (m === 'watch-close') shut();
+      else if (m === 'watch-awake') { if (K.awake) K.awake(); }
+      else if (m === 'watch-tab') (e.data.back ? x : open).focus();
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') { e.preventDefault(); shut(); return; }
+      if (e.key !== 'Tab') return;      /* focus stays in the sheet: Open in Anesia, Close, the record */
+      var list = [open, x, frame], i = list.indexOf(document.activeElement);
+      e.preventDefault(); list[(i + (e.shiftKey ? list.length - 1 : 1)) % list.length].focus();
+    }
+    var mo = null; try { mo = new MutationObserver(function () {      /* the appearance switch reaches the record too, without saving anything there */
+      try { frame.contentDocument.body.classList.toggle('dark', themeOf() === 'dark'); } catch (e) {} });
+      mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); } catch (e) {}
+    mir = { root: root, frame: frame, back: back, id: id, onMsg: onMsg, onKey: onKey, mo: mo };
+    addEventListener('message', onMsg); root.addEventListener('keydown', onKey);
+    document.body.appendChild(root); document.documentElement.classList.add('cc-mirror-on');
+    x.focus();
+  }
+  function shut(quiet) {
+    if (!mir) return; var m = mir; mir = null;
+    removeEventListener('message', m.onMsg); if (m.mo) m.mo.disconnect();
+    m.root.remove(); document.documentElement.classList.remove('cc-mirror-on');      /* the frame unloads, and its listener stops */
+    if (quiet) return;
+    var b = m.back && m.back.isConnected ? m.back : document.querySelector('[data-watch="' + m.id + '"]') || document.getElementById('ccMain');
+    try { b.focus({ preventScroll: true }); } catch (e) {}
   }
   /* the minutes move without a redraw: how long each case has run, and how long since its last vitals */
   function clock(now) {
@@ -189,6 +249,6 @@
   }
 
   window.ccViews = window.ccViews || {};
-  window.ccViews.pulse = { label: 'Pulse', view: view, open: start, reset: stop };
-  window.ccPulse = { state: function () { return { on: !!st.off, fail: st.fail, n: st.recs ? st.recs.length : null }; }, tick: clock };
+  window.ccViews.pulse = { label: 'Pulse', view: view, open: start, reset: stop, lock: function () { shut(true); } };
+  window.ccPulse = { state: function () { return { on: !!st.off, fail: st.fail, n: st.recs ? st.recs.length : null, watching: mir ? mir.id : null }; }, tick: clock, watch: function (id) { watch(id, null); }, shut: shut };
 })();

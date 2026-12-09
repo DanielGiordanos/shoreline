@@ -197,6 +197,23 @@ python3 _ci/stamp_command.py .          # after a change to command/pulse.js or 
 python3 _ci/run.py . --id cc5           # records on a fixed day, then a reading, a start and an end arriving
 ```
 
+## After changing the live mirror (cc6)
+**What cc6 added.** Daniel (Dec 9): "Remember this is to display on my command center. It's view only. Imagine I can see what the techs see in real time." On each Pulse card under way or in recovery, **Watch live** opens Anesia's own screen for that case, full screen, in a frame: `/anesia/?embed=1&watch=1&theme=<dark|light>#r=<id>`. No rule changed.
+
+- **Watch mode lives in Anesia** (`anesia/app.js`, its first block, and `var WATCH` in the main one). `?watch=1` turns it on for any page load; it makes the page view-only, it never grants anything.
+  - **Nothing is written anywhere:** `change`, `createRecord`, `flush`, `syncSheet` stop; no presence document is written or deleted (the watcher still reads who else has it open); no `localStorage` or `sessionStorage` (drafts, the last record, zoom, tips, the glass guard); the theme script takes `&theme=` and saves nothing; `assets/pvx-scope.js` skips its once-a-day name write.
+  - **Nothing can be pressed, typed or dragged:** a capture listener registered before any other in the file stops clicks, keys, input and drags; controls take no pointer (CSS `html.an-watch`). Arrows and page keys still scroll; **minutes per column** (`[data-zoom]`) still works. Tab and Escape are sent to the Command Center (`postMessage`: `watch-tab`, `watch-close`), and so is use (`watch-awake`, at most every 2 s) for the idle lock.
+  - **One record:** a watcher listens to `anesia_records/<id>` only, not the whole list, and stops when the frame goes away.
+  - The save chip says **View only**; the team chip lists the team instead of "You're not on it".
+- **In the Command Center** (`command/pulse.js`): a dialog (`#ccMirror`), focus on Close, Tab kept inside (Open in Anesia, Close, the record), Escape from either side, focus back to Watch live. The appearance switch reaches the frame's `body.dark` without saving. Sign-out and the idle lock close it (a section may now have `lock()`); use inside the frame counts against the lock through `KIT.awake()`. The content policy now has `frame-src 'self'`.
+- **Tests:** the frame needs the page's stand-in database. `FRAME` in `command_cc6.py` hands the frame the top page's `firebase` and clock, as the real frame shares the signed-in account.
+- `stamp_command.py` now also stamps Anesia's own page (`app.css`, `app.js`, `engine.js` by relative address).
+
+```
+python3 _ci/stamp_command.py .               # after a change to anesia/app.js, app.css, engine.js or command/pulse.js
+python3 _ci/run.py . --id cc6,cc6-lock       # the mirror, nothing written or pressable, a reading arriving; the idle lock
+```
+
 
 ## What never leaves the build machine
 - **`local_licensed.py`** needs the licensed Yakuri library. It runs when `YK_SEED` points at the licensed test release.

@@ -1914,3 +1914,7 @@ body:not(.dark) .an .an-tools>#anInsp.an-dc[aria-pressed="true"]{background:line
 @media (prefers-reduced-motion:reduce){.an-anno{transition:none}}
 @media (prefers-contrast:more){.an-anno{box-shadow:0 0 0 1px var(--an-ink)}}
 @media print{.an-anno{display:none!important}}
+
+/* cc6 · Watch (view only, from the Command Center): the screen the team sees, with nothing that answers a pointer but the minutes per column */
+html.an-watch button:not([data-zoom]),html.an-watch a,html.an-watch input,html.an-watch select,html.an-watch textarea,html.an-watch label,html.an-watch [data-act],html.an-watch [role=button]{pointer-events:none!important;cursor:default!important}
+html.an-watch .an-tips,html.an-watch #anUndo{display:none!important}

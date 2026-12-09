@@ -211,7 +211,7 @@
   /* cc3: who this account is, for the Command Center's People list. Once a day per browser; a refusal is not retried until tomorrow */
   function seen(u, pid, tok) {
     var email = String(u.email || '').toLowerCase(), key = 'pvx_seen_' + u.uid, day = new Date().toISOString().slice(0, 10);
-    if (!email) return;
+    if (!email || /(?:^\?|&)watch=1(?:&|$)/.test(location.search)) return;   /* cc6: a page watched from the Command Center writes nothing */
     try { if (localStorage.getItem(key) === day) return; localStorage.setItem(key, day); } catch (e) { return; }
     var base = 'projects/' + pid + '/databases/(default)/documents';
     try {
