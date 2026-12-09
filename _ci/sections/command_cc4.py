@@ -107,7 +107,7 @@ async def s_cc4(br):
     ok('Relief doctors: three relief shifts so far, at the schedule’s rates', t['Relief'] == ['$7,080', '3 shifts · 30 hours · 8% of budget'], t)
     ok('OR cases: three, a cancelled one apart', t['OR'] == ['3', '2 finished · 1 cancelled, not counted'], t)
     st = await p.evaluate("ccInsights.state()")
-    ok('It says what the figures are, when they were counted and from how many records', await p.evaluate(TXT, 'ccInsNote') == 'Management figures from Pravix’s own records, not accounting figures. Counted today at 3:00 PM from about 28 records.' and st['reads'] == 28, [await p.evaluate(TXT, 'ccInsNote'), st['reads']])
+    ok('It says what the figures are, when they were counted and from how many records', await p.evaluate(TXT, 'ccInsNote') == 'Management figures from Pravix’s own records, not accounting figures. Counted today at 3:00 PM from about 24 records.' and st['reads'] == 24, [await p.evaluate(TXT, 'ccInsNote'), st['reads']])
 
     # 3 · through the door
     days = await p.evaluate("[...document.querySelectorAll('#ccInsDays .cc-day')].map(d=>[d.dataset.day.slice(8),+d.dataset.n,parseInt(d.firstChild.style.height)])")
@@ -181,7 +181,7 @@ async def s_cc4(br):
     c, p, e = await cc(br, extra=CLOCK + SEED4 + NOINDEX, path='#insights')
     await opened(p); await wait(p, READY, 8000)
     bn = await p.evaluate("(()=>{const b=document.getElementById('ccInsIndex'),a=b&&b.querySelector('a');return b?{t:b.firstChild.textContent,href:a&&a.href,target:a&&a.target,rel:a&&a.rel}:null})()")
-    ok('Without the index it counts from the whole list, the same figures, and says so with the address that creates the index', (await p.evaluate(TILES))['Door'] == ['5', '0.6 a day · 3 admitted'] and (await p.evaluate("ccInsights.state()"))['reads'] == 29
+    ok('Without the index it counts from the whole list, the same figures, and says so with the address that creates the index', (await p.evaluate(TILES))['Door'] == ['5', '0.6 a day · 3 admitted'] and (await p.evaluate("ccInsights.state()"))['reads'] == 25
        and bn and bn['t'].startswith('Every visit was read to count these.') and bn['href'].startswith('https://console.firebase.google.com/v1/r/project/shoreline-flow/firestore/indexes?create_composite=') and bn['target'] == '_blank' and bn['rel'] == 'noopener', bn)
     await c.close()
 

@@ -166,7 +166,7 @@ python3 _ci/run.py . --id cc3,cc3-scope             # People and Roles in the Co
 | Total cases | The arrivals, plus every other patient on a treatment sheet during the period (`sheets`: `admitted_at`, `closed_at`, `visit_id`) |
 | Charges | `sheets/{id}.charge_check`, which Treatment Sheets saves when a sheet closes: `total` (its lines priced by their codes), `entered`, `open`, `waived`; `level_lowered_amt`. Open sheets have none yet |
 | Relief doctors | `dsched_pub/{yyyy-mm}.shifts` (the published month) priced with `dsched_private/{year}.finance`, with the schedule's own arithmetic |
-| OR | `sheets/{id}.surgery` on a day of the period, cancelled ones apart |
+| OR | `sheets/{id}.surgery` on a day of the period, cancelled ones apart (a surgery is on a sheet that was open on its day, so the sheets already read hold them all) |
 | Technicians | Marks with `status: 'completed'` in `sheets/{id}/days/{yyyymmdd}` (by `uid`, else initials), and technicians on a visit's care team |
 
 - `command/insights-core.js` is the arithmetic (records in, figures out); `command/insights.js` reads and draws. `command/app.js` shows any section registered in `window.ccViews` under its tab and hands it its tools.

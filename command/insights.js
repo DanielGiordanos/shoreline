@@ -6,8 +6,8 @@
    What it reads, once per period and again only when "Count again" is pressed (nothing here listens, and nothing is written):
    - visits      saved since the period began (tenant_id ==, last_at >=: the index Flow's own list asks for). If that index
                  isn't in the database yet, the whole list is read once, as Flow does, and the page says so.
-   - sheets      closed since the period began (closed_on, a day at a time, the way Treatment Sheets asks), those open now,
-                 and those with a surgery on a day of the period
+   - sheets      closed since the period began (closed_on, ten days to a question, the way Treatment Sheets asks) and those
+                 open now. A surgery is on a sheet that was open on its day, so these hold every OR case of the period too.
    - sheets/{id}/days   the treatments marked on each of those sheets that was open during the period
    - dsched_pub/{yyyy-mm}, dsched_private/{year}   the published doctor schedule and its rates
    Every one of these the owner's account may already read; the page adds no rule. Patients' names are read with the
@@ -57,8 +57,7 @@
     for (var d = per.start; C.dayISO(d) <= C.dayISO(now); d = C.addDays(d, 1)) closed.push(C.dayKey(d));
     var pSheets = Promise.all([
       byValues(sBase.where('status', '==', 'closed'), 'closed_on', closed, R),
-      sBase.where('status', '==', 'active').get().then(function (s) { var r = rows(s); R.reads += Math.max(1, r.length); return r; }),
-      byValues(sBase, 'surgery.date', per.days, R)
+      sBase.where('status', '==', 'active').get().then(function (s) { var r = rows(s); R.reads += Math.max(1, r.length); return r; })
     ]).then(function (parts) {
       var seen = {};
       parts.forEach(function (L) { L.forEach(function (s) { if (!seen[s._id]) { seen[s._id] = 1; R.sheets.push(s); } }); });
