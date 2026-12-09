@@ -907,6 +907,7 @@ body:not(.dark) .a-sheet{background:#fff;--a-sbg:#fff}
 .a-guide-in .a-lvl:first-child{border-top:0}
 .a-due.late{color:var(--a-warn-ink);font-weight:600}
 /* due1 (Nov 5 2026): the due date, said plainly. Amber from 3 days out and once it has passed. */
+.a-ev .who .a-owndue{display:block;margin-top:2px;font-weight:600;color:var(--a-acc-ink)}
 .a-duecard{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:12px 16px 12px 12px;border-radius:16px;background:var(--a-card);border:1px solid var(--a-line)}
 .a-duecard .cal{flex:none;width:48px;border-radius:11px;overflow:hidden;text-align:center;background:var(--a-card-2);border:1px solid var(--a-line)}
 .a-duecard .cal .m{display:block;padding:2px 0 1px;font-size:.625rem;font-weight:700;letter-spacing:.09em;line-height:1.4;color:var(--a-card);background:var(--a-acc-ink)}
@@ -2313,8 +2314,10 @@ function buildPrintRecord(r) {
       + `<div><div class="h">${n < 0 ? 'Was due' : 'Due'} ${esc(fmtDueLong(r.due))}</div><div class="s"><b>${n === 0 ? 'Today' : n === 1 ? 'Tomorrow' : dueLeft(n)}</b> · ${togo}</div></div></div>`;
   };
   /* a review in draft: the due date under Status, and in the iPhone summary line */
-  const dueKpi = o => { const n = o.round && o.round.status === 'open' && o.rev.status !== 'submitted' ? dueDays(o.round.due) : null; return n === null ? '' : `<div class="a-kdue ${dueTone(n)}">${n < 0 ? 'Was due ' + esc(fmtDue(o.round.due)) + ' · ' + dueLeft(n) : n <= 1 ? dueLeft(n) + ', ' + esc(fmtDue(o.round.due)) : 'Due ' + esc(fmtDue(o.round.due)) + ' · ' + dueLeft(n)}</div>`; };
-  const dueShort = o => { const n = o.round && o.round.status === 'open' && o.rev.status !== 'submitted' ? dueDays(o.round.due) : null; return n === null ? '' : `<span class="a-due ${dueTone(n)}">${n > 1 ? 'Due ' + esc(fmtDue(o.round.due)) : dueLeft(n)}</span>`; };
+  const dueKpi = o => { const n = o.round && o.round.status === 'open' && o.rev.status !== 'submitted' ? dueDays(effDue(o.round, o.a)) : null; return n === null ? '' : `<div class="a-kdue ${dueTone(n)}">${n < 0 ? 'Was due ' + esc(fmtDue(effDue(o.round, o.a))) + ' · ' + dueLeft(n) : n <= 1 ? dueLeft(n) + ', ' + esc(fmtDue(effDue(o.round, o.a))) : 'Due ' + esc(fmtDue(effDue(o.round, o.a))) + ' · ' + dueLeft(n)}</div>`; };
+  const dueShort = o => { const n = o.round && o.round.status === 'open' && o.rev.status !== 'submitted' ? dueDays(effDue(o.round, o.a)) : null; return n === null ? '' : `<span class="a-due ${dueTone(n)}">${n > 1 ? 'Due ' + esc(fmtDue(effDue(o.round, o.a))) : dueLeft(n)}</span>`; };
+  /* dr1 (Dec 9 2026): one evaluator can have their own due date on the assignment (a.due); it replaces the round's for that review only */
+  const effDue = (r, a) => (a && a.due) || (r && r.due) || '';
   const fmtDate = ts => { const d = toDate(ts); return d && !isNaN(d) ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : ''; };
   const ICON = {
     back: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
@@ -2739,7 +2742,9 @@ function buildPrintRecord(r) {
     rounds.forEach(r => {
       const list = M.assigns.filter(a => a.round === r.id).sort((a, b) => intern(a.intern).num.localeCompare(intern(b.intern).num));
       const done = list.filter(a => (M.reviews[a.id] || {}).status === 'submitted').length;
-      html += `<div class="a-sec"><h2>${esc(r.name)}${r.status === 'closed' ? ' ' + pill('closed') : ''}</h2><p>${[r.period ? esc(r.period) : '', dueCard(r, list.length - done, list.length) ? '' : dueLine(r, done < list.length), `${done} of ${list.length} submitted`].filter(Boolean).join(' · ')}</p></div>${dueCard(r, list.length - done, list.length)}<div class="a-grid">`;
+      const pend = list.filter(a => (M.reviews[a.id] || {}).status !== 'submitted');
+      const rr = Object.assign({}, r, { due: (pend.length ? pend : list).map(a => effDue(r, a)).filter(Boolean).sort()[0] || '' });   // dr1: the soonest of this evaluator's own dates
+      html += `<div class="a-sec"><h2>${esc(r.name)}${r.status === 'closed' ? ' ' + pill('closed') : ''}</h2><p>${[r.period ? esc(r.period) : '', dueCard(rr, list.length - done, list.length) ? '' : dueLine(rr, done < list.length), `${done} of ${list.length} submitted`].filter(Boolean).join(' · ')}</p></div>${dueCard(rr, list.length - done, list.length)}<div class="a-grid">`;
       list.forEach(a => {
         const i = intern(a.intern), rev = M.reviews[a.id], p = progressOf(rev), pct = Math.round(100 * p.rated / p.total);
         const st = rev ? rev.status : 'ns';
@@ -2794,9 +2799,10 @@ function buildPrintRecord(r) {
       if (!list.length) html += `<div class="a-ev"><div class="who"><span>No evaluators assigned yet.</span></div></div>`;
       list.forEach(a => {
         const rev = A.reviews[a.id], st = rev ? rev.status : 'ns', p = progressOf(rev);
-        html += `<div class="a-ev" data-row="${esc(a.id)}"><div class="who"><b>${esc(a.evaluator_name)}</b><span>${esc(a.email)} · ${esc(a.record_id)}</span></div>`
+        html += `<div class="a-ev" data-row="${esc(a.id)}"><div class="who"><b>${esc(a.evaluator_name)}</b><span>${esc(a.email)} · ${esc(a.record_id)}</span>${a.due ? `<span class="a-owndue">Own due date ${esc(fmtDue(a.due))}</span>` : ''}</div>`
           + `<div class="prog"><small>${st === 'submitted' ? esc(fmtDate(rev.submitted_at)) : `${p.rated} of ${p.total} rated`}</small><div class="a-bar"><i style="width:${Math.round(100 * p.rated / p.total)}%"></i></div></div>`
           + pill(st)
+          + (r.status === 'open' && st !== 'submitted' ? `<button type="button" class="a-btn small quiet" data-act="ev-due" data-aid="${esc(a.id)}" aria-label="Due date for ${esc(dr(a.evaluator_name))}…">Due date…</button>` : '')
           + (rev ? `<a class="a-btn small" href="#review/${encodeURIComponent(a.id)}" data-go="#review/${encodeURIComponent(a.id)}">Open</a>`
                  : `<button type="button" class="a-btn small quiet danger" data-act="unassign" data-aid="${esc(a.id)}">Remove…</button>`)
           + `</div>`;
@@ -3051,6 +3057,30 @@ function buildPrintRecord(r) {
         catch (e) { unbusy(b); showErr(err, 'The due date wasn’t saved. ' + (denied(e) ? `Only ${READERS_AND} can change rounds.` : retry)); }
       };
       box.querySelector('[data-ok]').addEventListener('click', e => { if (!inp.value) { showErr(err, 'Pick a date, or use Remove due date.'); inp.focus(); return; } save(e.currentTarget, inp.value); });
+      const c = box.querySelector('[data-clear]'); if (c) c.addEventListener('click', e => save(e.currentTarget, null));
+    }, { discard: 'Discard the new due date?' });
+  }
+  /* dr1: a due date for one evaluator's review; the round's date stays for everyone else */
+  function evDueSheet(aid) {
+    const r = S.all.rounds.find(x => x.id === S.all.roundId), a = S.all.assigns.find(x => x.id === aid); if (!r || !a) return;
+    const who = dr(a.evaluator_name);
+    sheet(`<h2 id="aSheetT">Due date for ${esc(who)}</h2><p>For ${esc(who)}’s review of ${esc(fullName(intern(a.intern)))}. It replaces the round’s due date${r.due ? ` (${esc(fmtDue(r.due))})` : ''} for this review only.</p>
+      <label class="a-field">Due by<input name="due" type="date" value="${esc(a.due || '')}"></label>
+      <p class="a-err" role="alert" hidden></p>
+      <div class="btns">${a.due ? '<button type="button" class="a-btn quiet danger" data-clear>Use the round’s date</button><span style="flex:1"></span>' : ''}<button type="button" class="a-btn" data-close>Cancel</button><button type="button" class="a-btn primary" data-ok>Save</button></div>`,
+    (box, close) => {
+      const inp = box.querySelector('[name=due]'), err = box.querySelector('.a-err');
+      const save = async (b, value) => {
+        if (b.disabled) return; busy(b, 'Saving…');
+        try {
+          await db.collection(C.assign).doc(aid).update({ due: value === null ? del() : value });
+          if (value === null) delete a.due; else a.due = value;
+          close(); renderAll();
+          say(value === null ? `${who} now has the round’s due date.` : `${who}’s review is due ${fmtDue(value)}.`);
+        }
+        catch (e) { unbusy(b); showErr(err, 'The due date wasn’t saved. ' + (denied(e) ? `Only ${READERS_AND} can change due dates.` : retry)); }
+      };
+      box.querySelector('[data-ok]').addEventListener('click', e => { if (!inp.value) { showErr(err, 'Pick a date, or use the round’s date.'); inp.focus(); return; } save(e.currentTarget, inp.value); });
       const c = box.querySelector('[data-clear]'); if (c) c.addEventListener('click', e => save(e.currentTarget, null));
     }, { discard: 'Discard the new due date?' });
   }
@@ -3553,6 +3583,7 @@ function buildPrintRecord(r) {
       if (a === 'delete-round') return deleteRound();
       if (a === 'sign-out') return window.logout();
       if (a === 'due') return dueSheet();
+      if (a === 'ev-due') return evDueSheet(act.dataset.aid);
       if (a === 'guide') return guideSheet();
       if (a === 'print-intern') return printIntern(act.dataset.intern);
     });
