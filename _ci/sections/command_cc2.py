@@ -181,6 +181,130 @@ async def s_cc2(br):
     await c.close()
 
 
+# ── the top bar list, by dragging ──
+ORD = "[...document.querySelectorAll('.cc-order>li')].map(x=>x.dataset.app)"
+HELD = """(()=>{const l=[...document.querySelectorAll('.cc-order>li')],d=l.find(x=>x.classList.contains('is-dragging'));
+  return {held:d?d.dataset.app:null,root:document.documentElement.classList.contains('cc-dragging'),room:l.filter(x=>x!==d&&x.style.transform).map(x=>x.dataset.app),
+    lift:d?d.style.transform:'',ease:getComputedStyle(l.find(x=>x!==d)).transitionDuration,order:l.map(x=>x.dataset.app)}})()"""
+# a finger, as the browser reports one: pointer events on the handle (Playwright's own touch can only tap)
+FINGER = """([id,type,y])=>{const g=document.getElementById(id),r=g.getBoundingClientRect();
+  g.dispatchEvent(new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:7,pointerType:'touch',isPrimary:true,button:0,clientX:r.x+r.width/2,clientY:y==null?r.y+r.height/2:y}));}"""
+
+
+async def grip(p, app):
+    """where a row's handle is on screen: its middle, and the distance from one row to the next"""
+    return await p.evaluate("id=>{const r=document.getElementById(id).getBoundingClientRect(),l=document.querySelectorAll('.cc-order>li');"
+                            "return [r.x+r.width/2,r.y+r.height/2,l[1].getBoundingClientRect().top-l[0].getBoundingClientRect().top]}", 'ccSet-nav-bar-grip-' + app)
+
+
+@section(id='cc2-drag', title='Command Center · the top bar list is reordered by dragging a row’s handle: mouse and finger, the rows make room, Esc puts it back, a long list scrolls, nothing is redrawn under the pointer; Move up and Move down still work',
+         apps=['command'], topics=['behaviour', 'drag-and-drop', 'motion', 'layout', 'accessibility'], engines=('chromium', 'webkit'))
+async def s_cc2_drag(br):
+    c, p, e = await cc(br, path='#settings')
+    await opened(p); await wait(p, "!!document.querySelector('.cc-order')", 8000)
+    await p.evaluate("document.querySelector('.cc-order').scrollIntoView({block:'center'})"); await p.wait_for_timeout(150)
+    g = await p.evaluate("""(()=>{const li=[...document.querySelectorAll('.cc-order>li')],gs=li.map(l=>l.firstElementChild),cs=getComputedStyle(gs[0]);
+      return {n:gs.length,all:gs.every(x=>x.classList.contains('cc-grip')&&x.getAttribute('aria-hidden')==='true'&&x.tabIndex<0),small:gs.map(x=>{const r=x.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]}).filter(s=>s[0]<44||s[1]<44),
+        touch:cs.touchAction,cursor:cs.cursor,title:gs[4].title,moves:li.every(l=>l.querySelectorAll('button.cc-icon').length===2)}})()""")
+    ok('Each of the 13 rows starts with a handle of at least 44 pt. A finger on it drags the row and doesn’t scroll the page. It is hidden from the keyboard and from screen readers, which keep Move up and Move down',
+       g['n'] == 13 and g['all'] and not g['small'] and g['touch'] == 'none' and g['cursor'] == 'grab' and g['title'] == 'Drag to move Flow' and g['moves'], g)
+    ok('The setting says how: drag a row by its handle, or use the arrows', await p.evaluate("/Drag a row by its handle, or use the arrows\\./.test(document.querySelector('[data-setting=\"nav.bar\"] .cc-row-sub').textContent)"))
+
+    # 1 · the mouse: Yakuri up four places
+    x, y, step = await grip(p, 'navYakuri')
+    await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y - step * 4, steps=6); await p.wait_for_timeout(250)
+    h = await p.evaluate(HELD)
+    ok('Held · the row follows the pointer, and the four rows it passed have moved down to make room', h['held'] == 'navYakuri' and h['root'] and h['room'] == ['navTreatment', 'navRounds', 'navOR', 'navAnesia']
+       and abs(float(re.findall(r'-?[\d.]+', h['lift'])[0]) + step * 4) < 2 and h['ease'] == '0.16s' and h['order'] == BUILT, h)
+    await p.evaluate("firebase.firestore().doc('pvx_config/shoreline/draft/current').set({items:[{id:'system.test_note',value:'arrived while dragging'}]})"); await p.wait_for_timeout(200)
+    ok('Held · a change that arrives meanwhile waits: the list isn’t redrawn under the pointer', await p.evaluate("!!document.querySelector('.cc-order>li.is-dragging') && document.getElementById('ccStagedCount').hidden"))
+    await p.mouse.up()
+    await wait(p, ORD + ".indexOf('navYakuri')===6 && document.getElementById('ccLive').textContent==='Yakuri is now 7 of 13.'")
+    after = await p.evaluate(HELD)
+    want = [x for x in BUILT if x != 'navYakuri']; want.insert(6, 'navYakuri')
+    ok('Let go · Yakuri is seventh and every other row kept its order; nothing is left held or shifted', after['order'] == want and after['held'] is None and not after['root'] and not after['room'], after)
+    ok('…a screen reader hears “Yakuri is now 7 of 13.”, the change that waited is on screen, and the new order can be staged',
+       await p.evaluate("document.getElementById('ccLive').textContent") == 'Yakuri is now 7 of 13.' and await p.evaluate("document.getElementById('ccStagedCount').textContent") == '1'
+       and not await p.evaluate("document.getElementById('ccSet-nav-bar-stage').disabled"))
+
+    # 2 · Esc puts it back; a drag past either end stops at the end
+    await p.evaluate("document.querySelector('.cc-order').scrollIntoView({block:'center'})"); await p.wait_for_timeout(150)
+    x, y, step = await grip(p, 'navFlow')
+    await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y + step * 3, steps=4); await p.wait_for_timeout(100)
+    ok('Held · Flow, three places down', (await p.evaluate(HELD))['held'] == 'navFlow' and len((await p.evaluate(HELD))['room']) == 3)
+    await p.keyboard.press('Escape'); await p.wait_for_timeout(120)
+    h = await p.evaluate(HELD)
+    ok('Esc lets go without moving anything', h['order'] == want and h['held'] is None and not h['root'] and not h['room'], h)
+    await p.mouse.up(); await p.wait_for_timeout(80)
+    ok('…and the mouse button coming up afterwards changes nothing', await p.evaluate(ORD) == want)
+    await p.evaluate("document.querySelector('.cc-order').scrollIntoView({block:'center'})"); await p.wait_for_timeout(150)
+    x, y, step = await grip(p, 'navDirectory')
+    await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y - 90, steps=3); await p.mouse.up(); await p.wait_for_timeout(120)
+    ok('The first row dragged upwards stays first, and nothing is announced', await p.evaluate(ORD) == want and await p.evaluate("document.getElementById('ccLive').textContent") == 'Yakuri is now 7 of 13.')
+    await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y + step * 12.4, steps=10); await p.wait_for_timeout(200)
+    await p.mouse.up(); await wait(p, ORD + ".indexOf('navDirectory')===12")
+    ok('The first row dragged down the whole list is last', await p.evaluate(ORD) == want[1:] + ['navDirectory'], await p.evaluate(ORD))
+
+    # rows can differ in height (Grid and Forms have a note under their name): the rows that make room move by the held row's own height
+    await p.set_viewport_size({'width': 390, 'height': 844}); await p.wait_for_timeout(200)
+    await p.evaluate("document.querySelector('.cc-order>li:last-child').scrollIntoView({block:'center'})"); await p.wait_for_timeout(150)
+    geo = await p.evaluate("(()=>{const l=[...document.querySelectorAll('.cc-order>li')].map(x=>x.getBoundingClientRect());return {hs:l.map(r=>Math.round(r.height)),gap:l[1].top-l[0].bottom}})()")
+    last = await p.evaluate(ORD + ".slice(-1)[0]"); x, y, step = await grip(p, last)
+    await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y - step * 2, steps=4); await p.wait_for_timeout(250)
+    sh = await p.evaluate("(()=>{const l=[...document.querySelectorAll('.cc-order>li')];return l.filter(x=>!x.classList.contains('is-dragging')&&x.style.transform).map(x=>Math.round(parseFloat(x.style.transform.replace(/[^-\\d.]/g,''))))})()")
+    await p.mouse.up(); await p.wait_for_timeout(150)
+    ok('Rows of different heights · the rows that make room move by exactly the held row’s height and one gap', len(set(geo['hs'])) > 1 and len(sh) >= 1 and all(abs(v - (geo['hs'][-1] + geo['gap'])) <= 1 for v in sh), [geo, sh])
+    await p.set_viewport_size({'width': 1440, 'height': 900}); await p.wait_for_timeout(200)
+
+    # 3 · the buttons still move a row, and reduced motion takes the easing away
+    await p.click(K + 'nav-bar-up-navDirectory'); await wait(p, ORD + ".indexOf('navDirectory')===11")
+    ok('Move up still moves a row, with the keyboard’s place kept on its button', await p.evaluate("document.activeElement.id") == 'ccSet-nav-bar-up-navDirectory')
+    await p.emulate_media(reduced_motion='reduce')
+    await p.evaluate("document.querySelector('.cc-order').scrollIntoView({block:'center'})"); await p.wait_for_timeout(150)
+    x, y, step = await grip(p, 'navFlow')
+    await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x, y + step, steps=2); await p.wait_for_timeout(80)
+    ok('With Reduce Motion on, the rows make room without easing', (await p.evaluate(HELD))['ease'] == '0s' and (await p.evaluate(HELD))['held'] == 'navFlow', await p.evaluate(HELD))
+
+    # 4 · the sign-in ends while a row is held: the row is let go
+    await p.evaluate("firebase.auth().signOut()"); await wait(p, "!document.getElementById('ccSignIn').hidden")
+    await p.mouse.up()
+    ok('If the sign-in ends while a row is held, nothing stays held', await p.evaluate("!document.documentElement.classList.contains('cc-dragging') && document.getElementById('ccView').children.length===0"))
+    ok('The page raised nothing', not e, e[:3])
+    await c.close()
+
+    # 5 · a phone and a finger: the list is taller than the screen, so the page scrolls under a row held near the edge
+    for dark in (True, False):
+        c, p, e = await cc(br, vp=(390, 844), dark=dark, touch=True, path='#settings')
+        await opened(p); await wait(p, "!!document.querySelector('.cc-order')", 8000)
+        await p.evaluate("document.querySelector('.cc-order').scrollIntoView({block:'start'})"); await p.wait_for_timeout(150)
+        lay = await p.evaluate("""(()=>{const li=[...document.querySelectorAll('.cc-order>li')];
+          return {spill:li.filter(l=>l.scrollWidth>l.clientWidth).length,names:Math.min(...li.map(l=>Math.round(l.querySelector('.cc-order-name').getBoundingClientRect().width))),
+            lines:Math.max(...li.filter(l=>!l.querySelector('.cc-order-note')).map(l=>Math.round(l.getBoundingClientRect().height))),tall:Math.max(...li.map(l=>Math.round(l.getBoundingClientRect().height))),num:getComputedStyle(li[0].querySelector('.cc-order-n')).display,
+            grips:li.map(l=>{const r=l.firstElementChild.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]}).filter(s=>s[0]<44||s[1]<44).length,sw:document.documentElement.scrollWidth,cw:document.documentElement.clientWidth}})()""")
+        name = 'dark' if dark else 'light'
+        ok(f'{name}-390 · every row fits with its handle, name, More tick and both arrows on one line (a name with a note under it is taller); the handle stands where the number was',
+           lay['spill'] == 0 and lay['names'] >= 72 and lay['lines'] <= 48 and lay['tall'] <= 72 and lay['num'] == 'none' and lay['grips'] == 0 and lay['sw'] <= lay['cw'], lay)
+        ok(f'{name}-390 · everything you press is still 44 pt', not await p.evaluate(TAPS), (await p.evaluate(TAPS))[:4])
+        if dark:
+            await p.screenshot(path=os.path.join(os.environ['PVX_SHOTS'], 'cc2-drag-phone.png'))
+            G = 'ccSet-nav-bar-grip-navAssets'; y0 = await p.evaluate("scrollY")
+            await p.evaluate(FINGER, [G, 'pointerdown', None])
+            for yy in (500, 700, 838, 838): await p.evaluate(FINGER, [G, 'pointermove', yy]); await p.wait_for_timeout(60)
+            await p.wait_for_timeout(500)
+            h = await p.evaluate(HELD); y1 = await p.evaluate("scrollY")
+            ok('A finger on the handle holds the row; held near the bottom edge, the page scrolls down under it', h['held'] == 'navAssets' and h['root'] and y1 > y0 + 40, [h['held'], y0, y1])
+            await p.evaluate(FINGER, [G, 'pointermove', 838]); await p.evaluate(FINGER, [G, 'pointerup', 838])
+            await wait(p, ORD + ".indexOf('navAssets')>4")
+            got = await p.evaluate(ORD); i = got.index('navAssets')
+            ok('Lifting the finger drops the row where it was held, further down than a screen’s worth of rows without the scroll', i > 4 and [x for x in got if x != 'navAssets'] == [x for x in BUILT if x != 'navAssets']
+               and await p.evaluate("!document.documentElement.classList.contains('cc-dragging')"), [i, got])
+            await p.evaluate(FINGER, ['ccSet-nav-bar-grip-navFlow', 'pointerdown', None]); await p.evaluate(FINGER, ['ccSet-nav-bar-grip-navFlow', 'pointermove', 300])
+            await p.evaluate(FINGER, ['ccSet-nav-bar-grip-navFlow', 'pointercancel', 300]); await p.wait_for_timeout(100)
+            ok('If the browser takes the touch away (a call, a system gesture), the row goes back', await p.evaluate(ORD) == got and (await p.evaluate(HELD))['held'] is None)
+        ok(f'{name}-390 · no errors', not e, e[:3])
+        await c.close()
+
+
 # ── the settings on a page ──
 APP2 = ("(function(){ if(window.top!==window) return; if(window.firebase) firebase.app=function(){ return {options:{projectId:'demo-cc',apiKey:'k'}}; };"
         " window.__cfgEv=[]; document.addEventListener('pvx-config',function(e){ window.__cfgEv.push(e.detail); }); })();")

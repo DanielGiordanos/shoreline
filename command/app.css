@@ -161,6 +161,14 @@ a.cc-btn { text-decoration: none; }
 .cc-logo-prev img { display: block; height: 58px; width: auto; max-width: min(240px, 100%); object-fit: contain; }
 .cc-order { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .cc-order > li { display: flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 4px 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); }
+/* a row's handle: drag it to move the row. A 44 pt target; a finger on it drags the row and doesn't scroll the page */
+.cc-grip { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: -8px; border-radius: 10px; color: var(--ink3); cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.cc-grip:hover { background: var(--raised); color: var(--ink); }
+.cc-grip svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; pointer-events: none; }
+html.cc-dragging, html.cc-dragging * { cursor: grabbing !important; -webkit-user-select: none; user-select: none; }
+html.cc-dragging .cc-order > li { transition: transform .16s ease; }
+html.cc-dragging .cc-order > li.is-dragging { transition: none; position: relative; z-index: 2; background: var(--raised); border-color: var(--accent); box-shadow: var(--shadow); }
+@media (prefers-reduced-motion: reduce) { html.cc-dragging .cc-order > li { transition: none; } }
 .cc-order-n { flex: 0 0 20px; color: var(--ink3); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .cc-order-name { flex: 1 1 auto; min-width: 0; font-weight: 600; font-size: 0.875rem; overflow-wrap: anywhere; }
 .cc-order-note { display: block; color: var(--ink3); font-size: 0.75rem; font-weight: 500; }
@@ -267,6 +275,8 @@ html.cc-locked main, html.cc-locked .cc-tabs { visibility: hidden; }
   .cc-tabs a { min-height: 44px; padding: 0 9px; }
   h1 { font-size: 1.5rem; }
   .cc-person-panel { margin-left: 0; }
+  .cc-order-n { display: none; }      /* the handle stands where the number was: the row's place is its position */
+  .cc-order > li { gap: 2px; padding-right: 0; }
   .cc-select, .cc-role-fixed { flex: 1 1 132px; }
   .cc-matrix th:first-child { padding-left: 16px; }
   .cc-matrix td:last-child, .cc-matrix th:last-child { padding-right: 16px; }
