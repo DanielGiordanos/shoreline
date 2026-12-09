@@ -15,6 +15,7 @@
    - Doctors               the primary clinician on each visit's care team.
    - Technicians           treatments marked done on treatment sheets (each mark carries who recorded it), and the
                            patients each technician was on the care team for in Flow.
+   - When they arrive      the same visits by weekday and hour of arrival, as an average for one such day.
    These are management figures from Pravix's own records, not accounting figures. */
 (function (root) {
   'use strict';
@@ -235,6 +236,39 @@
       .sort(function (a, b) { return (b.done - a.done) || (b.patients - a.patients) || (a.name < b.name ? -1 : 1); });
   }
 
+  /* ── when they arrive: arrivals by weekday (Monday first) and hour of the day. A period can hold two Tuesdays and one
+     Wednesday, so a cell is the average for one such day, not the count: n[d][h] arrivals over days[d] days ── */
+  var WEEK = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  function rhythm(rows, per) {
+    var n = [], avg = [], days = [0, 0, 0, 0, 0, 0, 0], list = [], max = 0, total = 0, d, h;
+    for (d = 0; d < 7; d++) { n.push([]); avg.push([]); for (h = 0; h < 24; h++) n[d].push(0); }
+    per.days.forEach(function (iso) { days[(new Date(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)).getDay() + 6) % 7]++; });
+    (rows || []).forEach(function (v) {
+      if (!v || !inPeriod(per, v.arrival_time)) return;
+      var t = toDate(v.arrival_time); n[(t.getDay() + 6) % 7][t.getHours()]++; total++;
+    });
+    for (d = 0; d < 7; d++) for (h = 0; h < 24; h++) {
+      var a = days[d] ? n[d][h] / days[d] : 0; avg[d].push(a); if (a > max) max = a;
+      if (n[d][h]) list.push({ d: d, h: h, n: n[d][h], avg: a });
+    }
+    list.sort(function (x, y) { return (y.avg - x.avg) || (y.n - x.n) || (x.d - y.d) || (x.h - y.h); });
+    return { n: n, avg: avg, days: days, max: max, total: total, top: list.slice(0, 5) };
+  }
+  /* 0 for an empty hour, then 1 to 4 by its share of the busiest hour */
+  function level(a, max) { return a > 0 && max > 0 ? Math.max(1, Math.ceil(a / max * 4 - 1e-9)) : 0; }
+  function hourName(h) { h = ((h % 24) + 24) % 24; return (h % 12 || 12) + (h < 12 ? ' AM' : ' PM'); }
+
+  /* ── a table as CSV text. A name that starts like a formula stays text when a spreadsheet opens the file ── */
+  function csv(rows) {
+    return rows.map(function (r) {
+      return r.map(function (c) {
+        var s = c == null ? '' : String(c);
+        if (typeof c !== 'number' && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      }).join(',');
+    }).join('\r\n') + '\r\n';
+  }
+
   function money(n, exact) {
     n = num(n);
     return (n < 0 ? '−' : '') + '$' + Math.abs(n).toLocaleString('en-US', exact ? { minimumFractionDigits: 2, maximumFractionDigits: 2 } : { maximumFractionDigits: 0 });
@@ -242,5 +276,6 @@
 
   root.ccInsightsCore = { PERIODS: PERIODS, period: period, months: months, dayISO: dayISO, dayKey: dayKey, addDays: addDays, toDate: toDate, inPeriod: inPeriod,
     visits: visits, cases: cases, onSheetIn: onSheetIn, charges: charges, relief: relief, rateFor: rateFor, bonusFor: bonusFor, surgeries: surgeries, marks: marks, technicians: technicians,
-    ranked: ranked, money: money, primary: primary, wasAdmitted: wasAdmitted };
+    ranked: ranked, money: money, primary: primary, wasAdmitted: wasAdmitted,
+    WEEK: WEEK, rhythm: rhythm, level: level, hourName: hourName, csv: csv };
 })(typeof window !== 'undefined' ? window : globalThis);

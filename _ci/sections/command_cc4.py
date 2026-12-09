@@ -3,9 +3,10 @@ The owner's figures for a period (/command/#insights): pets through the door and
 the charges on closed treatment sheets (their charge check, priced by their codes), relief doctors (the published doctor
 schedule at its rates), the OR, the doctors who saw the most and the technicians who did the most.
 cc4         every figure on the page against records put in the stand-in database on a fixed day (Dec 8 2026): the
-            tiles, the day chart and its table, the ledger, the ranked lists; another period, counting again, what the
-            page says when the database has no index for recent visits or can't be reached; that it writes nothing and
-            draws no patient's name; both appearances at desk and phone size.
+            tiles (the leading one, their meters, the press that goes to a card), the day chart with its lit day and
+            its table, when they arrive by weekday and hour, the ledger, the ranked lists, the CSV export; another
+            period, counting again, what the page says when the database has no index for recent visits or can't be
+            reached; that it writes nothing and draws no patient's name; both appearances at desk and phone size.
 cc4-relief  the relief arithmetic against the doctor schedule's own (scheduling/doctors: monthFinance), month by month,
             with an override and bonuses of each kind added to the schedule's real 2026 year.
 No rule changed for this page: the owner's account may already read every record it reads."""
@@ -99,37 +100,65 @@ async def s_cc4(br):
        and await p.evaluate("[...document.querySelectorAll('#ccTabs a')].map(a=>a.textContent.trim()).join()") == 'Home,Insights,People,Roles,Settings,Activity'
        and await p.evaluate("document.querySelector('#ccTabs [aria-current=page]').textContent") == 'Insights'
        and await p.evaluate("document.title") == 'Insights · Command Center · Pravix'
-       and await p.evaluate(TXT, 'ccInsSub') == 'VCA Shoreline · December 2026, so far' and await p.evaluate("document.getElementById('ccInsPer-month').checked"), await p.evaluate(TXT, 'ccInsSub'))
+       and await p.evaluate(TXT, 'ccInsSub') == 'VCA Shoreline · December 2026, so far' and await p.evaluate("document.getElementById('ccInsPer').value") == 'month', await p.evaluate(TXT, 'ccInsSub'))
     t = await p.evaluate(TILES)
     ok('Pets through the door: the five visits that arrived this month, not the one saved this month that arrived before it, nor another hospital’s', t['Door'] == ['5', '0.6 a day · 3 admitted'], t)
     ok('Total cases adds the three patients on a treatment sheet this month who didn’t arrive in it', t['Cases'] == ['8', '5 arrived · 3 more on treatment sheets'], t)
     ok('Charges: the charge checks of the sheets closed this month', t['Charges'] == ['$1,750', '5 closed sheets · $200 not entered'], t)
     ok('Relief doctors: three relief shifts so far, at the schedule’s rates', t['Relief'] == ['$7,080', '3 shifts · 30 hours · 8% of budget'], t)
     ok('OR cases: three, a cancelled one apart', t['OR'] == ['3', '2 finished · 1 cancelled, not counted'], t)
+    lead = await p.evaluate("(()=>{const t=[...document.querySelectorAll('#ccInsTiles .cc-tile')];return {order:t.map(x=>x.id.replace('ccIns','')).join(),lead:t.filter(x=>x.classList.contains('is-lead')).map(x=>x.id).join(),m:t.map(x=>{const m=x.querySelector('.cc-tile-meter');return m.classList.contains('is-none')?null:parseInt(m.firstChild.style.width)}),wide:Math.round(t[0].getBoundingClientRect().width/t[1].getBoundingClientRect().width*10)/10}})()")
+    ok('Charges is the first tile, the one that is filled, and twice as wide; each tile has a thin line for the share its words name', lead == {'order': 'Charges,Door,Cases,Relief,OR', 'lead': 'ccInsCharges', 'm': [89, 60, 63, 8, 67], 'wide': 2.1}, lead)
+    await p.click('#ccInsRelief')
+    ok('Pressing a tile goes to its card', await wait(p, "document.activeElement && document.activeElement.id==='ccInsReliefCardH' && (()=>{const r=document.getElementById('ccInsReliefCardH').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})()", 4000),
+       await p.evaluate("[document.activeElement.id, Math.round(document.getElementById('ccInsReliefCardH').getBoundingClientRect().top), innerHeight]"))
+    await p.evaluate("window.scrollTo(0,0)")
     st = await p.evaluate("ccInsights.state()")
     ok('It says what the figures are, when they were counted and from how many records', await p.evaluate(TXT, 'ccInsNote') == 'Management figures from Pravix’s own records, not accounting figures. Counted today at 3:00 PM from about 24 records.' and st['reads'] == 24, [await p.evaluate(TXT, 'ccInsNote'), st['reads']])
 
     # 3 · through the door
     days = await p.evaluate("[...document.querySelectorAll('#ccInsDays .cc-day')].map(d=>[d.dataset.day.slice(8),+d.dataset.n,parseInt(d.firstChild.style.height)])")
     ok('One column a day, as tall as its share of the busiest day', days == [['01', 1, 50], ['02', 2, 100], ['03', 0, 0], ['04', 0, 0], ['05', 1, 50], ['06', 0, 0], ['07', 0, 0], ['08', 1, 50]], days)
-    ok('Under it: the busiest day, and the chart says the same to a screen reader', await p.evaluate(TXT, 'ccInsDay') == 'Most in a day: 2, on Wednesday, December 2.'
+    chip = "(()=>{const c=document.getElementById('ccInsChip'),on=[...document.querySelectorAll('#ccInsDays .is-on')];return {t:c&&c.isConnected?[c.firstChild.textContent,c.lastChild.textContent]:null,on:on.map(x=>x.dataset.day.slice(8)),at:c&&c.parentElement?c.parentElement.dataset.day.slice(8):null,above:c&&c.isConnected&&on[0]?c.getBoundingClientRect().bottom<=on[0].firstChild.getBoundingClientRect().top:null}})()"
+    c0 = await p.evaluate(chip)
+    ok('Every day is quiet but the busiest, which is lit with its count and date above it', c0 == {'t': ['2', 'Wed, Dec 2'], 'on': ['02'], 'at': '02', 'above': True}, c0)
+    ok('Dates run under the days', await p.evaluate("[...document.querySelectorAll('#ccInsArrivals .cc-days-axis span')].map(x=>x.textContent)") == ['Dec 1', '2', '3', '4', '5', '6', '7', '8'])
+    ok('The chart says the busiest day to a screen reader', await p.evaluate(TXT, 'ccInsDay') == 'Most in a day: 2, on Wednesday, December 2.'
        and await p.evaluate("document.getElementById('ccInsDays').getAttribute('aria-label')") == 'Pets through the door each day, December 2026, so far. Most in a day: 2, on Wednesday, December 2.', await p.evaluate(TXT, 'ccInsDay'))
     await p.hover('#ccInsDays .cc-day:nth-child(5)')
-    over = await p.evaluate(TXT, 'ccInsDay')
-    await p.hover('#ccInsHowH')
-    ok('A day under the pointer is named with its count, and the line goes back after', over == 'Saturday, December 5: 1 pet' and await p.evaluate(TXT, 'ccInsDay') == 'Most in a day: 2, on Wednesday, December 2.', over)
+    over = await p.evaluate(TXT, 'ccInsDay'); c1 = await p.evaluate(chip)
+    await p.hover('#ccInsArrivalsH')
+    ok('A day under the pointer is the lit one, with its own count; the busiest is lit again after', over == 'Saturday, December 5: 1 pet' and c1 == {'t': ['1', 'Sat, Dec 5'], 'on': ['05'], 'at': '05', 'above': True}
+       and await p.evaluate(chip) == c0 and await p.evaluate(TXT, 'ccInsDay') == 'Most in a day: 2, on Wednesday, December 2.', [over, c1])
     await p.click('#ccInsDayTable summary')
     rows = await p.evaluate("[...document.querySelectorAll('#ccInsDayTable tbody tr')].map(r=>r.textContent)")
     ok('The same figures as a table, day by day', len(rows) == 8 and rows[1] == 'Wednesday, December 22' and rows[2] == 'Thursday, December 30', rows[:3])
-    b = await p.evaluate(BARS, 'ccInsArrivals')
-    ok('How they arrived, largest first', b == [[['Walk-in', '3', '60% of arrivals', 100], ['Direct admit', '1', '20% of arrivals', 33], ['Transfer', '1', '20% of arrivals', 33]]], b)
+    b = await p.evaluate("[...document.querySelectorAll('#ccInsTypes li')].map(l=>[...l.childNodes].map(x=>x.textContent).join('|'))")
+    ok('How they arrived, largest first', b == ['3|Walk-in|60%', '1|Direct admit|20%', '1|Transfer|20%'], b)
+
+    # 3b · when they arrive
+    hm = await p.evaluate("(()=>{const c=[...document.querySelectorAll('#ccInsHeat .cc-heat-grid i')];return {n:c.length,lit:c.filter(x=>!x.classList.contains('l0')).map(x=>x.dataset.d+'-'+x.dataset.h+'-'+x.className.replace(/[^0-9]/g,'')),days:[...document.querySelectorAll('#ccInsHeat .cc-heat-days span')].map(x=>x.textContent).join(),hours:[...document.querySelectorAll('#ccInsHeat .cc-heat-hours span')].map(x=>x.textContent).join()}})()")
+    ok('When they arrive: a square for each hour of each weekday, deeper the busier; two Tuesdays in the period make a Tuesday hour an average of both', hm == {'n': 168, 'lit': ['1-9-2', '1-11-2', '2-10-4', '2-14-4', '5-8-4'],
+       'days': 'Mon,Tue,Wed,Thu,Fri,Sat,Sun', 'hours': '12 AM,3 AM,6 AM,9 AM,12 PM,3 PM,6 PM,9 PM'}, hm)
+    ok('Under it: the busiest hour, and the same to a screen reader', await p.evaluate(TXT, 'ccInsHeatRead') == 'Busiest: Wednesdays, 10 AM to 11 AM, about 1 pet an hour.'
+       and await p.evaluate("document.getElementById('ccInsHeat').getAttribute('aria-label')") == 'When pets arrive, by weekday and hour, December 2026, so far. Busiest: Wednesdays, 10 AM to 11 AM, about 1 pet an hour.', await p.evaluate(TXT, 'ccInsHeatRead'))
+    await p.hover('#ccInsHeat .cc-heat-grid i[data-d="1"][data-h="9"]')
+    h1 = await p.evaluate(TXT, 'ccInsHeatRead')
+    await p.hover('#ccInsHeat .cc-heat-grid i[data-d="6"][data-h="3"]')
+    h2 = await p.evaluate(TXT, 'ccInsHeatRead')
+    await p.hover('#ccInsArrivalsH')
+    ok('An hour under the pointer is read out, with what the average is made of', h1 == 'Tuesdays, 9 AM to 10 AM: about 0.5 pets an hour (1 pet in 2 Tuesdays).' and h2 == 'Sundays, 3 AM to 4 AM: none.'
+       and await p.evaluate(TXT, 'ccInsHeatRead') == 'Busiest: Wednesdays, 10 AM to 11 AM, about 1 pet an hour.', [h1, h2])
+    await p.click('#ccInsHeatTop summary')
+    top = await p.evaluate("[document.querySelector('#ccInsHeatTop summary').textContent].concat([...document.querySelectorAll('#ccInsHeatTop tbody tr')].map(r=>[...r.children].map(x=>x.textContent).join('|')))")
+    ok('The busiest hours as a table', top == ['The five busiest hours', 'Wednesdays, 10 AM to 11 AM|1', 'Wednesdays, 2 PM to 3 PM|1', 'Saturdays, 8 AM to 9 AM|1', 'Tuesdays, 9 AM to 10 AM|0.5', 'Tuesdays, 11 AM to 12 PM|0.5'], top)
     ok('The exam wait is an average of the visits that have one', await p.evaluate(NOTES, 'ccInsArrivals') == ['Average wait for an exam: 30 minutes, from the 2 visits where Flow recorded it.'], await p.evaluate(NOTES, 'ccInsArrivals'))
 
     # 4 · charges
     led = await p.evaluate("[...document.querySelectorAll('#ccInsMoney .cc-ledger > div')].map(d=>[d.querySelector('dt').textContent,d.querySelector('dd').textContent])")
     ok('The ledger: entered and not entered make the charged total; waived and the lowered care level stand apart', led == [['Entered in the medical record', '$1,550.25'], ['Not entered when the sheet closed (1 sheet sent to review)', '$200.00'],
        ['Charged', '$1,750.25'], ['Waived, not in the total', '$80.00'], ['Care level billed lower than charted', '$25.00']], led)
-    split = await p.evaluate("(()=>{const s=document.querySelector('#ccInsMoney .cc-split'),k=[...s.children].map(i=>Math.round(i.getBoundingClientRect().width)),w=s.getBoundingClientRect().width;return {a:s.getAttribute('aria-label'),share:Math.round(k[0]/(k[0]+k[1])*100),gap:Math.round(w-k[0]-k[1])}})()")
+    split = await p.evaluate("(()=>{const s=document.querySelector('#ccInsMoney .cc-split'),k=[...s.children].map(i=>i.getBoundingClientRect().width),w=s.getBoundingClientRect().width;return {a:s.getAttribute('aria-label'),share:Math.round(k[0]/(k[0]+k[1])*100),gap:Math.round(w-k[0]-k[1])}})()")
     ok('The bar splits the total the same way, with a gap between its two parts', split == {'a': '$1,550 entered in the medical record, $200 not entered, of $1,750 charged.', 'share': 89, 'gap': 2}, split)
     n = await p.evaluate(NOTES, 'ccInsMoney')
     ok('It says what isn’t counted: open sheets, a sheet whose codes have no price, a closed sheet with no charge check', n == ['From the charge check of 4 sheets closed in this period (12 lines). A sheet that is still open isn’t counted until it closes.',
@@ -152,19 +181,34 @@ async def s_cc4(br):
        and st['fig']['marks']['total'] == 8 and st['fig']['marks']['unknown'] == 1, [await p.evaluate(NOTES, 'ccInsTechs'), st['fig']['marks']])
     b = await p.evaluate(BARS, 'ccInsORCard')
     ok('The OR by surgeon and by service', b == [[['Dr. Galano', '2', '67% of cases', 100], ['Dr. Nolte', '1', '33% of cases', 50]], [['Surgery', '2', '', 100], ['Dentistry', '1', '', 50]]], b)
+    av = await p.evaluate("['ccInsDoctors','ccInsTechs','ccInsReliefCard','ccInsORCard'].map(id=>[...document.querySelectorAll('#'+id+' .cc-bars li')].map(l=>(l.classList.contains('is-top')?'*':'')+((l.querySelector('.cc-bars-av')||{}).textContent||'-')).join(' '))")
+    ok('In each list the first row leads, and people have their initials', av == ['*H K', '*JC NC ZZ', '*P R', '*G N *- -'], av)
+
+    # 6b · export
+    csv = (await p.evaluate("ccInsights.csv()")).split('\r\n')
+    want = ['Pravix Insights,VCA Shoreline', 'Period,"December 2026, so far",2026-12-01,2026-12-08', 'Counted,2026-12-08 15:00', 'Section,Item,Figure,Detail', 'Summary,Pets through the door,5,3 admitted', 'Summary,Charges on treatment sheets,1750.25,5 closed sheets',
+            'Summary,Charges not entered when the sheet closed,200,', 'Summary,Relief doctors,7080,"3 shifts, 30 hours"', 'Pets through the door by day,2026-12-02,2,', 'How they arrived,Walk-in,3,', 'When they arrive,Tuesday 9 AM,0.5,average an hour; 1 pet in 2 days',
+            'Doctors,Dr. Harpin,2,cases as primary clinician', 'Technicians,Jamie Cisneros,3,treatments marked done; 2 patients on the care team', 'Relief doctors,Provost,4580,"2 shifts, 20 hours"', 'OR cases by surgeon,Dr. Galano,2,', 'OR cases by service,Dentistry,1,']
+    ok('Export CSV holds the period, the figures and every list, and no patient', all(x in csv for x in want) and not any('Biscuit' in x or 'Whiskerton' in x for x in csv) and len(csv) > 40, [x for x in want if x not in csv])
+    async with p.expect_download() as dl:
+        await p.click('#ccInsExport')
+    d = await dl.value
+    body = open(await d.path(), encoding='utf-8-sig', newline='').read()
+    ok('Pressing Export CSV saves that file, named for the period, and says so', d.suggested_filename == 'Pravix Insights 2026-12-01 to 2026-12-08.csv' and body.split('\r\n') == csv
+       and await wait(p, "!!document.querySelector('.cc-toast')") and await p.evaluate("document.querySelector('.cc-toast').textContent") == 'Exported Pravix Insights 2026-12-01 to 2026-12-08.csv.', d.suggested_filename)
 
     # 7 · the page only reads, and draws no patient's name
     ok('Nothing was written, and no patient is named on the page', await p.evaluate("window.__fsLog.length") == 0 and not await p.evaluate("/Biscuit|Whiskerton/.test(document.getElementById('ccView').textContent)"), await p.evaluate("window.__fsLog.slice(0,3)"))
 
     # 8 · another period, and back
-    await p.click('label:has(#ccInsPer-last-month)')
+    await p.select_option('#ccInsPer', 'last-month')
     ok('Last month counts November', await wait(p, "document.getElementById('ccInsSub').textContent==='VCA Shoreline · November 2026' && " + READY, 8000), await p.evaluate(TXT, 'ccInsSub'))
     t = await p.evaluate(TILES)
     ok('November: two arrivals, two more on sheets, the sheet closed that month', t['Door'][0] == '2' and t['Cases'] == ['4', '2 arrived · 2 more on treatment sheets'] and t['Charges'] == ['$999', '1 closed sheet · all entered'], t)
     ok('A month the schedule hasn’t published is named, not counted as zero spending', t['Relief'] == ['$0', 'No relief shifts'] and await p.evaluate(NOTES, 'ccInsReliefCard') == ['Not published, so not counted: November 2026.'], [t['Relief'], await p.evaluate(NOTES, 'ccInsReliefCard')])
     ok('The table stays open across a redraw', await p.evaluate("document.getElementById('ccInsDayTable').open") and await p.evaluate("document.querySelectorAll('#ccInsDayTable tbody tr').length") == 30)
     await p.evaluate("window.__gets=0; (function(){ var db=firebase.firestore(), col=db.collection; db.collection=function(n){ window.__gets++; return col.call(db,n); }; })()")
-    await p.click('label:has(#ccInsPer-month)'); await p.wait_for_timeout(150)
+    await p.select_option('#ccInsPer', 'month'); await p.wait_for_timeout(150)
     ok('Going back to a period already counted reads nothing again', (await p.evaluate(TILES))['Door'][0] == '5' and await p.evaluate("window.__gets") == 0 and sorted((await p.evaluate("ccInsights.state()"))['loaded']) == ['last-month', 'month'], await p.evaluate("window.__gets"))
 
     # 9 · count again
@@ -208,15 +252,20 @@ async def s_cc4(br):
     # 13 · both appearances, desk and phone
     for name, vp, dark, touch in (('desk-dark', (1440, 900), True, False), ('desk-light', (1440, 900), False, False), ('phone-dark', (390, 844), True, True), ('phone-light', (390, 844), False, True)):
         c, p, e = await cc(br, vp=vp, dark=dark, touch=touch, extra=CLOCK + SEED4, path='#insights')
-        await opened(p); await wait(p, READY, 8000); await p.wait_for_timeout(200)
+        await opened(p); await wait(p, READY, 8000); await p.wait_for_timeout(900)      # the chart has drawn itself
         s = await p.evaluate(SCAN); taps = await p.evaluate(TAPS)
         await p.screenshot(path=os.path.join(os.environ['PVX_SHOTS'], f'cc4-insights-{name}.png'), full_page=True)
         tabs = await p.evaluate("(()=>{const n=document.getElementById('ccTabs'),r=n.getBoundingClientRect(),c=n.querySelector('[aria-current=page]').getBoundingClientRect();return {tops:[...new Set([...n.querySelectorAll('a')].map(a=>Math.round(a.getBoundingClientRect().top)))].length,h:Math.round(r.height),seen:c.left>=r.left-1&&c.right<=r.right+1,scrolls:n.scrollWidth>n.clientWidth}})()")
         ok(f'{name}: text has contrast, nothing under 11 pt, nothing wider than the screen', s['low'] == [] and s['small'] == [] and s['sw'] <= s['cw'] and s['n'] > 60, {'low': s['low'][:4], 'small': s['small'][:4], 'sw': s['sw'], 'cw': s['cw']})
         ok(f'{name}: the six sections are one row, with the open one in view', tabs['tops'] == 1 and tabs['seen'] and tabs['h'] <= 60, tabs)
+        if not touch:
+            across = await p.evaluate("(()=>{const c=[...document.querySelectorAll('#ccInsHeat .cc-heat-grid i')],r=x=>x.getBoundingClientRect(),t=[...document.querySelectorAll('#ccInsTiles .cc-tile')].map(x=>Math.round(r(x).top));return [r(c[1]).left>r(c[0]).left,Math.round(r(c[1]).top-r(c[0]).top),r(c[24]).top>r(c[0]).top,new Set(t).size]})()")
+            ok(f'{name}: at a desk the hours run across, and the five tiles are one row', across == [True, 0, True, 1], across)
         if touch:
-            pills = await p.evaluate("[...document.querySelectorAll('#ccInsPeriod label')].map(l=>{const r=l.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]}).filter(x=>x[0]<44||x[1]<44)")
-            ok(f'{name}: everything pressed is finger-sized', taps == [] and pills == [] and await p.evaluate("document.querySelector('#ccInsDayTable summary').getBoundingClientRect().height>=44"), [taps, pills])
+            pills = await p.evaluate("[...document.querySelectorAll('#ccIns .cc-pill, #ccIns .cc-tile, #ccIns .cc-more > summary')].map(l=>{const r=l.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]}).filter(x=>x[0]<44||x[1]<44)")
+            ok(f'{name}: everything pressed is finger-sized', taps == [] and pills == [] and await p.evaluate("document.querySelectorAll('#ccIns .cc-pill, #ccIns .cc-tile').length") == 8, [taps, pills])
+            turned = await p.evaluate("(()=>{const c=[...document.querySelectorAll('#ccInsHeat .cc-heat-grid i')],r=x=>x.getBoundingClientRect();return [Math.round(r(c[1]).left-r(c[0]).left),r(c[1]).top>r(c[0]).top,r(c[24]).left>r(c[0]).left,Math.round(r(c[24]).top-r(c[0]).top)]})()")
+            ok(f'{name}: on a phone the week runs across and the day runs down', turned == [0, True, True, 0], turned)
             await go(p, 'activity'); await p.wait_for_timeout(250)
             seen = await p.evaluate("(()=>{const n=document.getElementById('ccTabs'),r=n.getBoundingClientRect(),c=n.querySelector('[aria-current=page]').getBoundingClientRect();return [c.left>=r.left-1&&c.right<=r.right+1,n.scrollWidth>n.clientWidth,n.querySelector('[aria-current=page]').textContent]})()")
             ok(f'{name}: the row of sections scrolls sideways and brings the last one into view', seen == [True, True, 'Activity'], seen)

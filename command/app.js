@@ -1295,7 +1295,7 @@
     if (cur && tabs.scrollWidth > tabs.clientWidth) { var l = cur.offsetLeft - tabs.offsetLeft; if (l < tabs.scrollLeft || l + cur.offsetWidth > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = Math.max(0, l - 12); }
   }
   /* the tools a section in its own file is given: it draws with them and reads with the page's own database connection */
-  var KIT = { h: h, db: db, hospital: HOSPITAL, draw: draw, when: when, say: say, hospName: hospName,
+  var KIT = { h: h, db: db, hospital: HOSPITAL, draw: draw, when: when, say: say, toast: toast, hospName: hospName,
               person: function (uid) {      /* who an account is, for a section that counts people's work: {name, role}, or nothing */
                 var m = S.mem.filter(function (x) { return x.uid === uid; })[0], w = S.who[uid];
                 return m || w ? { name: m ? person(m).name : String((w && w.name) || '').trim(), role: m ? m.role : '' } : null; },

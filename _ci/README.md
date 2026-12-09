@@ -169,6 +169,8 @@ python3 _ci/run.py . --id cc3,cc3-scope             # People and Roles in the Co
 | OR | `sheets/{id}.surgery` on a day of the period, cancelled ones apart (a surgery is on a sheet that was open on its day, so the sheets already read hold them all) |
 | Technicians | Marks with `status: 'completed'` in `sheets/{id}/days/{yyyymmdd}` (by `uid`, else initials), and technicians on a visit's care team |
 
+- **The look** (Dec 8, from a reference Daniel sent): one thing leads in each place. Charges is the one filled tile (the opposite surface, `--inv`: paper on navy, navy on grey); the day chart is quiet but for the busiest day, lit with its count above it; the first row of a ranked list is the full colour. "When they arrive" is a square for each hour of each weekday, an average for one such day (a phone turns it: weekdays across, hours down). No text sits on a `color-mix` colour, because the contrast scan can't read one.
+- **Export CSV** saves the period's figures and lists as a file. No patient is in it, and a name that starts like a formula is kept as text.
 - `command/insights-core.js` is the arithmetic (records in, figures out); `command/insights.js` reads and draws. `command/app.js` shows any section registered in `window.ccViews` under its tab and hands it its tools.
 - Visits are asked for with `tenant_id ==` and `last_at >=`, the index Flow's own list wants (`visits: tenant_id ↑, last_at ↑`). Without it the page reads the whole list once, as Flow does, and shows the address that creates the index.
 - A period is read once and kept until "Count again" or sign-out. The page says how many records it read; on the free plan the hospital shares 50,000 reads a day, and 90 days is the costly one.
