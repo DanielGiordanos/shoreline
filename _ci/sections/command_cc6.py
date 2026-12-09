@@ -125,7 +125,7 @@ async def s_cc6(br):
     b = await p.evaluate("document.activeElement.id")
     await p.keyboard.press('Shift+Tab'); await p.keyboard.press('Shift+Tab'); await p.wait_for_timeout(200)
     c2 = await p.evaluate("document.activeElement.id")
-    ok('Tab stays in the sheet: Close, the record, Open in Anesia; Shift+Tab back through the record to Close', [a, b, c2] == ['ccMirrorFrame', 'ccMirrorAnesia', 'ccMirrorClose'], [a, b, c2])
+    ok('Tab stays in the window: Close, the record, then the rewind bar under it; Shift+Tab back through the record to Close', [a, b, c2] == ['ccMirrorFrame', 'ccRwLive', 'ccMirrorClose'], [a, b, c2])
     await p.keyboard.press('Escape')
     ok('Escape inside the record closes it, and focus goes back to its Watch live', await wait(p, "!" + MIRROR, 3000)
        and await p.evaluate("document.activeElement.dataset.watch") == 'a1' and not await p.evaluate("document.documentElement.classList.contains('cc-mirror-on')"))
@@ -160,7 +160,7 @@ async def s_cc6(br):
         await p.wait_for_timeout(700)
         bar = await p.evaluate("""(()=>{const b=document.querySelector('.cc-mirror-bar'),r=b.getBoundingClientRect(),fr=document.getElementById('ccMirrorFrame').getBoundingClientRect(),w=document.getElementById('ccMirrorWin').getBoundingClientRect();
           const kids=[...b.children].map(k=>k.getBoundingClientRect());
-          return {sw:b.scrollWidth<=b.clientWidth+1,inside:kids.every(k=>k.left>=-1&&k.right<=innerWidth+1),frame:Math.round(fr.top)===Math.round(r.bottom)&&Math.round(fr.bottom)===Math.round(w.bottom-1)||Math.round(fr.bottom)===Math.round(w.bottom),
+          return {sw:b.scrollWidth<=b.clientWidth+1,inside:kids.every(k=>k.left>=-1&&k.right<=innerWidth+1),frame:Math.round(fr.top)===Math.round(r.bottom)&&Math.abs(fr.bottom-document.getElementById('ccRw').getBoundingClientRect().top)<1.5&&Math.abs(document.getElementById('ccRw').getBoundingClientRect().bottom-w.bottom)<1.5,
             win:innerWidth<=720?(w.left===0&&Math.round(w.right)===innerWidth&&w.top>=14&&w.top<40):(w.left>=24&&w.top>=24&&w.bottom<=innerHeight-24),
             x:[...document.querySelectorAll('#ccMirror button,#ccMirror a')].every(t=>{const q=t.getBoundingClientRect();return q.width>=44&&q.height>=44})}})()""")
         s = await p.evaluate(SCAN)
@@ -168,7 +168,7 @@ async def s_cc6(br):
         light = await f.evaluate("!document.body.classList.contains('dark')")
         bg = await f.evaluate("getComputedStyle(document.body).backgroundColor")
         ok(f'{name}: behind the record is the Command Center’s own page colour, navy in dark, so the window reads as one surface', bg == ('rgb(8, 14, 26)' if dark else 'rgb(245, 245, 247)'), bg)
-        ok(f'{name}: the record fills the window under its bar (a sheet from the top on a phone), in the Command Center’s appearance', drawn and bar['frame'] and bar['win'] and light == (not dark), [drawn, bar, light])
+        ok(f'{name}: the record fills the window between its bar and the rewind bar (a sheet from the top on a phone), in the Command Center’s appearance', drawn and bar['frame'] and bar['win'] and light == (not dark), [drawn, bar, light])
         ok(f'{name}: the bar fits, its text has contrast and is 11 pt or more, Close and Open in Anesia are finger-sized',
            bar['sw'] and bar['inside'] and bar['x'] and s['low'] == [] and s['small'] == [], {'bar': bar, 'low': s['low'][:4], 'small': s['small'][:4]})
         ok(f'{name}: no script error', e == [], e)

@@ -61,8 +61,8 @@
       var v = lastOf(r.vitals), w = was[r.id];
       next[r.id] = { status: r.status, v: v ? v.id : '' };
       if (first) return;
-      if (r.status === 'active' && (!w || w.status !== 'active')) K.toast('Anesthesia started: ' + name(r) + '.');
-      else if (r.status === 'ended' && w && w.status === 'active') K.toast('Anesthesia ended: ' + name(r) + '.');
+      if (r.status === 'active' && (!w || w.status !== 'active')) K.toast(stop_('Anesthesia started: ' + name(r)));
+      else if (r.status === 'ended' && w && w.status === 'active') K.toast(stop_('Anesthesia ended: ' + name(r)));
       if (w && next[r.id].v && w.v !== next[r.id].v) st.flash[r.id] = now;      /* a reading just arrived: its card shows it */
     });
     if (!first) (st.recs || []).forEach(function (r) {      /* gone from the listener: signed (or deleted); the board keeps today's */
@@ -82,7 +82,11 @@
   /* ── reading a record ── */
   function live(list) { return (list || []).filter(function (x) { return x && !x.void; }); }
   function lastOf(list) { var a = live(list).sort(function (x, y) { return x.at - y.at; }); return a[a.length - 1] || null; }
-  function name(r) { return String((r.patient && r.patient.name) || '').trim() || 'Unnamed patient'; }
+  function stop_(t) { return /\.$/.test(t) ? t : t + '.'; }      /* "B." ends its own sentence */
+  function name(r) { var n = String((r.patient && r.patient.name) || '').trim(); return !n ? 'Unnamed patient' : hush() ? initials(n) : n; }
+  /* cc8 · on the office TV, with others in the room: "Biscuit" is B., "Mr Whiskers" is M. W. */
+  function hush() { var w = K && K.wall ? K.wall() : null; return !!(w && w.initials); }
+  function initials(n) { return n.split(/\s+/).filter(function (x) { return /[\p{L}\p{N}]/u.test(x); }).slice(0, 3).map(function (x) { return Array.from(x.replace(/^[^\p{L}\p{N}]+/u, ''))[0].toUpperCase() + '.'; }).join(' ') || '·'; }
   function cap(s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
   function clockTime(t) { return new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
   function span(ms) { var m = Math.max(0, Math.floor(ms / MIN)), h = Math.floor(m / 60); return h ? h + ' h ' + (m % 60) + ' min' : m + ' min'; }
@@ -195,11 +199,12 @@
       if (ph.surg) { segs.push(seg('is-surg', ph.surg)); said.push('surgery ' + clockTime(ph.surg[0]) + (ph.surg[2] ? ' on' : ' to ' + clockTime(ph.surg[1]))); }
       if (ph.rec) { segs.push(seg('is-rec', ph.rec)); said.push('recovery ' + clockTime(ph.rec[0]) + (ph.rec[2] ? ' on' : ' to ' + clockTime(ph.rec[1]))); }
       if (ph.done) segs.push(h('b', { class: 'cc-tb-done', style: 'left:' + pc(ph.done).toFixed(2) + '%' }, [tick()]));
-      var card = r.status === 'active' || A.inRecovery(r);
+      var card = r.status === 'active' || A.inRecovery(r), past = !card && r.status !== 'planned';
       return h('li', { class: 'cc-tb-row is-' + sx.k, 'data-rec': r.id }, [
         h('span', { class: 'cc-sr', text: said.join('; ') + '.' }),
-        h(card ? 'button' : 'span', card ? { type: 'button', class: 'cc-tb-who is-link', tabindex: '-1', 'aria-hidden': 'true', onclick: function () { toCase(r.id); } } : { class: 'cc-tb-who', 'aria-hidden': 'true' }, [
-          h('span', { class: 'cc-tb-name', text: name(r) }),
+        h(card || past ? 'button' : 'span', card ? { type: 'button', class: 'cc-tb-who is-link', tabindex: '-1', 'aria-hidden': 'true', onclick: function () { toCase(r.id); } }
+          : past ? { type: 'button', class: 'cc-tb-who is-link is-rw', 'data-rewind': r.id, 'aria-label': 'Rewind ' + name(r), title: 'Rewind this case', onclick: function (e) { watch(r.id, e.currentTarget, { rewind: true }); } } : { class: 'cc-tb-who', 'aria-hidden': 'true' }, [
+          past ? h('span', { class: 'cc-tb-name' }, [rwIco(), name(r)]) : h('span', { class: 'cc-tb-name', text: name(r) }),
           h('small', { text: [r.procedure, r.kind === 'training' ? 'Training' : ''].filter(Boolean).join(' · ') })]),      /* a pointer's way to the case; the card itself is in the reading order */
         h('span', { class: 'cc-tb-track', 'aria-hidden': 'true' }, segs),
         h('span', { class: 'cc-tb-state', 'aria-hidden': 'true' }, [h('b', { text: sx.t }), sx.s ? h('small', { text: sx.s }) : null])
@@ -475,6 +480,7 @@
       h('footer', { class: 'cc-case-foot' }, [
         h('p', { class: 'cc-note' }, [ev ? (A.EVENTS[ev.kind] || 'Event') + ' ' + clockTime(ev.at) : 'No events yet', who.length ? ' · ' + who.join(' · ') : '']),
         h('div', { class: 'cc-case-acts' }, [h('button', { type: 'button', class: 'cc-btn cc-watch', 'data-watch': r.id, onclick: function (e) { watch(r.id, e.currentTarget); } }, [eye(), 'Watch live']),
+          h('button', { type: 'button', class: 'cc-btn is-quiet', 'data-rewind': r.id, 'aria-label': 'Rewind ' + name(r), onclick: function (e) { watch(r.id, e.currentTarget, { rewind: true }); } }, [rwIco(), 'Rewind']),
           h('a', { class: 'cc-btn is-quiet', href: '/anesia/#r=' + encodeURIComponent(r.id), target: '_blank', rel: 'noopener', text: 'Open in Anesia' })])
       ])
     ]);
@@ -492,6 +498,7 @@
       })),
       h('p', { class: 'cc-note', text: chk ? 'Checked ' + clockTime(chk.at) + ': ' + ['temp', 'hr', 'rr', 'spo2'].filter(function (k) { return typeof chk[k] === 'number'; }).map(function (k) { return A.VITALS[k].short + ' ' + chk[k] + ' ' + A.VITALS[k].unit; }).concat(chk.mentation && A.MENTATION[chk.mentation] ? [A.MENTATION[chk.mentation].toLowerCase()] : []).join(', ') + '.' : 'No recovery check yet.' }),
       h('footer', { class: 'cc-case-foot' }, [h('p', { class: 'cc-note', text: team(r, r.end || now).join(' · ') }), h('div', { class: 'cc-case-acts' }, [h('button', { type: 'button', class: 'cc-btn cc-watch', 'data-watch': r.id, onclick: function (e) { watch(r.id, e.currentTarget); } }, [eye(), 'Watch live']),
+        h('button', { type: 'button', class: 'cc-btn is-quiet', 'data-rewind': r.id, 'aria-label': 'Rewind ' + name(r), onclick: function (e) { watch(r.id, e.currentTarget, { rewind: true }); } }, [rwIco(), 'Rewind']),
         h('a', { class: 'cc-btn is-quiet', href: '/anesia/#r=' + encodeURIComponent(r.id), target: '_blank', rel: 'noopener', text: 'Open in Anesia' })])])
     ]);
   }
@@ -507,26 +514,75 @@
     return s; }
   function tick() { return svg(['M5 12.5l4.2 4.2L19 7'], 2.4); }
   function ring() { return svg(['M12 7.5v5.5', 'M12 16.6v.1', 'M12 3.2a8.8 8.8 0 1 1 0 17.6 8.8 8.8 0 0 1 0-17.6z'], 2); }
+  function rwIco() { return svg(['M3.8 12a8.2 8.2 0 1 0 2.4-5.8', 'M3.8 3.8v4.6h4.6', 'M12 8v4.4l3 1.8'], 2); }
+  function playIco() { return svg(['M8 5.5v13l10.5-6.5z'], 2); }
+  function pauseIco() { return svg(['M9 5.5v13', 'M15 5.5v13'], 2.6); }
   function eye() { return svg(['M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z', 'M12 9.2a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6z']); }
   function bell() { return svg(['M6.2 16.8V11a5.8 5.8 0 0 1 11.6 0v5.8l1.6 1.7H4.6z', 'M10 20.4a2.1 2.1 0 0 0 4 0']); }
   function cross() { return svg(['M6 6l12 12', 'M18 6L6 18'], 2.2); }
   function themeOf() { return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'; }
-  function watch(id, from) {
-    var r = (st.recs || []).filter(function (x) { return x.id === id; })[0]; if (!r || !K) return;
+  function findRec(id) { return (st.recs || []).filter(function (x) { return x.id === id; })[0] || st.gone[id] || st.signed[id] || null; }
+  /* cc8 · Rewind: the span a record can be scrubbed over, from when it was set up to when it was signed (or now) */
+  function spanOf(r, now) {
+    var a = Math.min.apply(null, [r.created_at, r.start].filter(function (x) { return typeof x === 'number'; }).concat([now]));
+    var live = r.status === 'active' || A.inRecovery(r);
+    var b = live ? now : Math.max.apply(null, [r.signed && r.signed.at, r.recovery && r.recovery.end, r.end, r.start, a].filter(function (x) { return typeof x === 'number'; }));
+    return [Math.floor(a / MIN) * MIN, Math.max(b, a + MIN), live];
+  }
+  function watch(id, from, opt) {
+    var r = findRec(id); if (!r || !K || (K.wall && K.wall())) return;      /* not on the wall */
     shut(true);
     var h = K.h, back = from || null;
     var frame = h('iframe', { id: 'ccMirrorFrame', src: '/anesia/?embed=1&watch=1&theme=' + themeOf() + '#r=' + encodeURIComponent(id), title: 'Anesia: ' + name(r) + ', view only' });
+    var live = h('p', { class: 'cc-live is-pill', id: 'ccMirrorLive' }, [h('i', { 'aria-hidden': 'true' }), 'Live', h('small', { text: 'view only' })]);
     var x = h('button', { type: 'button', class: 'cc-btn cc-mirror-x', id: 'ccMirrorClose', 'aria-label': 'Close', title: 'Close (Esc)', onclick: function () { shut(); } }, [cross()]);
     var open = h('a', { class: 'cc-btn is-quiet cc-mirror-open', id: 'ccMirrorAnesia', href: '/anesia/#r=' + encodeURIComponent(id), target: '_blank', rel: 'noopener', text: 'Open in Anesia' });
     /* a window over the Command Center, which stays in view behind it, blurred; on a phone, a sheet from the top edge */
+    /* cc8 · the rewind bar under the record: Live or Rewind, play, the scrubber, the speed */
+    var sp = spanOf(r, Date.now()), RW = { on: !sp[2] || !!(opt && opt.rewind), at: sp[0], play: 0, speed: 60 };
+    var post = function (at) { try { frame.contentWindow.postMessage({ anesia: 'rewind', at: at }, location.origin && location.origin !== 'null' ? location.origin : '*'); } catch (e) {} };
+    var segLive = h('button', { type: 'button', class: 'cc-rw-seg', id: 'ccRwLive', 'aria-pressed': 'false', onclick: function () { setMode(false); } }, [sp[2] ? 'Live' : 'Final']);
+    var segRw = h('button', { type: 'button', class: 'cc-rw-seg', id: 'ccRwOn', 'aria-pressed': 'false', onclick: function () { setMode(true); } }, ['Rewind']);
+    var playB = h('button', { type: 'button', class: 'cc-btn cc-rw-play', id: 'ccRwPlay', 'aria-label': 'Play', onclick: function () { toggle(); } }, [playIco()]);
+    var slider = h('input', { type: 'range', class: 'cc-rw-range', id: 'ccRwRange', min: String(sp[0]), max: String(sp[1]), step: '1000', value: String(sp[0]), 'aria-label': 'Moment in the case',
+      oninput: function (e) { stopPlay(); seek(+e.target.value); },
+      onkeydown: function (e) {      /* a minute a key, ten with Page Up and Down: the slider's own step is a second, for smooth play */
+        var d = { ArrowRight: MIN, ArrowUp: MIN, ArrowLeft: -MIN, ArrowDown: -MIN, PageUp: 10 * MIN, PageDown: -10 * MIN }[e.key];
+        if (d === undefined && e.key !== 'Home' && e.key !== 'End') return;
+        e.preventDefault(); stopPlay(); seek(e.key === 'Home' ? sp[0] : e.key === 'End' ? sp[1] : Math.round((RW.at + d) / MIN) * MIN); } });
+    var stamp = h('output', { class: 'cc-rw-at', id: 'ccRwAt', for: 'ccRwRange' });
+    var SPEEDS = [[60, '1 min a sec', '1 minute a second'], [300, '5 min a sec', '5 minutes a second'], [900, '15 min a sec', '15 minutes a second']];
+    var speed = h('button', { type: 'button', class: 'cc-btn is-quiet cc-rw-speed', id: 'ccRwSpeed', 'aria-label': 'Speed, 1 minute a second', title: 'Playback speed',
+      onclick: function () { var k = (SPEEDS.map(function (o) { return o[0]; }).indexOf(RW.speed) + 1) % SPEEDS.length; RW.speed = SPEEDS[k][0]; speed.textContent = SPEEDS[k][1]; speed.setAttribute('aria-label', 'Speed, ' + SPEEDS[k][2]); } }, ['1 min a sec']);
+    var bar = h('div', { class: 'cc-rw', id: 'ccRw', role: 'group', 'aria-label': 'Rewind' }, [h('div', { class: 'cc-rw-mode' }, [segLive, segRw]), playB, stamp, slider, speed]);
+    function label(t) { var into = r.start && t >= r.start ? ' · ' + span(t - r.start) + ' in' : r.start ? ' · before induction' : ''; return clockTime(t) + into; }
+    function seek(t) {
+      RW.at = Math.max(sp[0], Math.min(sp[1], t)); slider.value = String(RW.at); stamp.textContent = label(RW.at);
+      slider.setAttribute('aria-valuetext', label(RW.at)); post(RW.at); live.lastChild.textContent = clockTime(RW.at);
+    }
+    function stopPlay() { if (RW.play) { clearInterval(RW.play); RW.play = 0; } playB.setAttribute('aria-label', 'Play'); playB.replaceChildren(playIco()); }
+    function toggle() {
+      if (RW.play) { stopPlay(); return; }
+      if (RW.at >= sp[1]) seek(sp[0]);
+      playB.setAttribute('aria-label', 'Pause'); playB.replaceChildren(pauseIco());
+      RW.play = setInterval(function () { if (RW.at >= sp[1]) { stopPlay(); return; } seek(RW.at + RW.speed * 250); }, 250);      /* the scrubber moves a quarter-second at a time */
+    }
+    function setMode(on) {
+      RW.on = on; stopPlay(); segLive.setAttribute('aria-pressed', String(!on)); segRw.setAttribute('aria-pressed', String(on));
+      bar.classList.toggle('is-on', on); [playB, slider, speed].forEach(function (n) { n.disabled = !on; });
+      live.classList.toggle('is-rewind', on); live.classList.toggle('is-calm', !on && !sp[2]); live.childNodes[1].textContent = on ? 'Rewind' : sp[2] ? 'Live' : 'Final'; live.lastChild.textContent = on ? clockTime(RW.at) : 'view only';
+      if (on) seek(RW.at); else { stamp.textContent = ''; post(null); }
+      if (K && bar.isConnected) K.say(on ? 'Rewind. Use the slider to move through the case.' : sp[2] ? 'Live.' : 'Final record.');
+    }
     var win = h('div', { class: 'cc-mirror-win', id: 'ccMirrorWin', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ccMirrorH', 'aria-describedby': 'ccMirrorSub' }, [
       h('header', { class: 'cc-mirror-bar' }, [
-        h('p', { class: 'cc-live is-pill', id: 'ccMirrorLive' }, [h('i', { 'aria-hidden': 'true' }), 'Live', h('small', { text: 'view only' })]),
+        live,
         h('div', { class: 'cc-mirror-who' }, [h('h2', { id: 'ccMirrorH' }, [name(r), r.kind === 'training' ? h('span', { class: 'cc-tag', text: 'Training' }) : null]),
           h('p', { class: 'cc-note', id: 'ccMirrorSub', text: 'What the team sees in Anesia, as they chart it. Nothing can be changed here.' })]),
         open, x
       ]),
-      h('div', { class: 'cc-mirror-body' }, [frame])
+      h('div', { class: 'cc-mirror-body' }, [frame]),
+      bar
     ]);
     var root = h('div', { class: 'cc-mirror', id: 'ccMirror', 'data-rec': id, onclick: function (e) { if (e.target === root) shut(); } }, [win]);   /* a press beside the window closes it */
     function onMsg(e) {
@@ -534,18 +590,20 @@
       var m = e.data.anesia;
       if (m === 'watch-close') shut();
       else if (m === 'watch-awake') { if (K.awake) K.awake(); }
-      else if (m === 'watch-tab') (e.data.back ? x : open).focus();
+      else if (m === 'watch-tab') (e.data.back ? x : (bar.querySelector('button:not([disabled])') || open)).focus();
     }
     function onKey(e) {
       if (e.key === 'Escape') { e.preventDefault(); shut(); return; }
-      if (e.key !== 'Tab') return;      /* focus stays in the sheet: Open in Anesia, Close, the record */
-      var list = [open, x, frame], i = list.indexOf(document.activeElement);
+      if (e.key !== 'Tab') return;      /* focus stays in the window: Open in Anesia, Close, the record, then the rewind bar */
+      var list = [open, x, frame].concat([].filter.call(bar.querySelectorAll('button, input'), function (n) { return !n.disabled; })), i = list.indexOf(document.activeElement);
       e.preventDefault(); list[(i + (e.shiftKey ? list.length - 1 : 1)) % list.length].focus();
     }
     var mo = null; try { mo = new MutationObserver(function () {      /* the appearance switch reaches the record too, without saving anything there */
       try { frame.contentDocument.body.classList.toggle('dark', themeOf() === 'dark'); } catch (e) {} });
       mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] }); } catch (e) {}
-    mir = { root: root, frame: frame, back: back, id: id, onMsg: onMsg, onKey: onKey, mo: mo };
+    mir = { root: root, frame: frame, back: back, id: id, onMsg: onMsg, onKey: onKey, mo: mo, stopPlay: stopPlay, rw: RW, seek: seek, setMode: setMode };
+    frame.addEventListener('load', function () { if (RW.on) post(RW.at); });      /* a rewind chosen before the record loaded */
+    setMode(RW.on);
     addEventListener('message', onMsg); root.addEventListener('keydown', onKey);
     document.body.appendChild(root); document.documentElement.classList.add('cc-mirror-on');
     mir.under = ['ccBar', 'ccTabs', 'ccMain', 'ccFoot'].map(function (i) { return document.getElementById(i); }).filter(Boolean);
@@ -553,7 +611,7 @@
     x.focus();
   }
   function shut(quiet) {
-    if (!mir) return; var m = mir; mir = null;
+    if (!mir) return; var m = mir; mir = null; m.stopPlay();
     removeEventListener('message', m.onMsg); if (m.mo) m.mo.disconnect();
     (m.under || []).forEach(function (el) { el.inert = false; }); m.root.remove(); document.documentElement.classList.remove('cc-mirror-on');      /* the frame unloads, and its listener stops */
     if (quiet) return;
@@ -600,6 +658,22 @@
     if (!st.recs) return page([h('div', { class: 'cc-card cc-empty', id: 'ccPulseLoading', role: 'status', text: 'Connecting to Anesia…' })]);
 
     var longest = active.length ? span(now - (active[0].start || now)) : '';
+    var wall = K.wall ? K.wall() : null;
+    if (wall && wall.part === 'today') {      /* cc8 · the wall's second turn: the day on one clock, and nothing else */
+      head[0].firstChild.replaceChildren(h('h1', { text: 'Today' }), h('p', { class: 'cc-sub', text: K.hospName() + ' · every case on one clock' }));
+      return page([board(all, now)]);
+    }
+    if (wall) return page([      /* the first: what is happening now */
+      alertsStrip(now),
+      h('div', { class: 'cc-ins-tiles is-four', id: 'ccPulseTiles' }, [
+        tile('ccPulseNow', 'Under anesthesia now', String(active.length), active.length ? 'Longest running ' + longest : 'No one right now', true),
+        tile('ccPulseRecov', 'In recovery', String(recov.length), recov.length ? 'Since anesthesia ended' : 'No one right now'),
+        tile('ccPulsePlan', 'Planned today', String(planned.length), planned.length ? 'Set up in Anesia, not started' : 'Nothing set up'),
+        tile('ccPulseDone', 'Finished today', String(done.length), done.length ? 'Ended, waiting to be signed' : 'None waiting to be signed')
+      ]),
+      active.length ? h('div', { class: 'cc-ins-row ' + (active.length > 1 ? 'is-2' : 'is-1'), id: 'ccPulseCases' }, active.map(function (r) { return caseCard(r, now); }))
+        : h('div', { class: 'cc-card cc-empty', id: 'ccPulseNone', text: 'No one is under anesthesia right now.' })
+    ]);      /* recovery is on the Today turn */
     return page([
       alertsStrip(now),
       h('div', { class: 'cc-ins-tiles is-four', id: 'ccPulseTiles' }, [
@@ -625,6 +699,6 @@
 
   window.ccViews = window.ccViews || {};
   window.ccViews.pulse = { label: 'Pulse', view: view, open: start, reset: stop, lock: function () { shut(true); closeEditor(true); } };
-  window.ccPulse = { state: function () { return { on: !!st.off, fail: st.fail, n: st.recs ? st.recs.length : null, watching: mir ? mir.id : null }; }, tick: clock, watch: function (id) { watch(id, null); }, shut: shut,
+  window.ccPulse = { state: function () { return { on: !!st.off, fail: st.fail, n: st.recs ? st.recs.length : null, watching: mir ? mir.id : null, rewind: mir && mir.rw.on ? mir.rw.at : null }; }, tick: clock, watch: function (id) { watch(id, null); }, shut: shut,
     alerts: function () { return st.alerts.map(function (a) { return a.key; }); }, rules: function () { return st.rules; } };
 })();

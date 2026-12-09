@@ -364,7 +364,8 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function now() { return window.__anNow ? window.__anNow() : Date.now(); }
+  var REWIND = null;   /* cc8: a moment the Command Center is rewinding a watched record to (see rewindCut) */
+  function now() { return REWIND !== null ? REWIND : window.__anNow ? window.__anNow() : Date.now(); }
   function fmtTime(t) { return new Date(t).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }); }
   function fmtDate(t) { return new Date(t).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' }); }
   function hhmm(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
@@ -470,7 +471,41 @@
   }
   function recOf(id) {
     var s = slot(id), base = S.mode === 'server' ? (S.server[id] || s.base) : s.base;
-    return replay(base, s.pending);
+    var r = replay(base, s.pending);
+    return REWIND !== null && r ? rewindCut(r, REWIND) : r;
+  }
+  /* cc8 · Rewind (Dec 9). Daniel: "Every Anesia entry has a time, so you could scrub back through any case and watch it
+     unfold, like a flight recorder." The record as it stood on the screen at moment T: an entry shows once it was charted
+     (its ca, else its own time), a strike-through once it was struck, an end once it was ended; the anesthesia time, the
+     grid and every due time are worked out at T. Only a watched page (?watch=1) is ever rewound, and it writes nothing. */
+  function rewindCut(r0, T) {
+    var r = JSON.parse(JSON.stringify(r0));
+    function when(x) { return typeof x.ca === 'number' ? x.ca : typeof x.at === 'number' ? x.at : typeof x.from === 'number' ? x.from : typeof x.start === 'number' ? x.start : null; }
+    function keep(list) {
+      return (list || []).filter(function (x) { var w = x && when(x); return x && (w === null || w <= T); }).map(function (x) {
+        if (x.void && typeof x.void === 'object' && x.void.at > T) delete x.void;
+        if (x.to && (x.toCa || x.to) > T) x.to = null;
+        if (x.end && (x.endCa || x.end) > T) { x.end = null; delete x.endBy; delete x.endCa; }
+        if (x.changes) x.changes = keep(x.changes);
+        return x;
+      });
+    }
+    ['vitals', 'events', 'doses', 'gases', 'vents', 'timeouts', 'staff', 'outputs', 'devices', 'addenda', 'infusions', 'drugs', 'audit'].forEach(function (k) { if (Array.isArray(r[k])) r[k] = keep(r[k]); });
+    if (r.patient && Array.isArray(r.patient.weights)) r.patient.weights = keep(r.patient.weights);
+    if (r.confirmed && r.confirmed.at > T) r.confirmed = null;
+    if (r.start && r.start > T) r.start = null;
+    if (r.end && r.end > T) r.end = null;
+    if (r.recovery) {
+      if (r.recovery.start > T || !r.end) r.recovery = null;
+      else {
+        r.recovery.checks = keep(r.recovery.checks);
+        Object.keys(r.recovery.marks || {}).forEach(function (k) { var m = r.recovery.marks[k]; if (m && (m.ca || m.at) > T) delete r.recovery.marks[k]; });
+        if (r.recovery.end && r.recovery.end > T) { r.recovery.end = null; r.recovery.endBy = ''; r.recovery.dest = ''; }
+      }
+    }
+    if (r.signed && r.signed.at > T) r.signed = null;
+    r.status = r.signed ? 'signed' : r.end ? 'ended' : r.start ? 'active' : 'planned';
+    return r;
   }
   function allIds() {
     var ids = {}; Object.keys(S.server).forEach(function (k) { ids[k] = 1; });
@@ -1927,6 +1962,10 @@
     presRec = null; S.presence = {};
   }
   window.addEventListener('pagehide', stopPresence);
+  if (WATCH) window.addEventListener('message', function (e) {      /* cc8: only the page that framed this one may rewind it */
+    var d = e.data; if (e.source !== window.parent || e.source === window || !d || d.anesia !== 'rewind') return;
+    REWIND = typeof d.at === 'number' && isFinite(d.at) ? d.at : null; render();
+  });
   if (WATCH) window.addEventListener('pagehide', function () { if (S.unsubList) { S.unsubList(); S.unsubList = null; } if (S.unsubSheet) { S.unsubSheet(); S.unsubSheet = null; } });   /* cc6: closing the mirror stops its listener */
   function openVitals(r, field) {
     if (r.status === 'signed') return;

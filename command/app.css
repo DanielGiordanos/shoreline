@@ -518,7 +518,7 @@ html.cc-locked main, html.cc-locked .cc-tabs { visibility: hidden; }
   .cc-foot { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
   .cc-bar, .cc-tabs { padding-left: max(12px, env(safe-area-inset-left, 0px)); padding-right: max(12px, env(safe-area-inset-right, 0px)); }
   .cc-bar { gap: 6px; flex-wrap: nowrap; }
-  .cc-bar-sep, .cc-hospital, .cc-owner-only span, .cc-me-name, .cc-logout span { display: none !important; }
+  .cc-bar-sep, .cc-hospital, .cc-owner-only span, .cc-me-name, .cc-logout span, .cc-wall-word { display: none !important; }
   .cc-bar-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .cc-brand-word { display: none; }
   .cc-tabs { gap: 2px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }      /* six sections don't fit a phone: the row scrolls sideways */
@@ -616,6 +616,9 @@ html.cc-locked main, html.cc-locked .cc-tabs { visibility: hidden; }
 button.cc-tb-who { all: unset; box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 44px; gap: 1px; cursor: pointer; }
 button.cc-tb-who .cc-tb-name { text-decoration: underline; text-decoration-color: var(--ctl); text-underline-offset: 3px; }
 button.cc-tb-who:hover .cc-tb-name { text-decoration-color: currentColor; }
+button.cc-tb-who.is-rw .cc-tb-name { display: inline-flex; align-items: center; gap: 6px; }
+button.cc-tb-who.is-rw .cc-ico { flex: none; width: 14px; height: 14px; color: var(--accent-ink); }
+button.cc-tb-who:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 .cc-tb-who small, .cc-tb-state small { color: var(--ink3); font-size: 0.75rem; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cc-tb-state b { color: var(--ink); font-size: 0.8125rem; font-weight: 700; line-height: 1.3; }
 .cc-tb-row.is-done .cc-tb-state b, .cc-tb-row.is-plan .cc-tb-state b { color: var(--ink2); }
@@ -685,3 +688,86 @@ button.cc-tb-who:hover .cc-tb-name { text-decoration-color: currentColor; }
 .cc-trend { margin-top: 2px; color: var(--ink2); font-size: 0.75rem; font-weight: 700; line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cc-case-meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
 .cc-case-meta > p { margin: 0; }
+
+/* Dec 9 · Rewind: a flight recorder under the record. Scrub back through a case and it redraws as it stood on the screen */
+.cc-rw { flex: none; display: flex; align-items: center; gap: 12px; box-sizing: border-box; min-height: 68px; padding: 12px 18px;
+  background: var(--bar2); border-top: 1px solid var(--line); }
+.cc-rw-mode { flex: none; display: inline-flex; padding: 2px; border-radius: 12px; background: var(--field); border: 1px solid var(--ctl); }
+.cc-rw-seg { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; min-width: 72px; min-height: 44px; padding: 0 14px;
+  border-radius: 9px; color: var(--ink2); font-size: 0.8125rem; font-weight: 700; cursor: pointer; }
+.cc-rw-seg[aria-pressed="true"] { background: var(--soft); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent); }
+.cc-rw-seg:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cc-rw-play { flex: none; width: 44px; padding: 0; }
+.cc-rw-play .cc-ico { width: 18px; height: 18px; fill: currentColor; stroke: currentColor; stroke-linejoin: round; }
+.cc-rw-at { flex: none; order: 3; min-width: 168px; color: var(--ink); font-size: 0.875rem; font-weight: 700; white-space: nowrap; }
+.cc-rw-range { flex: 1 1 auto; order: 2; min-width: 120px; height: 44px; margin: 0; accent-color: var(--accent); background: transparent; cursor: pointer; }
+.cc-rw-range:disabled { cursor: default; opacity: .45; }
+.cc-rw-speed { flex: none; order: 4; min-width: 112px; font-size: 0.8125rem; }
+.cc-rw-mode, .cc-rw-play { order: 1; }
+.cc-rw:not(.is-on) .cc-rw-at::before { content: "Scrub back through the case"; color: var(--ink3); font-weight: 600; }
+.cc-live.is-rewind i { background: var(--accent-ink); }
+.cc-live.is-rewind i::after { content: none; }
+.cc-live.is-rewind small { color: var(--accent-ink); }
+@media (max-width: 720px) {
+  .cc-rw { display: grid; grid-template-columns: auto 44px minmax(0, 1fr) auto; gap: 8px 10px; padding: 10px 14px max(10px, env(safe-area-inset-bottom, 0px)); }
+  .cc-rw-mode { grid-area: 1 / 1; } .cc-rw-play { grid-area: 1 / 2; }
+  .cc-rw-at { grid-area: 1 / 3 / 2 / 5; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; font-size: 0.8125rem; }
+  .cc-rw-range { grid-area: 2 / 1 / 3 / 4; min-width: 0; width: 100%; }
+  .cc-rw-speed { grid-area: 2 / 4; min-width: 0; padding: 0 12px; }
+  .cc-rw-seg { min-width: 0; padding: 0 12px; }
+  .cc-rw:not(.is-on) .cc-rw-at::before { content: "Scrub back"; }
+}
+@media (forced-colors: active) { .cc-rw { border-top: 1px solid CanvasText; } .cc-rw-seg[aria-pressed="true"] { outline: 2px solid Highlight; } }
+
+/* Dec 9 · Wall mode: the office TV. The page fills the screen in big type and turns from Pulse to the Today board to Insights.
+   --wz is the screen's scale (1 at 1240 px wide); the strip and the controls grow with it, the content is zoomed to fit */
+html.cc-wall { scrollbar-width: none; }
+html.cc-wall .cc-bar, html.cc-wall .cc-tabs, html.cc-wall .cc-foot, html.cc-wall .cc-skip { display: none; }
+html.cc-wall main { max-width: none; padding: calc(72px * var(--wz, 1) + 24px) max(40px, env(safe-area-inset-right, 0px)) 24px max(40px, env(safe-area-inset-left, 0px)); }
+html.cc-wall .cc-case-acts, html.cc-wall .cc-rules-btn, html.cc-wall .cc-alert .cc-btn, html.cc-wall .cc-ins-tools, html.cc-wall #ccInsNote, html.cc-wall .cc-tb-head > div:first-child { display: none; }
+html.cc-wall .cc-trend-key, html.cc-wall .cc-case-foot, html.cc-wall #ccIns > .cc-ins-row ~ * { display: none; }      /* big type: the figures, not the footnotes */
+html.cc-wall button.cc-tb-who { pointer-events: none; }
+html.cc-wall button.cc-tb-who .cc-tb-name { text-decoration: none; }
+html.cc-wall button.cc-tb-who.is-rw .cc-ico { display: none; }
+html.cc-wall-idle, html.cc-wall-idle * { cursor: none !important; }
+.cc-wall-top { position: fixed; top: 0; left: 0; right: 0; z-index: 20; display: flex; align-items: center; gap: 1.5em; box-sizing: border-box;
+  height: calc(72px * var(--wz, 1)); padding: 0 max(40px, env(safe-area-inset-right, 0px)) 0 max(40px, env(safe-area-inset-left, 0px));
+  font-size: calc(16px * var(--wz, 1)); background: var(--bar); color: var(--bar-ink); }
+.cc-wall-where { flex: 1 1 auto; min-width: 0; display: flex; align-items: baseline; gap: 1.5em; }
+.cc-wall-where b { font-size: 1.25em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-wall-steps { display: flex; gap: 1.25em; }
+.cc-wall-steps i { font-style: normal; font-size: 1em; font-weight: 600; color: var(--bar-ink2); white-space: nowrap; }
+.cc-wall-steps i.is-on { color: var(--bar-ink); box-shadow: 0 2px 0 var(--accent); }
+.cc-wall-flags { flex: none; display: flex; gap: .5em; }
+.cc-wall-flag { display: inline-flex; align-items: center; gap: .4em; padding: .3em .8em; border-radius: 999px; border: 1px solid var(--bar-line); background: var(--bar-fill);
+  color: var(--bar-ink2); font-size: .875em; font-weight: 700; white-space: nowrap; }
+.cc-wall-flag.is-names { color: var(--warn); border-color: currentColor; }
+.cc-wall-flag svg { width: 1.1em; height: 1.1em; }
+.cc-wall-clock { flex: none; font-size: 2em; font-weight: 700; letter-spacing: -.01em; font-variant-numeric: tabular-nums; }
+.cc-wall-prog { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--bar-line); }
+.cc-wall-prog i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .25s linear; }
+.cc-wall-bar { position: fixed; left: 50%; bottom: max(calc(24px * var(--wz, 1)), env(safe-area-inset-bottom, 0px)); z-index: 21; display: flex; align-items: center; gap: .75em;
+  padding: .55em; font-size: calc(15px * var(--wz, 1)); transform: translateX(-50%); background: var(--card); color: var(--ink);
+  border: 1px solid var(--ctl); border-radius: 1.1em; box-shadow: var(--shadow); transition: opacity .3s ease, transform .3s ease; }
+html.cc-wall-idle .cc-wall-bar { opacity: 0; pointer-events: none; transform: translate(-50%, 12px); }
+.cc-wall-pages { display: inline-flex; padding: 3px; border-radius: .8em; background: var(--field); border: 1px solid var(--ctl); }
+.cc-wall-page { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; min-height: max(40px, 2.6em); padding: 0 1em; border-radius: .6em;
+  color: var(--ink2); font-size: 1em; font-weight: 700; cursor: pointer; }
+.cc-wall-page[aria-pressed="true"] { background: var(--soft); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent); }
+.cc-wall-bar .cc-btn { min-height: max(44px, 2.9em); font-size: 1em; white-space: nowrap; }
+.cc-wall-pause { gap: .45em; }
+.cc-wall-pause svg { width: 1.1em; height: 1.1em; }
+.cc-wall-switch { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: .6em; min-height: max(44px, 2.9em); padding: 0 .7em; border-radius: .7em;
+  color: var(--ink); font-size: 1em; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.cc-wall-knob { position: relative; flex: none; width: 2.6em; height: 1.5em; border-radius: 999px; background: var(--ctl); transition: background .2s ease; }
+.cc-wall-knob::after { content: ""; position: absolute; top: .15em; left: .15em; width: 1.2em; height: 1.2em; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .2s ease; }
+.cc-wall-switch[aria-checked="true"] .cc-wall-knob { background: var(--accent); }
+.cc-wall-switch[aria-checked="true"] .cc-wall-knob::after { transform: translateX(1.1em); }
+.cc-wall-page:focus-visible, .cc-wall-switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 720px) {
+  .cc-wall-steps, .cc-wall-flags { display: none; }
+  .cc-wall-bar { flex-wrap: wrap; justify-content: center; width: calc(100% - 24px); box-sizing: border-box; }
+  html.cc-wall main { padding-left: 14px; padding-right: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .cc-wall-bar, .cc-wall-prog i, .cc-wall-knob, .cc-wall-knob::after { transition: none; } }
+@media (forced-colors: active) { .cc-wall-top { border-bottom: 1px solid CanvasText; } .cc-wall-prog i { background: Highlight; } .cc-wall-knob { border: 1px solid CanvasText; } }

@@ -225,6 +225,19 @@ python3 _ci/stamp_command.py .               # after a change to anesia/app.js, 
 python3 _ci/run.py . --id cc6,cc6-lock       # the mirror, nothing written or pressable, a reading arriving; the idle lock
 ```
 
+## After changing Rewind or Wall mode (cc8)
+**Rewind (Dec 9).** Daniel: "Every Anesia entry has a time, so you could scrub back through any case and watch it unfold, like a flight recorder." A **Rewind** button on each case card, recovery card and finished row of the Today board opens the mirror with a bar under the record: Live (Final for a finished case) or Rewind, play and pause, a scrubber from when the case was set up to now (or to its signature, or the end of recovery), and a speed (1, 5 or 15 minutes a second). The Command Center posts `{anesia:'rewind', at}` to the watch frame (`at: null` is live); Anesia's watch mode keeps `REWIND`, and `recOf()` passes each record through `rewindCut(r, T)` while `now()` returns `T`.
+- **As it stood on the screen:** an entry appears at the time it was charted (`ca`, else `at`, `from`, `start`); a strike at `void.at`; a stop, a hand-over, an end, recovery marks, checks and the signature when they happened; the status follows (planned, active, ended, signed). A reading written down late appears late. Nothing is written; only the watch frame listens for the message, and only from its parent.
+- Arrow keys move a minute, Page Up and Down ten, Home and End the ends; the slider says the moment in words.
+
+**Wall mode (Dec 9).** Daniel: "A full-screen TV view for your office. It rotates through Pulse, the Today board and Insights in big type. A privacy switch shows initials instead of patient names." The **Wall** button in the top bar (`#ccWallBtn`) asks for full screen and a screen wake lock, hides the bar, tabs and footer, and turns every 20 s (`window.CC_WALL_SEC` in a test): Pulse (alerts, the four tiles, cases under way), the Today board, Insights (tiles and the first row). Its own strip shows the hospital, the three turns, the privacy state and the time; the controls (the turns, Pause, Patient names, Exit) come up when the mouse moves and fade after 4 s. Arrows, Space and Escape work. `KIT.wall()` gives a section `{part, initials}`; Pulse's `name()` gives initials then (Biscuit → B.), toasts included. Nothing inside the pages can be pressed, and the mirror won't open. The page zooms to fill a TV (`--wz` and `#ccView` zoom), never below its own size.
+- **Initials by default.** Names come back with the switch, remembered in this browser (`pvx_cc_wall_names`).
+- **The idle lock seals instead of blanking:** after 15 minutes untouched the TV keeps showing, and bringing names back or leaving asks for the password (`wall-names`, `wall-exit` in `askPassword`). Hiding names never asks.
+
+```
+python3 _ci/run.py . --id cc8,cc8-wall,cc8-seal     # rewind; the wall; the wall sealing itself
+```
+
 
 ## What never leaves the build machine
 - **`local_licensed.py`** needs the licensed Yakuri library. It runs when `YK_SEED` points at the licensed test release.
