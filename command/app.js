@@ -180,6 +180,7 @@
     S.live = { seq: 0, values: {}, at: null, by: '' }; S.got = { live: false, draft: false, log: false };
     S.mem = []; S.who = {}; S.plog = []; S.pgot = { mem: false, who: false, log: false }; S.pblocked = false;
     S.open = ''; S.until = {}; S.add = { uid: '', role: 'staff' }; S.matrix = null; S.dir = {}; S.asked = {};
+    hold = false; root.classList.remove('cc-dragging');      /* a row that was being dragged when the sign-in ended is let go */
     $('ccView').replaceChildren(); unlock(true); closeSheets(); doc.title = 'Command Center · Pravix';
   }
   /* the person's own staff_members record says whether they are the owner (the rules let each person read only their own).
@@ -659,7 +660,9 @@
     ]);
   }
 
-  /* the top bar: every app link in order, with Move up / Move down and a "Keep in More" tick */
+  /* the top bar: every app link in order, with a "Keep in More" tick. A row is moved by dragging its handle (mouse, pen
+     or finger) or with Move up / Move down, which are what the keyboard and a screen reader use: the handle is hidden
+     from both, so nothing is announced twice. */
   function navRow(m) {
     var liveV = U.lookup(S.live.values, m.id), st = stagedItem(m.id);
     var shownV = st ? (st.unset ? undefined : st.value) : liveV, k = key(m), ids = m.apps.map(function (a) { return a.id; });
@@ -682,9 +685,60 @@
       say(appLabel(m, id) + ' is now ' + (j + 1) + ' of ' + o.length + '.');
     }
     function keep(id, on) { var c = now(); set({ order: c.order, more: c.order.filter(function (x) { return x === id ? on : c.more.indexOf(x) > -1; }) }); }
+    /* dragging: the row follows the pointer, the rows it passes make room, and letting go drops it there. Esc, or the
+       browser taking the pointer away, puts everything back. Near the top or bottom of the screen the page scrolls,
+       so a long list can be crossed on a phone. While a row is held the page isn't redrawn (see paint). */
+    function drag(e, id) {
+      if (hold || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      var grip = e.currentTarget, li = grip.closest('li'), rows = [].slice.call(li.parentNode.children), from = rows.indexOf(li), to = from, pid = e.pointerId;
+      /* where each row is when the drag starts, in page terms (rows can differ in height: some names have a note under them) */
+      var box = rows.map(function (r) { var b = r.getBoundingClientRect(); return { top: b.top + scrollY, bottom: b.bottom + scrollY, mid: b.top + scrollY + b.height / 2 }; });
+      var room = box[from].bottom - box[from].top + (rows.length > 1 ? box[1].top - box[0].bottom : 0);      /* the space the held row takes: its height and one gap */
+      var startY = e.clientY + scrollY, lastY = e.clientY, raf = 0;
+      e.preventDefault();
+      try { grip.setPointerCapture(pid); } catch (x) {}
+      hold = true; root.classList.add('cc-dragging'); li.classList.add('is-dragging');
+      function at(pageY) {
+        var dy = Math.max(box[0].top - box[from].top, Math.min(box[rows.length - 1].bottom - box[from].bottom, pageY - startY));
+        li.style.transform = 'translateY(' + dy + 'px)';
+        /* a row is passed once the held row's leading edge is over its middle */
+        to = from;
+        if (dy > 0) { while (to < rows.length - 1 && box[from].bottom + dy > box[to + 1].mid) to++; }
+        else if (dy < 0) { while (to > 0 && box[from].top + dy < box[to - 1].mid) to--; }
+        rows.forEach(function (r, i) {
+          if (r === li) return;
+          var shift = from < to && i > from && i <= to ? -room : from > to && i >= to && i < from ? room : 0;
+          r.style.transform = shift ? 'translateY(' + shift + 'px)' : '';
+        });
+      }
+      function creep() {
+        raf = 0; var edge = 64, over = lastY < edge ? lastY - edge : lastY > innerHeight - edge ? lastY - (innerHeight - edge) : 0;
+        if (!over) return;
+        var y0 = scrollY; scrollBy(0, Math.max(-16, Math.min(16, over / 3)));
+        if (scrollY !== y0) { at(lastY + scrollY); raf = requestAnimationFrame(creep); }
+      }
+      function moved(ev) { if (ev.pointerId !== pid) return; ev.preventDefault(); lastY = ev.clientY; at(lastY + scrollY); if (!raf) raf = requestAnimationFrame(creep); }
+      function end(commit) {
+        grip.removeEventListener('pointermove', moved); grip.removeEventListener('pointerup', up); grip.removeEventListener('pointercancel', cancel);
+        grip.removeEventListener('lostpointercapture', cancel); removeEventListener('keydown', esc, true); cancelAnimationFrame(raf);
+        try { grip.releasePointerCapture(pid); } catch (x) {}
+        hold = false; root.classList.remove('cc-dragging');
+        if (commit && to !== from) {
+          var c = now(), o = c.order.slice(), i = o.indexOf(id);
+          if (i > -1) { o.splice(i, 1); o.splice(to, 0, id); S.edits[m.id] = { order: o, more: c.more }; say(appLabel(m, id) + ' is now ' + (to + 1) + ' of ' + o.length + '.'); }
+        }
+        paint();      /* at once, not on the next frame: the rows never show their old order in between */
+      }
+      function up(ev) { if (ev.pointerId === pid) end(true); }
+      function cancel(ev) { if (ev.pointerId === pid) end(false); }
+      function esc(ev) { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); end(false); } }
+      grip.addEventListener('pointermove', moved); grip.addEventListener('pointerup', up); grip.addEventListener('pointercancel', cancel);
+      grip.addEventListener('lostpointercapture', cancel); addEventListener('keydown', esc, true);
+    }
     var list = h('ol', { class: 'cc-order', 'aria-labelledby': labelId(m) }, cur.order.map(function (id, i) {
       var a = m.apps.filter(function (x) { return x.id === id; })[0], name = a.label, tick = k + '-more-' + id;
       return h('li', { 'data-app': id }, [
+        h('span', { class: 'cc-grip', id: k + '-grip-' + id, 'aria-hidden': 'true', title: 'Drag to move ' + name, onpointerdown: function (e) { drag(e, id); } }, [arrow('M3 5h10M3 8h10M3 11h10')]),
         h('span', { class: 'cc-order-n', 'aria-hidden': 'true', text: String(i + 1) }),
         h('span', { class: 'cc-order-name' }, [name, a.note ? h('span', { class: 'cc-order-note', text: a.note }) : null]),
         h('label', { class: 'cc-check', for: tick }, [h('input', { type: 'checkbox', id: tick, checked: cur.more.indexOf(id) > -1,
@@ -1214,10 +1268,10 @@
     ];
   }
 
-  var drawQ = 0, focusNext = '';
+  var drawQ = 0, focusNext = '', hold = false;      /* hold: a row is being dragged; the page is redrawn when it is let go */
   function draw() { if (drawQ) return; drawQ = requestAnimationFrame(function () { drawQ = 0; paint(); }); }
   function paint() {
-    if (!S.owner) return;
+    if (!S.owner || hold) return;
     var n = staged().length, badge = $('ccStagedCount');
     badge.hidden = !n; badge.textContent = n ? String(n) : '';
     badge.setAttribute('aria-label', n ? n + ' staged' : '');

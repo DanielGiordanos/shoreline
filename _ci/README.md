@@ -102,7 +102,7 @@ python3 _ci/seal_csp.py . --check    # says whether the page is sealed
 ```
 python3 _ci/stamp_command.py .            # after a change to any of those files: writes their ?v=
 python3 _ci/stamp_command.py . --check    # says whether every ?v= is current
-python3 _ci/run.py . --app command        # its checks (cc1, cc1-reader, cc2, cc2-apply, cc3, cc3-scope), Chromium; add --engine webkit
+python3 _ci/run.py . --app command        # its checks (cc1, cc1-reader, cc2, cc2-drag, cc2-apply, cc3, cc3-scope), Chromium; add --engine webkit
 ```
 - **The `?v=`.** Each file's address carries the start of its SHA-256, in `command/index.html` and, for the reader, in `assets/pvx-appearance.js`. `cc1` fails first if a stamp was missed, and names this tool.
 - **Waiting in a check.** The page's policy has no `'unsafe-eval'`, which Playwright's `wait_for_function` (and so `until`) needs to poll inside the page. On this page use the `wait(pg, js)` in `sections/command_cc1.py`, which asks from outside.
@@ -121,12 +121,14 @@ python3 _ci/run.py . --app command        # its checks (cc1, cc1-reader, cc2, cc
 
 - **Who can read a setting is its first word.** `hospital.…` and `nav.…` are also copied to `pvx_public/{hospital}`, which needs no sign-in (sign-in screens, client check-in, the tracker, the form-verification page and Yakuri read it). Everything else is staff only. The rules refuse any other group in the public copy, and `cc2` fails if `settings.js`, `app.js` and `firestore.rules` stop agreeing. **Never put anything a stranger may not see under `hospital.` or `nav.`**
 - **A logo** is redrawn in the Command Center as a PNG (trimmed, at most 232 px tall), staged as `{data, w, h}` and published as `{asset, w, h}`: the picture goes once to `pvx_public/{hospital}/assets/{sha256 of its base64}`. The rules check that name.
+- **The top bar list is reordered by dragging a row's handle** (`drag()` in `navRow`, `command/app.js`) or with Move up / Move down. The handle is hidden from the keyboard and screen readers, which use the buttons. While a row is held the page isn't redrawn (`hold` in `paint`), so a change that arrives waits until the row is let go. `cc2-drag` checks it with the mouse and with a finger's pointer events (`FINGER`; Playwright's own touch can only tap).
 - **After changing a top bar copy:** Treatment needs `python3 treatment/src/build.py` (terser 5.51 gives the committed file exactly), Flow needs the seal, and `rounds/app.js`, `ultrasound/app.js` and `yakuri/pvx-shell.js` are named with a `?v=` in their pages.
 - **The `?v=`.** `python3 _ci/stamp_command.py .` also stamps `assets/pvx-apply.js`, and the seven pages that name the reader and the applier themselves because they don't load `pvx-appearance.js`: `checkin/index.html`, `flow-client-checkin.html`, `track.html`, `v/index.html` and Yakuri's three pages.
 - **In a check, the database's address is stood in for.** The stand-in Firebase has no project, so a page asks nothing unless the check gives it one: `APP2`, `mock()` and `publish_to()` in `sections/command_cc2.py` answer the public copy (`:batchGet`), a logo, the live settings and the draft.
 - **A section that uses another section's helpers** imports the module by its bare name (`from command_cc1 import …`), as the runner does. `from sections.command_cc1 import …` loads it a second time and every check in it runs twice.
 
 ```
+python3 _ci/run.py . --id cc2-drag                # the top bar list: dragging a row by its handle
 python3 _ci/run.py . --id cc2,cc2-apply           # the editors and one publish; the settings on Flow, Yakuri, check-in, the tracker, the verify page
 ```
 

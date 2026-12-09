@@ -53,7 +53,7 @@ window.ccSettings = [
   },
   {
     id: 'nav.bar', area: 'Top bar', label: 'App order and More menu',
-    help: 'The order of the app links in every app’s top bar, and which ones are kept in More. The app someone is in always stays in the bar, and links that don’t fit a narrow screen move into More by themselves.',
+    help: 'The order of the app links in every app’s top bar, and which ones are kept in More. Drag a row by its handle, or use the arrows. The app someone is in always stays in the bar, and links that don’t fit a narrow screen move into More by themselves.',
     type: 'navbar',
     apps: [
       { id: 'navDirectory', label: 'Directory' }, { id: 'navAssets', label: 'Assets' }, { id: 'navCurriculum', label: 'Curriculum' },
