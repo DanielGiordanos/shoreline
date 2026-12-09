@@ -812,3 +812,45 @@ html.cc-wall-idle .cc-wall-bar { opacity: 0; pointer-events: none; transform: tr
   .cc-tn-axis > span { font-size: 0.6875rem; }
 }
 @media (forced-colors: active) { .cc-tn-col i, .cc-now-meter i { background: CanvasText; } .cc-tn-col.is-crunch i { background: Highlight; } }
+
+/* Dec 9 · Safety checks: the share of anesthesia cases with the patient confirmed, the time-out done and the record signed on
+   time, over 12 weeks. The three series use the Today board's validated phase colours, in fixed order */
+.cc-ck { --ck-a: #26AEC6; --ck-b: #8670E8; --ck-c: #E76624; }
+:root[data-theme="light"] .cc-ck { --ck-a: #0A88AE; --ck-b: #6A4CE2; --ck-c: #E0661F; }
+.cc-ck .is-a { --ck: var(--ck-a); } .cc-ck .is-b { --ck: var(--ck-b); } .cc-ck .is-c { --ck: var(--ck-c); }
+.cc-ck-top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 32px; }
+.cc-ck-lead { min-width: 220px; flex: 1 1 260px; }
+.cc-ck-stats { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 0; padding: 0; list-style: none; }
+.cc-ck-stats li { display: flex; align-items: flex-start; gap: 8px; }
+.cc-ck-stats li > i { flex: none; width: 10px; height: 10px; margin-top: 7px; border-radius: 50%; background: var(--ck); }
+.cc-ck-stats b { display: block; font-size: 1.375rem; font-weight: 700; line-height: 1.2; }
+.cc-ck-stats small { color: var(--ink2); font-size: 0.8125rem; font-weight: 600; }
+.cc-ck-fig { margin: 8px 0 0; }
+.cc-ck-key .cc-ck-sw { width: 14px; height: 3px; border-radius: 2px; background: var(--ck); }
+.cc-ck-area { display: grid; grid-template-columns: 40px minmax(0, 1fr) 168px; gap: 0 10px; margin-top: 14px; }
+.cc-ck-y { position: relative; }
+.cc-ck-y span { position: absolute; right: 0; transform: translateY(-50%); color: var(--ink3); font-size: 0.6875rem; font-weight: 600; }
+.cc-ck-plot { position: relative; height: 170px; touch-action: pan-y; }
+.cc-ck-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.cc-ck-grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.cc-ck-line { fill: none; stroke: var(--ck); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.cc-ck-dot { position: absolute; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--ck); box-shadow: 0 0 0 2px var(--card); }
+.cc-ck-cross { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--ink3); pointer-events: none; }
+.cc-ck-tip { position: absolute; top: 4px; z-index: 2; display: flex; flex-direction: column; gap: 2px; min-width: 170px; padding: 8px 10px;
+  border-radius: 10px; background: var(--raised); border: 1px solid var(--ctl); box-shadow: var(--shadow); color: var(--ink); font-size: 0.75rem; pointer-events: none; }
+.cc-ck-tip small { color: var(--ink2); font-size: 0.6875rem; }
+.cc-ck-tip span { display: flex; align-items: center; gap: 6px; }
+.cc-ck-tip span i { width: 8px; height: 8px; border-radius: 50%; background: var(--ck); }
+.cc-ck-ends { position: relative; }
+.cc-ck-ends span { position: absolute; left: 0; transform: translateY(-50%); display: flex; align-items: baseline; gap: 6px; color: var(--ink2); font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+.cc-ck-ends b { color: var(--ink); font-size: 0.8125rem; }
+.cc-ck-ends span::before { content: ""; align-self: center; width: 8px; height: 8px; border-radius: 50%; background: var(--ck); }
+.cc-ck-x { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); margin: 6px 178px 0 50px; }
+.cc-ck-x span { color: var(--ink3); font-size: 0.6875rem; font-weight: 600; text-align: center; white-space: nowrap; }
+@media (max-width: 720px) {
+  .cc-ck-area { grid-template-columns: 34px minmax(0, 1fr); }
+  .cc-ck-ends { display: none; }      /* on a phone the legend and the figures above name the lines */
+  .cc-ck-x { margin: 6px 0 0 44px; }
+  .cc-ck-x span:not(:last-child):nth-child(odd) { visibility: hidden; }
+}
+@media (forced-colors: active) { .cc-ck-line { stroke: CanvasText; } .cc-ck-dot, .cc-ck-stats li > i { background: CanvasText; } }

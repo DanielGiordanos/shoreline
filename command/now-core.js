@@ -143,6 +143,49 @@
     return 'Tonight’s staffing matches its usual load.';
   }
 
+  /* ── cc10 · compliance: the three checks Anesia records, per week (Daniel, Dec 9: "The share of cases with the patient
+     confirmed, the time-out done, and the record signed on time, tracked over weeks").
+     A case: an anesthesia record that isn't training, whose anesthesia has ended. Its week is the Monday-to-Sunday week it started.
+     - Patient confirmed: confirmed before the incision (before anesthesia ended when no incision was charted).
+     - Time-out done: the latest time-out has all eight items and was done by the same moment.
+     - Signed on time: signed within 24 hours of the end of recovery (of anesthesia when there was no recovery). A record not
+       signed whose 24 hours haven't passed is waiting: it isn't counted for this check yet. ── */
+  var DAY = 86400000, SIGN_MS = 24 * HOUR, CHECKS = [['confirm', 'Patient confirmed'], ['timeout', 'Time-out done'], ['signed', 'Signed on time']];
+  function monday(t) { var d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() - (d.getDay() + 6) % 7).getTime(); }
+  function caseChecks(r, now) {
+    if (!r || r.kind === 'training' || typeof r.start !== 'number' || typeof r.end !== 'number') return null;
+    var inc = (r.events || []).filter(function (e) { return e && !e.void && e.kind === 'incision' && typeof e.at === 'number'; }).sort(function (a, b) { return a.at - b.at; })[0];
+    var by = inc ? inc.at : r.end, c = r.confirmed && typeof r.confirmed.at === 'number' ? r.confirmed.at : null;
+    var to = (r.timeouts || []).filter(function (x) { return x && !x.void && typeof x.at === 'number' && x.at <= by; }).sort(function (a, b) { return b.at - a.at; })[0];
+    var items = to && Array.isArray(to.items) ? to.items : [], list = root.Anesia && root.Anesia.TIMEOUT ? root.Anesia.TIMEOUT.map(function (i) { return i[0]; })      /* Anesia's own eight items */
+      : ['identity', 'procedure', 'code', 'allergies', 'abx', 'machine', 'emergency', 'plan'];
+    var full = !!to && list.every(function (k) { return items.indexOf(k) > -1; });
+    var done = r.recovery && typeof r.recovery.end === 'number' ? r.recovery.end : r.end, sa = r.signed && typeof r.signed.at === 'number' ? r.signed.at : null;
+    var signed = sa != null ? sa - done <= SIGN_MS : now - done > SIGN_MS ? false : null;      /* null: still within its 24 hours */
+    return { confirm: c != null && c <= by, timeout: !!full, signed: signed, week: monday(r.start), start: r.start };
+  }
+  function compliance(recs, now, weeks) {
+    weeks = weeks || 12;
+    var w0 = monday(now), W = [];
+    for (var i = weeks - 1; i >= 0; i--) { var a = new Date(w0); W.push({ from: new Date(a.getFullYear(), a.getMonth(), a.getDate() - 7 * i).getTime(), cases: 0, confirm: 0, timeout: 0, signed: 0, signedOf: 0, all: 0, allOf: 0 }); }
+    var first = W[0].from, by = {}; W.forEach(function (w) { by[w.from] = w; });
+    var seen = {};
+    (recs || []).forEach(function (r) {
+      if (!r || seen[r.id]) return; seen[r.id] = 1;
+      var c = caseChecks(r, now); if (!c || c.start < first) return;
+      var w = by[c.week]; if (!w) return;
+      w.cases++; if (c.confirm) w.confirm++; if (c.timeout) w.timeout++;
+      if (c.signed !== null) { w.signedOf++; if (c.signed) w.signed++; w.allOf++; if (c.confirm && c.timeout && c.signed) w.all++; }
+    });
+    function pct(n, d) { return d ? Math.round(n / d * 100) : null; }
+    function sum(list) { var o = { cases: 0, confirm: 0, timeout: 0, signed: 0, signedOf: 0, all: 0, allOf: 0 }; list.forEach(function (w) { Object.keys(o).forEach(function (k) { o[k] += w[k]; }); }); return o; }
+    function rates(o) { return { cases: o.cases, confirm: pct(o.confirm, o.cases), timeout: pct(o.timeout, o.cases), signed: pct(o.signed, o.signedOf), all: pct(o.all, o.allOf), waiting: o.cases - o.signedOf }; }
+    W.forEach(function (w) { var r = rates(w); w.p = r; });
+    var last = rates(sum(W.slice(-4))), before = rates(sum(W.slice(-8, -4)));
+    return { weeks: W, last: last, before: before, total: W.reduce(function (a, w) { return a + w.cases; }, 0) };
+  }
+
   root.ccNowCore = { HOUR: HOUR, WEEKS: WEEKS, CRUNCH: CRUNCH, today: today, clock: clock, span: span, spans: spans, onDuty: onDuty, night: night, months: months,
-    since: since, forecast: forecast, runs: runs, hourName: hourName, headline: headline, dayKey: dayKey, monthKey: monthKey };
+    since: since, forecast: forecast, runs: runs, hourName: hourName, headline: headline, dayKey: dayKey, monthKey: monthKey,
+    CHECKS: CHECKS, monday: monday, caseChecks: caseChecks, compliance: compliance };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -358,6 +358,7 @@
         tile('ccInsOR', 'ccInsORCard', 'OR cases', nf(or.total), or.total || or.cancelled ? nf(or.done) + ' finished' + (or.upcoming ? ' · ' + nf(or.upcoming) + ' still to come' : '') + (or.cancelled ? ' · ' + nf(or.cancelled) + ' cancelled, not counted' : '') : 'None booked',
              or.total ? or.done / or.total : null)
       ]),
+      window.ccNow ? window.ccNow.checks(K) : null,      /* cc10: the safety checks, week by week */
 
       h('div', { class: 'cc-ins-row is-wide' }, [
         card('ccInsArrivals', 'Through the door', 'From Flow, by arrival time', [h('div', { class: 'cc-ins-body' }, dayChart(v, per, rise).concat([

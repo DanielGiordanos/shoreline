@@ -154,14 +154,107 @@
     ]);
   }
 
+  /* ── cc10 · compliance: anesthesia records of the last 12 weeks, read once a day ── */
+  var ck = { recs: null, day: '', busy: false, fail: '', index: '', open: false };
+  function loadChecks(again) {
+    var day = C.dayKey(new Date());
+    if (ck.busy || (ck.day === day && !again)) return;
+    ck.busy = true; ck.fail = '';
+    var first = new Date(C.monday(Date.now())); first = new Date(first.getFullYear(), first.getMonth(), first.getDate() - 77);
+    var base = K.db.collection('anesia_records').where('tenant_id', '==', K.hospital.id);
+    base.where('start', '>=', first.getTime()).get().catch(function (e) {
+      if (!/failed-precondition/.test(code(e))) throw e;
+      var m = /https:\/\/console\.firebase\.google\.com\/[^\s"')]+/.exec(String((e && e.message) || '')); ck.index = m ? m[0] : 'needed';
+      return base.get();                                   /* without the index, every record once */
+    }).then(function (q) { ck.recs = rows(q); ck.day = day; ck.busy = false; redraw(); })
+      .catch(function (e) { ck.busy = false; ck.day = day; ck.fail = /permission-denied/.test(code(e)) ? 'Pravix refused to show anesthesia records to this account.' : 'Couldn’t reach Pravix for the anesthesia records.'; redraw(); });
+  }
+  var SERIES = [['confirm', 'Patient confirmed', 'is-a'], ['timeout', 'Time-out done', 'is-b'], ['signed', 'Signed on time', 'is-c']];
+  function weekName(t, long) { return new Date(t).toLocaleDateString('en-US', long ? { month: 'long', day: 'numeric' } : { month: 'short', day: 'numeric' }); }
+  function checksCard(kit) {
+    K = kit; loadChecks();
+    var h = K.h, head = h('div', { class: 'cc-card-head' }, [h('h3', { id: 'ccChecksH', tabindex: '-1', text: 'Safety checks' }), h('span', { class: 'cc-note', text: 'Anesthesia, the last 12 weeks' })]);
+    function wrap(kids) { return h('section', { class: 'cc-card cc-pad cc-now cc-ck', id: 'ccChecks', 'aria-labelledby': 'ccChecksH' }, [head].concat(kids)); }
+    if (ck.fail) return wrap([h('p', { class: 'cc-empty', id: 'ccChecksFail', text: ck.fail })]);
+    if (!ck.recs) return wrap([h('p', { class: 'cc-empty', role: 'status', text: 'Reading anesthesia records…' })]);
+    var X = C.compliance(ck.recs, Date.now(), 12), L = X.last, B = X.before;
+    if (!X.total) return wrap([h('p', { class: 'cc-empty', id: 'ccChecksEmpty', text: 'No anesthesia cases ended in the last 12 weeks. Training records aren’t counted.' })]);
+    var delta = L.all != null && B.all != null ? L.all - B.all : null;
+    var kids = [
+      h('div', { class: 'cc-ck-top' }, [
+        h('div', { class: 'cc-ck-lead' }, [
+          h('p', { class: 'cc-now-big', id: 'ccChecksAll', text: L.all == null ? '—' : L.all + '%' }),
+          h('p', { class: 'cc-now-sub', id: 'ccChecksAllSub', text: L.all == null ? 'No case in the last 4 weeks is past its 24 hours to sign yet.' : 'of cases had all three in the last 4 weeks' +
+            (delta == null ? '.' : delta === 0 ? ', the same as the 4 weeks before.' : ', ' + Math.abs(delta) + (Math.abs(delta) === 1 ? ' point ' : ' points ') + (delta > 0 ? 'up' : 'down') + ' from the 4 weeks before.') })
+        ]),
+        h('ul', { class: 'cc-ck-stats', id: 'ccChecksStats' }, SERIES.map(function (s) {
+          var v = L[s[0]], b = B[s[0]];
+          return h('li', {}, [h('i', { class: s[2], 'aria-hidden': 'true' }), h('span', {}, [h('b', { text: v == null ? '—' : v + '%' }), h('small', { text: s[1] + (v != null && b != null && v !== b ? ' · ' + (v > b ? '↑ ' : '↓ ') + Math.abs(v - b) : '') })])]);
+        }))
+      ]),
+      chart12(X),
+      h('details', { class: 'cc-more', id: 'ccChecksTable', open: ck.open, ontoggle: function (e) { ck.open = e.target.open; } }, [
+        h('summary', { text: 'Week by week' }),
+        h('table', { class: 'cc-ins-table' }, [
+          h('thead', {}, [h('tr', {}, [h('th', { scope: 'col', text: 'Week of' }), h('th', { scope: 'col', text: 'Cases' })].concat(SERIES.map(function (s) { return h('th', { scope: 'col', text: s[1] }); })))]),
+          h('tbody', {}, X.weeks.slice().reverse().map(function (w) {
+            return h('tr', {}, [h('th', { scope: 'row', text: weekName(w.from, true) }), h('td', { text: String(w.cases) })].concat(SERIES.map(function (s) { var v = w.p[s[0]]; return h('td', { text: v == null ? '—' : v + '%' }); })));
+          }))
+        ])
+      ]),
+      h('p', { class: 'cc-ins-note', id: 'ccChecksNote', text: 'A case is an anesthesia record that has ended; training records aren’t counted. Confirmed and the time-out (all eight items) count when done before the incision. Signed on time is within 24 hours of the end of recovery' +
+        (L.waiting ? '; ' + plural(L.waiting, 'record is', 'records are') + ' still within their 24 hours.' : '.') })
+    ];
+    if (ck.index) kids.push(h('p', { class: 'cc-ins-note is-warn', id: 'ccChecksIndex', text: 'Every anesthesia record was read for this: the database has no index for them by start time yet (anesia_records: tenant_id, then start).' }));
+    return wrap(kids);
+  }
+  /* the three checks over 12 weeks: one axis, 0 to 100%. A line each, named at its end and in the legend; a pointer shows a week */
+  function chart12(X) {
+    var h = K.h, W = X.weeks, n = W.length, NS = 'http://www.w3.org/2000/svg';
+    function x(i) { return (i + 0.5) / n * 100; }
+    var svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('class', 'cc-ck-svg'); svg.setAttribute('aria-hidden', 'true');
+    [0, 50, 100].forEach(function (g) { var l = document.createElementNS(NS, 'line'); l.setAttribute('x1', '0'); l.setAttribute('x2', '100'); l.setAttribute('y1', String(100 - g)); l.setAttribute('y2', String(100 - g)); l.setAttribute('class', 'cc-ck-grid'); svg.appendChild(l); });
+    var dots = [], ends = [];
+    SERIES.forEach(function (s) {
+      var seg = [];
+      function flush() { if (seg.length > 1) { var p = document.createElementNS(NS, 'polyline'); p.setAttribute('points', seg.join(' ')); p.setAttribute('class', 'cc-ck-line ' + s[2]); svg.appendChild(p); } seg = []; }
+      W.forEach(function (w, i) { var v = w.p[s[0]]; if (v == null) { flush(); return; } seg.push(x(i).toFixed(2) + ',' + (100 - v)); dots.push(h('i', { class: 'cc-ck-dot ' + s[2], style: 'left:' + x(i) + '%;top:' + (100 - v) + '%' })); });
+      flush();
+      for (var i = n - 1; i >= 0; i--) if (W[i].p[s[0]] != null) { ends.push({ s: s, v: W[i].p[s[0]], y: 100 - W[i].p[s[0]] }); break; }
+    });
+    /* the names at the line ends, pushed apart so they don't touch */
+    ends.sort(function (a, b) { return a.y - b.y; });
+    for (var k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 13) ends[k].y = ends[k - 1].y + 13;
+    var tip = h('div', { class: 'cc-ck-tip', id: 'ccChecksTip', hidden: true }), cross = h('i', { class: 'cc-ck-cross', hidden: true });
+    function show(e) {
+      var r = plot.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left) / r.width * n))), w = W[i];
+      cross.hidden = false; cross.style.left = x(i) + '%'; tip.hidden = false;
+      tip.replaceChildren(h('b', { text: 'Week of ' + weekName(w.from, true) }), h('small', { text: plural(w.cases, 'case', 'cases') + (i === n - 1 ? ' so far' : '') }));
+      SERIES.forEach(function (s) { var v = w.p[s[0]]; tip.appendChild(h('span', {}, [h('i', { class: s[2] }), s[1] + ': ', h('b', { text: v == null ? '—' : v + '%' })])); });
+      var right = x(i) < 55; tip.style.left = right ? 'calc(' + x(i) + '% + 12px)' : ''; tip.style.right = right ? '' : 'calc(' + (100 - x(i)) + '% + 12px)';      /* beside the line, never over the figures above */
+    }
+    function hide() { cross.hidden = true; tip.hidden = true; }
+    var said = SERIES.map(function (s) { var e = ends.filter(function (q) { return q.s === s; })[0]; return s[1] + (e ? ' ' + e.v + '% in the latest week' : ''); }).join(', ');
+    var plot = h('div', { class: 'cc-ck-plot', role: 'img', 'aria-label': 'The three checks over 12 weeks: ' + said + '. The same figures are in the table Week by week.', onpointermove: show, onpointerdown: show, onpointerleave: hide }, [svg].concat(dots, [cross, tip]));
+    return h('figure', { class: 'cc-ck-fig', id: 'ccChecksChart' }, [
+      h('figcaption', { class: 'cc-tn-key cc-ck-key' }, SERIES.map(function (s) { return h('span', {}, [h('i', { class: 'cc-ck-sw ' + s[2] }), s[1]]); })),
+      h('div', { class: 'cc-ck-area' }, [
+        h('div', { class: 'cc-ck-y', 'aria-hidden': 'true' }, [h('span', { style: 'top:0%', text: '100%' }), h('span', { style: 'top:50%', text: '50%' }), h('span', { style: 'top:100%', text: '0%' })]),
+        plot,
+        h('div', { class: 'cc-ck-ends', 'aria-hidden': 'true' }, ends.map(function (q) { return h('span', { class: q.s[2], style: 'top:' + q.y + '%' }, [h('b', { text: q.v + '%' }), ' ' + q.s[1]]); }))
+      ]),
+      h('div', { class: 'cc-ck-x', 'aria-hidden': 'true' }, W.map(function (w, i) { return h('span', { text: i % 3 === 2 || i === n - 1 ? weekName(w.from) : '' }); }))
+    ]);
+  }
+
   function row(kit) {
     K = kit; listen(); loadForecast();
     if (!st.tick) st.tick = setInterval(tick, 30000);
     return K.h('div', { class: 'cc-ins-row is-2 cc-now-row', id: 'ccNow' }, [liveCard(), tonightCard()]);
   }
-  function reset() { stopLive(); clearInterval(st.tick); st = { dk: '', off: null, docs: [], live: false, fail: '', fc: null, fcDay: '', busy: false, fcFail: '', tick: 0 }; }
+  function reset() { ck = { recs: null, day: '', busy: false, fail: '', index: '', open: false }; stopLive(); clearInterval(st.tick); st = { dk: '', off: null, docs: [], live: false, fail: '', fc: null, fcDay: '', busy: false, fcFail: '', tick: 0 }; }
 
-  window.ccNow = { row: row, reset: reset, tick: tick,
+  window.ccNow = { row: row, checks: checksCard, reset: reset, tick: tick, checksState: function () { return ck.recs ? C.compliance(ck.recs, Date.now(), 12) : null; },
     state: function () { return JSON.parse(JSON.stringify({ dk: st.dk, live: st.live, fail: st.fail, docs: st.docs.length, today: C.today(st.docs, st.dk), fc: st.fc, fcFail: st.fcFail })); },
     again: function () { loadForecast(true); } };
 })();
