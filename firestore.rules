@@ -693,8 +693,11 @@ match /client_intakes/{docId} {
         && exists(/databases/$(database)/documents/sgvp_review_rounds/$(request.resource.data.round))
         && request.resource.data.intern in get(/databases/$(database)/documents/sgvp_review_rounds/$(request.resource.data.round)).data.interns
         && request.resource.data.record_id is string && request.resource.data.record_id.size() <= 40;
+      // dr1 (Dec 9 2026): a review manager may also give one evaluator their own due date (YYYY-MM-DD) or remove it
       allow update: if reviewReader()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['evaluator_name']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['evaluator_name', 'due'])
+        && (!('due' in request.resource.data)
+            || (request.resource.data.due is string && request.resource.data.due.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')));
       // an assignment can be taken back only before the evaluator has started
       allow delete: if reviewReader() && !exists(/databases/$(database)/documents/sgvp_reviews/$(aid));
     }
