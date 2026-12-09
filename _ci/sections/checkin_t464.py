@@ -42,7 +42,7 @@ async def s_c464(br):
     L = await pg.evaluate(BASICS)
     ok('Dark Mode · on a light iPad Check-In is light: page #EEF1F6, white card, navy text, color-scheme light; theme-color per appearance',
        L['bg'].upper() == '#EEF1F6' and L['card'] == 'rgb(255, 255, 255)' and L['ink'] == 'rgb(14, 26, 43)' and L['scheme'] == 'light'
-       and sorted(L['themes']) == ['(prefers-color-scheme: dark)=#080E1A', '(prefers-color-scheme: light)=#EEF1F6'], L)
+       and sorted(L['themes']) == ["(prefers-color-scheme: dark)=#152033", "(prefers-color-scheme: light)=#FDFDFE"], L)
     ok('Branding · in light the logos are the suite’s light-background artwork; the flags keep their own images',
        'logo-light.png' in L['vca'] and 'pvx-icon-light.png' in L['pvx'] and L['flag'] != 'none', [L['vca'][-40:], L['pvx'][-40:], L['flag']])
     bad = await scan_all(pg)

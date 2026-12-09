@@ -55,8 +55,8 @@ async def s_c469(br):
     await pg.wait_for_timeout(700)
     s3 = await pg.evaluate(STATE)
     slow = 'This is taking longer than usual. Keep this screen open, or ask the front desk for help.'
-    ok('Feedback · a send that takes long says so and what to do (“This is taking longer than usual…”), and VoiceOver hears it; with Reduce Motion the spinner holds still',
-       s3['h2'] == 'Sending your check-in…' and s3['p'] == slow and s3['say'] == slow and anim == 'none', [s3, anim])
+    ok('Feedback · a send that takes long says so and what to do (“This is taking longer than usual…”), and VoiceOver hears it; with Reduce Motion the spinner doesn’t turn (since n492 it fades instead, so it never looks stalled)',
+       s3['h2'] == 'Sending your check-in…' and s3['p'] == slow and s3['say'] == slow and anim != 'ciSpin', [s3, anim])
     errs += e; await ctx.close()
     # failure, in Spanish; the language changes while sending
     ctx, pg, e = await ci(br)
