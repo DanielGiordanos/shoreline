@@ -1918,3 +1918,6 @@ body:not(.dark) .an .an-tools>#anInsp.an-dc[aria-pressed="true"]{background:line
 /* cc6 · Watch (view only, from the Command Center): the screen the team sees, with nothing that answers a pointer but the minutes per column */
 html.an-watch button:not([data-zoom]),html.an-watch a,html.an-watch input,html.an-watch select,html.an-watch textarea,html.an-watch label,html.an-watch [data-act],html.an-watch [role=button]{pointer-events:none!important;cursor:default!important}
 html.an-watch .an-tips,html.an-watch #anUndo{display:none!important}
+/* the page behind the record is the Command Center's own (its --page), so the window reads as one surface; without it a frame can paint the browser's grey */
+html.an-watch body{background:#F5F5F7}
+html.an-watch body.dark{background:#080E1A}

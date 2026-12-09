@@ -166,6 +166,8 @@ async def s_cc6(br):
         s = await p.evaluate(SCAN)
         await p.screenshot(path=os.path.join(os.environ['PVX_SHOTS'], f'cc6-mirror-{name}.png'))
         light = await f.evaluate("!document.body.classList.contains('dark')")
+        bg = await f.evaluate("getComputedStyle(document.body).backgroundColor")
+        ok(f'{name}: behind the record is the Command Center’s own page colour, navy in dark, so the window reads as one surface', bg == ('rgb(8, 14, 26)' if dark else 'rgb(245, 245, 247)'), bg)
         ok(f'{name}: the record fills the window under its bar (a sheet from the top on a phone), in the Command Center’s appearance', drawn and bar['frame'] and bar['win'] and light == (not dark), [drawn, bar, light])
         ok(f'{name}: the bar fits, its text has contrast and is 11 pt or more, Close and Open in Anesia are finger-sized',
            bar['sw'] and bar['inside'] and bar['x'] and s['low'] == [] and s['small'] == [], {'bar': bar, 'low': s['low'][:4], 'small': s['small'][:4]})
