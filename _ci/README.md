@@ -182,6 +182,22 @@ python3 _ci/run.py . --id cc4,cc4-relief          # every figure against seeded 
 ```
 
 
+## After changing Pulse (cc5)
+**What cc5 added.** In `/command/`, **Pulse**: anesthesia, live. Every record in Anesia that is planned, under anesthesia or just ended, as Anesia saves it (Anesia saves each entry at once, so a reading is here within a second or two). It only reads, and no rule changed.
+
+- One listener on `anesia_records` (`tenant_id ==`, `status in planned / active / ended`) from sign-in to sign-out, so the tab can count who is under anesthesia from any section. Signed records aren't read. Another section isn't redrawn when a reading arrives.
+- `command/pulse.js` draws; every figure is worked out by **Anesia's own engine** (`/anesia/engine.js`, now also named by `command/index.html`): the weight in force, the gas setting, who is on the case, what is running, antibiotic redose. Change the engine and `stamp_command.py` must be run, or `cc1` fails.
+- A card: the patient, procedure, how long, the latest HR, RR, SpO₂, EtCO₂, MAP (systolic if there is no mean) and temperature, each over its own trace; what is running; the last event; who is on it; a way into Anesia (`/anesia/#r=<id>`). Recovery cards show milestones and the last check. Training records are marked.
+- Nothing judges a reading. The only cue: vitals not written down for 10 minutes (`LATE` in `pulse.js`).
+- A start and an end are announced with a toast. The minutes move on a one-second clock that edits text, not by redrawing.
+- A section can now have `open(tools)`, called at sign-in, beside `view` and `reset`.
+
+```
+python3 _ci/stamp_command.py .          # after a change to command/pulse.js or anesia/engine.js
+python3 _ci/run.py . --id cc5           # records on a fixed day, then a reading, a start and an end arriving
+```
+
+
 ## What never leaves the build machine
 - **`local_licensed.py`** needs the licensed Yakuri library. It runs when `YK_SEED` points at the licensed test release.
   - n177: Anesia's emergency drugs.
