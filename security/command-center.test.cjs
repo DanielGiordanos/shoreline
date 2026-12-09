@@ -17,7 +17,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const crypto = require('node:crypto');
 const { initializeTestEnvironment, assertFails, assertSucceeds } = require('@firebase/rules-unit-testing');
-const { doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp } = require('firebase/firestore');
+const { doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc, writeBatch, serverTimestamp, query, where } = require('firebase/firestore');
 
 const OWNER = 'synthetic-owner@pravix.app';
 const now = () => Math.floor(Date.now() / 1000);
@@ -66,6 +66,8 @@ async function main() {
       await setDoc(doc(db, 'staff_members', 'doc-a'), { active: true, tenant_id: 'shoreline', role: 'doctor' });
       await setDoc(doc(db, 'staff_members', 'rev-a'), { active: true, tenant_id: 'shoreline', role: 'reviewer' });
       await setDoc(doc(db, 'staff_members', 'lobby-uid'), { active: true, tenant_id: 'shoreline', role: 'owner' });
+      await setDoc(doc(db, 'sheets', 's1'), { tenant_id: 'shoreline', status: 'active', patient: { name: 'Biscuit' } });
+      await setDoc(doc(db, 'sheets', 's-other'), { tenant_id: 'another-hospital', status: 'active', patient: { name: 'Elsewhere' } });
     });
     const as = (uid, email, authAgeSec) => env.authenticatedContext(uid, {
       email, email_verified: true, auth_time: now() - (authAgeSec || 0),
@@ -325,6 +327,36 @@ async function main() {
       await assertFails(setDoc(alerts(owner), alertDoc(null, { updated_at: new Date(0) })));
       await assertFails(deleteDoc(alerts(owner)));
       await assertFails(getDocs(collection(owner, 'pvx_config', 'shoreline', 'owner')));   /* read by its address, never listed */
+    });
+    /* ── live revenue (cc9, Dec 9): Treatment Sheets keeps today's priced charges of each open sheet; the owner adds them up ── */
+    const lv = (db, id) => doc(db, 'charge_live', id || 's1');
+    const lvDoc = (uid, extra) => Object.assign({ tenant_id: 'shoreline', sheet_id: 's1', dk: '20261209', status: 'open', today: 412.5, entered: 120, lines: 9, unpriced: 1,
+      at: serverTimestamp(), by_uid: uid || 'doc-a' }, extra || {});
+    await check('live revenue: care staff keep today\'s figures for a sheet that exists; the owner reads and lists them; closing marks it closed', async () => {
+      await assertSucceeds(setDoc(lv(dr), lvDoc()));
+      await assertSucceeds(setDoc(lv(admin), lvDoc('admin-a', { today: 430 })));
+      await assertSucceeds(getDoc(lv(owner)));
+      await assertSucceeds(getDocs(query(collection(owner, 'charge_live'), where('tenant_id', '==', 'shoreline'), where('dk', '==', '20261209'))));
+      await assertSucceeds(updateDoc(lv(dr), { status: 'closed', at: serverTimestamp(), by_uid: 'doc-a' }));
+    });
+    await check('live revenue: a reviewer, someone unlisted, another hospital or nobody signed in neither reads nor writes', async () => {
+      for (const [db, uid] of [[rev, 'rev-a'], [unlisted, 'nobody'], [ownerOther, 'owner-other'], [anon, 'x']]) {
+        await assertFails(getDoc(lv(db)));
+        await assertFails(setDoc(lv(db), lvDoc(uid)));
+      }
+    });
+    await check('live revenue: figures only, for its own sheet, of this hospital, that exists, stamped truthfully; never deleted', async () => {
+      await assertFails(setDoc(lv(dr), lvDoc(null, { patient: 'Biscuit' })));
+      await assertFails(setDoc(lv(dr, 's2'), lvDoc(null, { sheet_id: 's2' })));           /* no such sheet */
+      await assertFails(setDoc(lv(dr, 's1'), lvDoc(null, { sheet_id: 's9' })));
+      await assertFails(setDoc(lv(dr, 's-other'), lvDoc(null, { sheet_id: 's-other' })));
+      await assertFails(setDoc(lv(dr), lvDoc(null, { tenant_id: 'another-hospital' })));
+      await assertFails(setDoc(lv(dr), lvDoc(null, { today: '412' })));
+      await assertFails(setDoc(lv(dr), lvDoc(null, { status: 'paid' })));
+      await assertFails(setDoc(lv(dr), lvDoc(null, { dk: 'today' })));
+      await assertFails(setDoc(lv(dr), lvDoc('owner-a')));
+      await assertFails(setDoc(lv(dr), lvDoc(null, { at: new Date(0) })));
+      await assertFails(deleteDoc(lv(dr)));
     });
     process.stdout.write('Passed ' + passed + ' Command Center authorization tests.\n');
   } finally {

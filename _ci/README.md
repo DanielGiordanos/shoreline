@@ -238,6 +238,16 @@ python3 _ci/run.py . --id cc6,cc6-lock       # the mirror, nothing written or pr
 python3 _ci/run.py . --id cc8,cc8-wall,cc8-seal     # rewind; the wall; the wall sealing itself
 ```
 
+## After changing today's charges or tonight's forecast (cc9)
+**Today so far (Dec 9).** Daniel: "Charges add up on open treatment sheets as the codes are entered: 'today so far', not only after a sheet closes." The pricing lives in Treatment Sheets, so Treatment Sheets now keeps each open sheet's figures in **`charge_live/{sheet}`** (`treatment/store.js`, `chLiveNow`): today's lines priced exactly as its Charges tab prices them (`chLines(today)` and `ccSums`), the part entered on the invoice, the number of lines and of unpriced lines. It writes when a figure changes, at most once a minute a sheet (`window.TS_LIVE_MS` in a test), after reading the code list and prices once per page; closing a sheet marks it closed. A sheet's figure moves only while it is open on some screen. **A new rules block:** care staff write it for a sheet that exists, with figures only, stamped with who and when; care staff (the owner among them) read; never deleted (`security/command-center.test.cjs`, 3 new tests). The Command Center listens to today's documents (`tenant_id ==, dk ==`) from the first look at Insights to sign-out.
+
+**Tonight (Dec 9).** Daniel: "Compare that with tonight's schedule: 'Tonight usually runs 30% busier than staffed.'" 5 PM to 7 AM. Each hour's usual pets: the same hour on the same weekday over the last eight weeks (visits, by arrival time). Each hour's doctors: the published schedule (`dsched_pub`) at the middle of the hour; an open shift is no one. A usual night: the last 56 nights with a published schedule, pets over doctor-hours. The headline compares tonight's pets per doctor-hour with that. Hours where each doctor gets more than 1.25 times a usual night are amber and named. Doctors only: technicians aren't on a schedule in Pravix. Read once a day; nothing is written. The arithmetic is `command/now-core.js`, the reading and drawing `command/now.js`, at the top of Insights (and on the wall's Insights turn).
+
+```
+python3 _ci/stamp_command.py .                       # now stamps treatment/store.js too
+python3 _ci/run.py . --id cc9,cc9-ts                 # the row in Insights; Treatment Sheets keeping the figures
+```
+
 
 ## What never leaves the build machine
 - **`local_licensed.py`** needs the licensed Yakuri library. It runs when `YK_SEED` points at the licensed test release.

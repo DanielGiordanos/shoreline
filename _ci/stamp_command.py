@@ -17,10 +17,12 @@ cc5 added command/pulse.js and Anesia's engine (anesia/engine.js), which the Com
 the engine needs this script run, and cc1 fails until it is.
 cc6 added the live mirror: the Command Center opens Anesia's own page (watch mode), so Anesia's page is stamped here too.
 anesia/index.html names app.css, app.js and engine.js by relative address ("app.js?v=").
+cc9 added command/now-core.js and command/now.js (today's charges and tonight, in Insights), and Treatment Sheets' store.js,
+which now keeps each open sheet's charges for the Command Center: treatment/index.html names it by relative address.
 """
 import sys, os, re, hashlib
 
-NAMES = {'command/index.html': ['command/boot.js', 'command/app.css', 'command/settings.js', 'command/insights-core.js', 'command/insights.js', 'anesia/engine.js', 'command/pulse.js', 'command/app.js', 'assets/pvx-config.js'],
+NAMES = {'command/index.html': ['command/boot.js', 'command/app.css', 'command/settings.js', 'command/insights-core.js', 'command/now-core.js', 'command/now.js', 'command/insights.js', 'anesia/engine.js', 'command/pulse.js', 'command/app.js', 'assets/pvx-config.js'],
          'assets/pvx-appearance.js': ['assets/pvx-config.js', 'assets/pvx-apply.js', 'assets/pvx-scope.js'],
          'yakuri/pvx-guard-n243.js': ['assets/pvx-scope.js']}
 # cc2: the pages without a sign-in, and Yakuri's pages, name the reader and the applier themselves
@@ -51,7 +53,7 @@ def stamp(site, write=True):
             stale.append(f'{page}: pvx-guard-n243.js should be ?v={g}, is ?v={found[0]}')
             if write: open(p, 'w', encoding='utf-8').write(re.sub(r'(pvx-guard-n243\.js\?v=)[0-9a-f]{10}', r'\g<1>' + g, t))
     # cc6: Anesia's page names its own files by a relative address
-    for page, files in (('anesia/index.html', ('anesia/app.css', 'anesia/app.js', 'anesia/engine.js')),):
+    for page, files in (('anesia/index.html', ('anesia/app.css', 'anesia/app.js', 'anesia/engine.js')), ('treatment/index.html', ('treatment/store.js',))):
         p = os.path.join(site, page); t = open(p, encoding='utf-8').read(); new = t
         for f in files:
             v = hashlib.sha256(open(os.path.join(site, f), 'rb').read()).hexdigest()[:10]

@@ -472,6 +472,25 @@ match /client_intakes/{docId} {
         allow delete: if false;
       }
     }
+    // cc9 (Dec 9 2026) — live revenue. Treatment Sheets keeps today's priced charges of each open sheet here (charge_live/{sheet}),
+    // so the owner's Command Center can add them up without opening every sheet. Written by care staff from the sheet they have open,
+    // for a sheet that exists, stamped with who and when; read by care staff (the owner among them). Figures only: no patient. Never deleted.
+    match /charge_live/{sheetId} {
+      allow get, list: if careStaff() && resource.data.tenant_id == 'shoreline';
+      allow create, update: if careStaff()
+        && request.resource.data.keys().hasOnly(['tenant_id', 'sheet_id', 'dk', 'status', 'today', 'entered', 'lines', 'unpriced', 'at', 'by_uid'])
+        && request.resource.data.tenant_id == 'shoreline'
+        && request.resource.data.sheet_id == sheetId
+        && request.resource.data.dk is string && request.resource.data.dk.matches('^[0-9]{8}$')
+        && request.resource.data.status in ['open', 'closed']
+        && request.resource.data.today is number && request.resource.data.entered is number
+        && request.resource.data.lines is int && request.resource.data.unpriced is int
+        && request.resource.data.at == request.time
+        && request.resource.data.by_uid == request.auth.uid
+        && exists(/databases/$(database)/documents/sheets/$(sheetId))
+        && get(/databases/$(database)/documents/sheets/$(sheetId)).data.tenant_id == 'shoreline';
+      allow delete: if false;
+    }
     // Oct 9 2026 — Kura on shoreline.pravix.app/kura (kura/{space}). Only Daniel for now. The page runs Kura's engine on the
     // device; Firebase keeps the shared record: a head {seq}, one log entry per change (written once, never changed or
     // deleted, numbered with no gaps because the head moves with it), full copies in checkpoints/, settings in meta/.
