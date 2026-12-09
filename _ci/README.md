@@ -157,6 +157,29 @@ python3 _ci/run.py . --id cc2,cc2-apply           # the editors and one publish;
 python3 _ci/run.py . --id cc3,cc3-scope             # People and Roles in the Command Center; a record's answers on Flow, the Directory and the program
 ```
 
+## After changing Insights (cc4)
+**What cc4 added.** In `/command/`, **Insights**: the owner's figures for a period (this month, last month, 7, 30 or 90 days). It only reads, and no rule changed for it: the owner's account may already read every record below.
+
+| Figure | Where it comes from |
+| --- | --- |
+| Pets through the door, how they arrived, exam wait, doctors | `visits` (Flow): `arrival_time`, `arrival_type`, `status`, `timeline`, `exam_wait_min`, the care team's primary clinician (else `doctor_id`) |
+| Total cases | The arrivals, plus every other patient on a treatment sheet during the period (`sheets`: `admitted_at`, `closed_at`, `visit_id`) |
+| Charges | `sheets/{id}.charge_check`, which Treatment Sheets saves when a sheet closes: `total` (its lines priced by their codes), `entered`, `open`, `waived`; `level_lowered_amt`. Open sheets have none yet |
+| Relief doctors | `dsched_pub/{yyyy-mm}.shifts` (the published month) priced with `dsched_private/{year}.finance`, with the schedule's own arithmetic |
+| OR | `sheets/{id}.surgery` on a day of the period, cancelled ones apart |
+| Technicians | Marks with `status: 'completed'` in `sheets/{id}/days/{yyyymmdd}` (by `uid`, else initials), and technicians on a visit's care team |
+
+- `command/insights-core.js` is the arithmetic (records in, figures out); `command/insights.js` reads and draws. `command/app.js` shows any section registered in `window.ccViews` under its tab and hands it its tools.
+- Visits are asked for with `tenant_id ==` and `last_at >=`, the index Flow's own list wants (`visits: tenant_id ↑, last_at ↑`). Without it the page reads the whole list once, as Flow does, and shows the address that creates the index.
+- A period is read once and kept until "Count again" or sign-out. The page says how many records it read; on the free plan the hospital shares 50,000 reads a day, and 90 days is the costly one.
+- The relief arithmetic is a copy of Scheduling's (`rateFor`, `bonusFor`, `shiftCost` in `scheduling/doctors/index.html`). `cc4-relief` runs both on the schedule's 2026 year and fails if they differ: change one, change the other.
+
+```
+python3 _ci/stamp_command.py .                    # after a change to command/insights*.js
+python3 _ci/run.py . --id cc4,cc4-relief          # every figure against seeded records; relief against the schedule's own totals
+```
+
+
 ## What never leaves the build machine
 - **`local_licensed.py`** needs the licensed Yakuri library. It runs when `YK_SEED` points at the licensed test release.
   - n177: Anesia's emergency drugs.

@@ -12,10 +12,11 @@ pvx-appearance.js: client check-in, the family tracker, the form-verification pa
 cc3 added assets/pvx-scope.js (what a person's record lets them open, on screen), which two files load:
 assets/pvx-appearance.js and yakuri/pvx-guard-n243.js. Yakuri's three pages name that guard beside them
 ("pvx-guard-n243.js?v="), so they are stamped after it.
+cc4 added command/insights-core.js and command/insights.js (the Insights section), named by command/index.html.
 """
 import sys, os, re, hashlib
 
-NAMES = {'command/index.html': ['command/boot.js', 'command/app.css', 'command/settings.js', 'command/app.js', 'assets/pvx-config.js'],
+NAMES = {'command/index.html': ['command/boot.js', 'command/app.css', 'command/settings.js', 'command/insights-core.js', 'command/insights.js', 'command/app.js', 'assets/pvx-config.js'],
          'assets/pvx-appearance.js': ['assets/pvx-config.js', 'assets/pvx-apply.js', 'assets/pvx-scope.js'],
          'yakuri/pvx-guard-n243.js': ['assets/pvx-scope.js']}
 # cc2: the pages without a sign-in, and Yakuri's pages, name the reader and the applier themselves

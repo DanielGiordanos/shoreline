@@ -101,5 +101,7 @@
 "cc2-apply": 10.0,
 "cc2-drag": 8.0,
 "cc3": 10.0,
-"cc3-scope": 60.0
+"cc3-scope": 60.0,
+"cc4": 8.0,
+"cc4-relief": 3.0
 }

@@ -85,7 +85,7 @@ def rec(p, uid): return p.evaluate(FS, 'staff_members/' + uid)
 async def s_cc3(br):
     src = open(os.path.join(SITE, 'command', 'index.html'), encoding='utf-8').read()
     ok('The page has People and Roles between Home and Settings, and loads the Directory’s list of who may admit from this site',
-       re.findall(r'data-view="([a-z]+)"', src) == ['home', 'people', 'roles', 'settings', 'activity'] and '<script src="/assets/pvx-admit.js"></script>' in src)
+       re.findall(r'data-view="([a-z]+)"', src) == ['home', 'insights', 'people', 'roles', 'settings', 'activity'] and '<script src="/assets/pvx-admit.js"></script>' in src)
 
     c, p, e = await cc(br, extra=DIRECTORY + SETUP)
     await opened(p)
@@ -363,7 +363,7 @@ async def s_cc3(br):
         ok(f'{name} · People (a panel open) and Roles fit the screen, with no word under 11 pt or under the contrast it needs',
            s1['sw'] <= s1['cw'] and s2['sw'] <= s2['cw'] and not s1['low'] and not s2['low'] and not s1['small'] and not s2['small'], [s1, s2])
         ok(f'{name} · everything that can be pressed is at least 44 pt, the role menus and the matrix’s ticks included', not t1 and not t2 and not ticks, [t1, t2, ticks])
-        ok(f'{name} · the five sections sit on one row', len(set(tabs)) == 1 and len(tabs) == 5, tabs)
+        ok(f'{name} · the sections sit on one row (six, with cc4’s Insights)', len(set(tabs)) == 1 and len(tabs) == 6, tabs)
         ok(f'{name} · no errors', not e, e)
         await c.close()
 
