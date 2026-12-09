@@ -725,7 +725,7 @@ html.cc-wall { scrollbar-width: none; }
 html.cc-wall .cc-bar, html.cc-wall .cc-tabs, html.cc-wall .cc-foot, html.cc-wall .cc-skip { display: none; }
 html.cc-wall main { max-width: none; padding: calc(72px * var(--wz, 1) + 24px) max(40px, env(safe-area-inset-right, 0px)) 24px max(40px, env(safe-area-inset-left, 0px)); }
 html.cc-wall .cc-case-acts, html.cc-wall .cc-rules-btn, html.cc-wall .cc-alert .cc-btn, html.cc-wall .cc-ins-tools, html.cc-wall #ccInsNote, html.cc-wall .cc-tb-head > div:first-child { display: none; }
-html.cc-wall .cc-trend-key, html.cc-wall .cc-case-foot, html.cc-wall #ccIns > .cc-ins-row ~ * { display: none; }      /* big type: the figures, not the footnotes */
+html.cc-wall .cc-trend-key, html.cc-wall .cc-case-foot, html.cc-wall .cc-more, html.cc-wall #ccIns > .cc-ins-tiles ~ * { display: none; }      /* big type: the figures, not the footnotes */
 html.cc-wall button.cc-tb-who { pointer-events: none; }
 html.cc-wall button.cc-tb-who .cc-tb-name { text-decoration: none; }
 html.cc-wall button.cc-tb-who.is-rw .cc-ico { display: none; }
@@ -771,3 +771,44 @@ html.cc-wall-idle .cc-wall-bar { opacity: 0; pointer-events: none; transform: tr
 }
 @media (prefers-reduced-motion: reduce) { .cc-wall-bar, .cc-wall-prog i, .cc-wall-knob, .cc-wall-knob::after { transition: none; } }
 @media (forced-colors: active) { .cc-wall-top { border-bottom: 1px solid CanvasText; } .cc-wall-prog i { background: Highlight; } .cc-wall-knob { border: 1px solid CanvasText; } }
+
+/* Dec 9 · Now, at the top of Insights: today's charges so far (live from Treatment Sheets) and tonight against its schedule */
+.cc-now { padding: 20px 22px 18px; gap: 10px; }
+.cc-now .cc-card-head { align-items: center; }
+.cc-now-big { margin: 2px 0 0; font-size: 2.75rem; font-weight: 700; line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.cc-now-sub { margin: 0; color: var(--ink2); font-size: 0.875rem; line-height: 1.45; }
+.cc-now-meter { height: 6px; margin-top: 4px; border-radius: 3px; background: var(--raised); overflow: hidden; }
+.cc-now-meter i { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.cc-now-split { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin: 0; color: var(--ink2); font-size: 0.8125rem; }
+.cc-now-split b { color: var(--ink); font-weight: 700; }
+.cc-now-line { margin: 2px 0 0; font-size: 1.375rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
+.cc-now-line.is-warn { padding-left: 12px; border-left: 4px solid var(--warn); }
+.cc-now-line.is-quiet { color: var(--ink2); font-size: 1.0625rem; }
+.cc-tn { margin: 6px 0 0; --tn-cols: 14; }
+.cc-tn-plot { position: relative; height: 120px; }
+.cc-tn-cols, .cc-tn-axis { display: grid; grid-template-columns: repeat(var(--tn-cols), minmax(0, 1fr)); gap: 4px; }
+.cc-tn-cols { height: 100%; align-items: end; }
+.cc-tn-col { display: flex; align-items: flex-end; height: 100%; }
+.cc-tn-col i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--accent); opacity: .55; }
+.cc-tn-col.is-crunch i { background: var(--warn); opacity: 1; }
+.cc-tn-now { position: absolute; top: -4px; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); border-radius: 1px; }
+.cc-tn-docs { display: grid; grid-template-columns: repeat(var(--tn-cols), minmax(0, 1fr)); gap: 4px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+.cc-tn-docs > span { text-align: center; color: var(--ink); font-size: 0.8125rem; font-weight: 700; }
+.cc-tn-docs > span.is-none { color: var(--bad); }
+.cc-tn-axis { margin-top: 2px; }
+.cc-tn-axis > span { color: var(--ink3); font-size: 0.6875rem; font-weight: 600; text-align: center; white-space: nowrap; }
+.cc-tn-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 10px; color: var(--ink2); font-size: 0.75rem; font-weight: 600; }
+.cc-tn-key span { display: inline-flex; align-items: center; gap: 6px; }
+.cc-tn-key i { width: 12px; height: 12px; border-radius: 3px; }
+.cc-tn-key i.is-pets { background: var(--accent); opacity: .55; }
+.cc-tn-key i.is-crunch { background: var(--warn); }
+.cc-tn-key i.is-docs { width: auto; height: auto; font-style: normal; color: var(--ink); font-size: 0.75rem; font-weight: 700; }
+.cc-ins-table tr.is-crunch th::after { content: " · busier per doctor"; color: var(--warn); font-weight: 700; }
+@media (max-width: 720px) {
+  .cc-now { padding: 16px 16px 14px; }
+  .cc-now-big { font-size: 2.25rem; }
+  .cc-now-line { font-size: 1.1875rem; }
+  .cc-tn-cols, .cc-tn-docs, .cc-tn-axis { gap: 2px; }
+  .cc-tn-axis > span { font-size: 0.6875rem; }
+}
+@media (forced-colors: active) { .cc-tn-col i, .cc-now-meter i { background: CanvasText; } .cc-tn-col.is-crunch i { background: Highlight; } }

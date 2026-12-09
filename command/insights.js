@@ -329,7 +329,8 @@
       h('p', { class: 'cc-note', id: 'ccInsNote', text: 'Management figures from Pravix’s own records, not accounting figures.' +
         (R ? ' Counted ' + K.when(R.at) + ' from about ' + plural(R.reads, 'record', 'records') + '.' : '') })
     ];
-    function page(kids) { return [h('div', { class: 'cc-ins' + (rise ? ' is-rising' : ''), id: 'ccIns' }, head.concat(kids))]; }
+    var now = window.ccNow ? window.ccNow.row(K) : null;      /* cc9: today's charges so far and tonight, above the period's figures */
+    function page(kids) { return [h('div', { class: 'cc-ins' + (rise ? ' is-rising' : ''), id: 'ccIns' }, head.concat([now], kids))]; }
     if (st.fail && !R) return page([h('div', { class: 'cc-banner', id: 'ccInsFail', role: 'alert' }, [
       h('div', { text: st.fail }), h('button', { type: 'button', class: 'cc-btn', id: 'ccInsRetry', onclick: function () { st.fail = ''; load(st.per, true); }, text: 'Try again' })])]);
     if (!F) return page([h('div', { class: 'cc-card cc-empty', id: 'ccInsLoading', role: 'status', text: 'Counting ' + per.label.replace(/^The /, 'the ') + '…' })]);
@@ -432,7 +433,7 @@
   }
 
   window.ccViews = window.ccViews || {};
-  window.ccViews.insights = { label: 'Insights', view: view, reset: fresh };
+  window.ccViews.insights = { label: 'Insights', view: view, reset: function () { fresh(); if (window.ccNow) window.ccNow.reset(); } };
   window.ccInsights = {
     state: function () { var R = st.got[st.per]; return JSON.parse(JSON.stringify({ per: st.per, busy: st.busy, fail: st.fail, loaded: Object.keys(st.got), reads: R ? R.reads : 0, notes: R ? R.notes : {}, fig: R && R.fig ? R.fig : null })); },
     csv: function () { var R = st.got[st.per]; return R && R.fig ? C.csv(sheetRows(R)) : ''; }
