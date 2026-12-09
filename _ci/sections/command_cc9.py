@@ -144,3 +144,75 @@ async def s_cc9_ts(br):
     ok('Closing the sheet marks its figures closed, kept for today', w[-1][0] == 'update' and w[-1][1] == 'charge_live/sh_train1' and w[-1][2]['status'] == 'closed', w[-1:])
     ok('No script failed', errs == [], errs)
     await ctx.close()
+
+
+# ── cc10 · safety checks over weeks (Daniel, Dec 9: "Compliance score. The share of cases with the patient confirmed, the
+#    time-out done, and the record signed on time, tracked over weeks.") ──
+CHECKS10 = """(function(){ if(window.top!==window) return;
+ var H=3600000, TO=['identity','procedure','code','allergies','abx','machine','emergency','plan'];
+ function C(id,mo,d,o){ var st=new Date(2026,mo-1,d,9,0).getTime(), en=st+H; return Object.assign({v:1,id:id,tenant_id:'shoreline',kind:'case',status:'signed',patient:{name:id,weights:[]},start:st,end:en,
+   confirmed:{at:st-600000,by:'x'},timeouts:[{id:'t',at:st-300000,by:'x',items:TO}],events:[{id:'i',at:st+900000,kind:'incision'}],recovery:{start:en,marks:{},checks:[],end:en+H,endBy:'x',dest:'Wards'},
+   signed:{at:en+H+5*H,by:'x'},drugs:[],doses:[],infusions:[],gases:[],vitals:[],outputs:[],addenda:[],devices:[],vents:[],staff:[],audit:[]},o||{}); }
+ var R={
+  A:C('A',12,7), B:C('B',12,8,{status:'ended',signed:null}),
+  C:C('C',11,30), D:C('D',12,1,{confirmed:{at:new Date(2026,11,1,9,30).getTime(),by:'x'},timeouts:[{id:'t',at:new Date(2026,11,1,8,55).getTime(),items:TO.slice(0,6)}],signed:{at:new Date(2026,11,2,17,0).getTime(),by:'x'}}),
+  E:C('E',11,24), F:C('F',11,17), G:C('G',11,18,{kind:'training',confirmed:null}), Hh:C('Hh',11,19,{status:'active',end:null}),
+  I:C('I',11,10,{signed:{at:new Date(2026,10,12,9,0).getTime(),by:'x'}}), J:C('J',11,3), Old:C('Old',8,4,{confirmed:null})
+ };
+ Object.keys(R).forEach(function(k){ window.__fs['anesia_records/'+k]=R[k]; });
+})();"""
+NOINDEX10 = """(function(){ if(window.top!==window) return; var db=firebase.firestore(), col=db.collection;
+ db.collection=function(n){ var q=col.call(db,n); if(n!=='anesia_records') return q;
+  (function wrap(x){ var w=x.where; x.where=function(a,op,c){ var y=w.call(x,a,op,c); wrap(y); if(a==='start') y.get=function(){ return Promise.reject({code:'failed-precondition',message:'The query requires an index. https://console.firebase.google.com/project/x/firestore/indexes?create=1'}); }; return y; }; })(q); return q; }; })();"""
+CK = """(()=>{const t=id=>{const e=document.getElementById(id);return e?e.textContent:null};
+  return {all:t('ccChecksAll'),sub:t('ccChecksAllSub'),stats:[...document.querySelectorAll('#ccChecksStats li')].map(x=>x.textContent),note:t('ccChecksNote'),index:t('ccChecksIndex'),
+    ends:[...document.querySelectorAll('#ccChecks .cc-ck-ends span')].map(x=>x.textContent),dots:document.querySelectorAll('#ccChecks .cc-ck-dot').length,
+    lines:document.querySelectorAll('#ccChecks .cc-ck-line').length,key:[...document.querySelectorAll('#ccChecks .cc-ck-key span')].map(x=>x.textContent)}})()"""
+
+
+@section(id='cc10', title='Command Center · Safety checks: the share of anesthesia cases with the patient confirmed, the time-out done and the record signed on time, week by week over 12 weeks; both appearances at desk and phone',
+         apps=['command'], topics=['behaviour', 'data', 'layout', 'color', 'accessibility', 'dark-mode'], engines=('chromium', 'webkit'))
+async def s_cc10(br):
+    c, p, e = await cc(br, extra=CLOCK + CHECKS10, path='#insights')
+    await opened(p); await wait(p, "!!document.getElementById('ccChecksAll')", 12000)
+    k = await p.evaluate(CK)
+    ok('The last four weeks: the share of finished cases with all three, against the four weeks before', k['all'] == '80%' and k['sub'] == 'of cases had all three in the last 4 weeks, 30 points up from the 4 weeks before.', k)
+    ok('Each check on its own, with its change: confirmed before the incision, a full time-out before it, signed within 24 hours of the end of recovery',
+       k['stats'] == ['83%Patient confirmed · ↓ 17', '83%Time-out done · ↓ 17', '80%Signed on time · ↑ 30'], k['stats'])
+    ok('Training records, cases still under way and anything older than 12 weeks aren’t counted; a record still within its 24 hours waits',
+       k['note'].endswith('1 record is still within their 24 hours.'), k['note'])
+    w = await p.evaluate("ccNow.checksState().weeks.map(x=>[new Date(x.from).toDateString().slice(4,10),x.cases,x.p.confirm,x.p.timeout,x.p.signed])")
+    ok('Week by week, Monday to Sunday', w[-6:] == [['Nov 02', 1, 100, 100, 100], ['Nov 09', 1, 100, 100, 0], ['Nov 16', 1, 100, 100, 100], ['Nov 23', 1, 100, 100, 100], ['Nov 30', 2, 50, 50, 50], ['Dec 07', 2, 100, 100, 100]]
+       and all(x[1] == 0 for x in w[:-6]), w)
+    ok('Three lines, named in the legend and at their ends; a dot for each week that has cases', k['lines'] == 3 and k['key'] == ['Patient confirmed', 'Time-out done', 'Signed on time']
+       and k['ends'] == ['100% Patient confirmed', '100% Time-out done', '100% Signed on time'] and k['dots'] == 18, [k['lines'], k['key'], k['ends'], k['dots']])
+    await p.evaluate("document.querySelector('#ccChecks .cc-ck-plot').scrollIntoView({block:'center'})"); await p.wait_for_timeout(200)
+    b = await p.evaluate("document.querySelector('#ccChecks .cc-ck-plot').getBoundingClientRect().toJSON()")
+    await p.mouse.move(b['x'] + b['width'] * (10.5 / 12), b['y'] + b['height'] / 2); await p.wait_for_timeout(200)
+    tip = await p.evaluate("(()=>{const t=document.getElementById('ccChecksTip');return t.hidden?null:t.textContent})()")
+    ok('A pointer on a week shows its figures', tip == 'Week of November 302 casesPatient confirmed: 50%Time-out done: 50%Signed on time: 50%', tip)
+    t = await p.evaluate("(()=>{const d=document.getElementById('ccChecksTable');d.open=true;return [...d.querySelectorAll('tbody tr')].slice(0,2).map(r=>[...r.children].map(x=>x.textContent).join('|'))})()")
+    ok('The same figures are a table, newest week first', t == ['December 7|2|100%|100%|100%', 'November 30|2|50%|50%|50%'], t)
+    ok('It only reads, and no script failed', e == [] and not [x for x in await p.evaluate("window.__fsLog.map(x=>x[1])") if x.startswith('anesia_records')], e)
+    await c.close()
+
+    c, p, e = await cc(br, extra=CLOCK + CHECKS10 + NOINDEX10, path='#insights')
+    await opened(p); await wait(p, "!!document.getElementById('ccChecksAll')", 12000)
+    k = await p.evaluate(CK)
+    ok('Without the index by start time it reads every record once, says so, and counts the same', k['all'] == '80%' and k['index'] == 'Every anesthesia record was read for this: the database has no index for them by start time yet (anesia_records: tenant_id, then start).', k)
+    await c.close()
+    c, p, e = await cc(br, extra=CLOCK, path='#insights')
+    await opened(p); await wait(p, "!!document.getElementById('ccChecksEmpty')", 12000)
+    ok('With no finished case, it says so', await p.evaluate("document.getElementById('ccChecksEmpty').textContent") == 'No anesthesia cases ended in the last 12 weeks. Training records aren’t counted.')
+    await c.close()
+
+    for name, vp, dark, touch in (('desk-dark', (1440, 900), True, False), ('desk-light', (1440, 900), False, False), ('phone-dark', (390, 844), True, True), ('phone-light', (390, 844), False, True)):
+        c, p, e = await cc(br, vp=vp, dark=dark, touch=touch, extra=CLOCK + CHECKS10, path='#insights')
+        await opened(p); await wait(p, "!!document.getElementById('ccChecksAll')", 12000)
+        await p.evaluate("document.getElementById('ccChecks').scrollIntoView()"); await p.wait_for_timeout(300)
+        s = await p.evaluate(SCAN.replace("document.querySelectorAll('body *')", "document.querySelectorAll('#ccChecks, #ccChecks *')"))
+        fit = await p.evaluate("(()=>{const r=document.getElementById('ccChecks').getBoundingClientRect(),x=[...document.querySelectorAll('#ccChecks .cc-ck-x span')].filter(s=>s.textContent&&getComputedStyle(s).visibility!=='hidden').map(s=>s.getBoundingClientRect());return {inside:r.left>=0&&r.right<=innerWidth+1,sw:document.documentElement.scrollWidth<=innerWidth+1,apart:x.every((a,i)=>!i||a.left>=x[i-1].right-1)}})()")
+        el = await p.query_selector('#ccChecks'); await el.screenshot(path=os.path.join(os.environ['PVX_SHOTS'], f'cc10-checks-{name}.png'))
+        ok(f'{name}: the card fits, the week names don’t touch, its text has contrast and is 11 pt or more', fit == {'inside': True, 'sw': True, 'apart': True} and s['low'] == [] and s['small'] == [], [fit, s])
+        ok(f'{name}: no script failed', e == [], e)
+        await c.close()

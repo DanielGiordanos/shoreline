@@ -248,6 +248,13 @@ python3 _ci/stamp_command.py .                       # now stamps treatment/stor
 python3 _ci/run.py . --id cc9,cc9-ts                 # the row in Insights; Treatment Sheets keeping the figures
 ```
 
+## After changing the safety checks (cc10)
+**Safety checks (Dec 9).** Daniel: "Compliance score. The share of cases with the patient confirmed, the time-out done, and the record signed on time, tracked over weeks." A card in Insights after the tiles (`ccNow.checks`, arithmetic `compliance` in `command/now-core.js`). A case: an anesthesia record, not training, whose anesthesia has ended, in the Monday-to-Sunday week it started; the last 12 weeks. **Patient confirmed:** before the incision (before the end of anesthesia when no incision was charted). **Time-out done:** the latest time-out by then has all of Anesia's eight items. **Signed on time:** within 24 hours of the end of recovery (of anesthesia without one); a record not yet signed within its 24 hours waits and isn't counted for that check. Headline: all three over the last 4 weeks against the 4 before. Three lines on one 0–100% axis in the Today board's validated colours, named in the legend and at their ends; a pointer shows a week; a table. Reads `anesia_records` (`tenant_id ==, start >=`, which needs the index `anesia_records: tenant_id ↑, start ↑`; without it every record is read once and the card says so), once a day. Nothing is written; no rule changed.
+
+```
+python3 _ci/run.py . --id cc10
+```
+
 
 ## What never leaves the build machine
 - **`local_licensed.py`** needs the licensed Yakuri library. It runs when `YK_SEED` points at the licensed test release.
