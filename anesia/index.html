@@ -275,13 +275,13 @@ body.dark #pvxTopnav .nav-right>button:not(.logout-button):not(.theme-toggle){co
  html body .topnav .nav-center .nav-item{flex:0 0 auto;padding:6px 10px}
  html body .topnav img.logo{height:44px}}
 </style>
-<link rel="stylesheet" href="app.css?v=7d752edebb">
+<link rel="stylesheet" href="app.css?v=cba7b365df">
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script defer src="engine.js?v=a651f48ad8"></script>
 <script defer src="/assets/pvx-yakuri.js?v=77dffe7ef6"></script>
-<script defer src="app.js?v=4277349d89"></script>
+<script defer src="app.js?v=a4f1afa3d9"></script>
 <script>/* n254: Give drug shows the chosen drug's Yakuri line (held, or "no clinical approval yet") with Open in Yakuri */
 (function(){ function sheet(){ return document.getElementById('anSheet'); }
   function chosen(w){ var on=w.querySelector('[data-pick][aria-pressed="true"]'); if(on&&on.getAttribute('data-pick')!=='other') return on.textContent;
@@ -307,7 +307,10 @@ body.dark #pvxTopnav .nav-right>button:not(.logout-button):not(.theme-toggle){co
   function wc(v){ try{ document.cookie='pvx_theme='+v+';domain=.pravix.app;path=/;max-age=31536000;SameSite=Lax'; }catch(e){}
     if(rc()!==v){ try{ document.cookie='pvx_theme='+v+';path=/;max-age=31536000;SameSite=Lax'; }catch(e){} } }   /* outside pravix.app (previews) */
   function local(v){ try{ localStorage.setItem('darkMode',v==='dark'?'1':'0'); localStorage.setItem('sgvp-curr-theme',v); }catch(e){} }
-  var t=rc()||((window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark'); local(t);
+  var t=rc()||((window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)?'light':'dark');
+  if(/(?:^\?|&)watch=1(?:&|$)/.test(location.search)){   /* cc6: watched from the Command Center: its appearance, and nothing saved */
+    var q=location.search.match(/[?&]theme=(dark|light)(?:&|$)/); try{ document.body.classList.toggle('dark',(q?q[1]:t)==='dark'); }catch(e){} return; }
+  local(t);
   try{ document.body.classList.toggle('dark',t==='dark'); }catch(e){}
   try{ new MutationObserver(function(){ var v=document.body.classList.contains('dark')?'dark':'light'; if(v!==rc()) wc(v); local(v); })
     .observe(document.body,{attributes:true,attributeFilter:['class']}); }catch(e){}

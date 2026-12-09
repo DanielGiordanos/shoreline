@@ -1,3 +1,28 @@
+/* cc6 · Watch (view only): ?watch=1 shows a record exactly as the team sees it, for the owner's Command Center (Pulse).
+   Nothing can be pressed, typed or dragged, and the page writes nothing anywhere: not the record, not the treatment sheet,
+   not that someone is watching (presence), not this browser's storage. It scrolls, and the minutes per column can change.
+   This listener is first on the page, so the apps' own key and click handlers never see an event. */
+(function () {
+  if (!/(?:^\?|&)watch=1(?:&|$)/.test(location.search)) return;
+  window.ANESIA_WATCH = true; document.documentElement.classList.add('an-watch');
+  var OK = '[data-zoom]', SCROLL = /^(ArrowUp|ArrowDown|ArrowLeft|ArrowRight|PageUp|PageDown|Home|End| )$/;
+  var told = 0, up = function (m) { try { if (parent !== window) parent.postMessage(m, location.origin); } catch (e) { } };
+  var awake = function () { var t = Date.now(); if (t - told > 2000) { told = t; up({ anesia: 'watch-awake' }); } };   /* the Command Center's idle lock counts this as use */
+  var stop = function (e) { var t = e.target, ok = t && t.closest && t.closest(OK);
+    if (ok && (e.type === 'click' || e.type === 'pointerdown' || e.type === 'pointerup' || e.type === 'mousedown' || e.type === 'mouseup')) return;
+    e.stopImmediatePropagation(); if (e.cancelable && e.type !== 'pointerdown' && e.type !== 'touchstart' && e.type !== 'touchmove') e.preventDefault(); };
+  ['click', 'dblclick', 'auxclick', 'contextmenu', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'dragstart', 'drop', 'paste', 'cut', 'beforeinput', 'input', 'change', 'submit', 'keyup', 'keypress'].forEach(function (t) {
+    addEventListener(t, stop, { capture: true, passive: false });
+  });
+  addEventListener('keydown', function (e) {
+    awake(); e.stopImmediatePropagation();
+    if (e.key === 'Escape') { e.preventDefault(); up({ anesia: 'watch-close' }); return; }
+    if (e.key === 'Tab') { e.preventDefault(); up({ anesia: 'watch-tab', back: e.shiftKey }); return; }   /* focus goes back to the Command Center's controls */
+    if (!SCROLL.test(e.key) || e.metaKey || e.ctrlKey || e.altKey) e.preventDefault();   /* the arrows and page keys still scroll */
+  }, true);
+  ['pointerdown', 'wheel', 'touchstart'].forEach(function (t) { addEventListener(t, awake, { capture: true, passive: true }); });
+  addEventListener('focusin', function (e) { var t = e.target; if (t && t !== document.body && t.blur && !(t.closest && t.closest(OK))) t.blur(); }, true);
+})();
 /* PVX-CTX n201 (n204: checked options) - one Pravix context menu (HIG Context menus; claude/hig-audit-context-menus.md).
    Shared by Flow and Anesia. Self-contained: it injects its own styles on first use.
    PvxCtx.open({items, x, y | anchor, label, preview, onClose}) -> opens a menu
@@ -300,6 +325,7 @@
   'use strict';   /* PVX-N155: HIG audit fixes */
   var A = window.Anesia, MIN = A.MIN, sig = A.sig, num = A.num;
   var COL = 'anesia_records', TENANT = 'shoreline', LOBBY = ['au733@vca.com'];
+  var WATCH = !!window.ANESIA_WATCH;   /* cc6: view only (see the first block of this file); every write below stops here */
   var FB_CONFIG = { apiKey: 'AIzaSyCf8iXW_wWRLvHi1G4YnYRH-iLpaDufZQE', authDomain: 'shoreline-flow.firebaseapp.com', projectId: 'shoreline-flow',
     storageBucket: 'shoreline-flow.firebasestorage.app', messagingSenderId: '237404385636', appId: '1:237404385636:web:1ee3ba27f22c946f748a71' };
 
@@ -418,19 +444,19 @@
      overwrite each other. "Saved" shows only once the server has confirmed (n148). */
   var LKEY = 'anesia:v1:';
   function lsGet(k) { try { var v = localStorage.getItem(LKEY + k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
-  function lsSet(k, v) { try { localStorage.setItem(LKEY + k, JSON.stringify(v)); } catch (e) { } }
-  function lsDel(k) { try { localStorage.removeItem(LKEY + k); } catch (e) { } }
+  function lsSet(k, v) { if (WATCH) return; try { localStorage.setItem(LKEY + k, JSON.stringify(v)); } catch (e) { } }
+  function lsDel(k) { if (WATCH) return; try { localStorage.removeItem(LKEY + k); } catch (e) { } }
   /* PVX-N434 · Privacy: an unsaved Vitals draft is kept for this tab only (it survives a reload, not the next person) */
   function dGet(k) { var v = null; try { v = JSON.parse(sessionStorage.getItem(LKEY + k) || 'null'); } catch (e) { } var old = lsGet(k); if (old) { lsDel(k); if (!v) { v = old; dSet(k, v); } } return v; }
-  function dSet(k, v) { try { sessionStorage.setItem(LKEY + k, JSON.stringify(v)); } catch (e) { } }
+  function dSet(k, v) { if (WATCH) return; try { sessionStorage.setItem(LKEY + k, JSON.stringify(v)); } catch (e) { } }
   function dDel(k) { try { sessionStorage.removeItem(LKEY + k); } catch (e) { } lsDel(k); }
-  try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(LKEY + 'draft:') === 0) { var d = k.slice(LKEY.length); if (!sessionStorage.getItem(k)) sessionStorage.setItem(k, localStorage.getItem(k)); localStorage.removeItem(k); } }); } catch (e) { }   /* drafts left by earlier versions move to this tab */
+  if (!WATCH) try { Object.keys(localStorage).forEach(function (k) { if (k.indexOf(LKEY + 'draft:') === 0) { var d = k.slice(LKEY.length); if (!sessionStorage.getItem(k)) sessionStorage.setItem(k, localStorage.getItem(k)); localStorage.removeItem(k); } }); } catch (e) { }   /* drafts left by earlier versions move to this tab */
   function localIndex() { return lsGet('index') || []; }
   function slot(id) {
-    if (!S.local[id]) S.local[id] = lsGet('rec:' + id) || { base: null, pending: [] };
+    if (!S.local[id]) S.local[id] = (WATCH ? null : lsGet('rec:' + id)) || { base: null, pending: [] };   /* cc6: the watcher sees the saved record only */
     return S.local[id];
   }
-  function persistSlot(id) { var s = slot(id);
+  function persistSlot(id) { if (WATCH) return; var s = slot(id);
     if (S.mode === 'server' && !s.pending.length && s.base && s.base.status === 'signed') { lsDel('rec:' + id); lsSet('index', localIndex().filter(function (k) { return k !== id; })); return; }   /* PVX-N434 · Privacy: a signed record isn't kept on this computer */
     lsSet('rec:' + id, { base: s.base, pending: s.pending, at: Date.now() }); var ix = localIndex(); if (ix.indexOf(id) < 0) { ix.push(id); lsSet('index', ix); } }
   function replay(base, pending, onDrop) {
@@ -453,17 +479,18 @@
   }
 
   var save = { state: 'idle', inflight: false, waitT: 0, retryT: 0 };
-  function chipNow() { var st = save.state; if (S.mode === 'local') return 'local'; if (S.denied) return 'noaccess';   /* PVX-N436 */
+  function chipNow() { var st = save.state; if (WATCH) return 'watch'; if (S.mode === 'local') return 'local'; if (S.denied) return 'noaccess';   /* PVX-N436 */
     if (st === 'idle' || st === 'saved' || st === 'loading') return S.mode === 'server' && !S.loaded ? 'loading' : 'saved'; return st; }
   function saveChip(st, txt) {
     save.state = st; var el = $('#anSave'); if (!el) return;
-    var T = { loading: 'Loading…', saving: 'Saving…', saved: 'Saved', offline: 'Offline · saves when connected', noaccess: 'No access', error: 'Not saved · retrying', denied: 'Not saved · no access', local: 'Saved on this device' };
+    var T = { loading: 'Loading…', saving: 'Saving…', saved: 'Saved', offline: 'Offline · saves when connected', noaccess: 'No access', error: 'Not saved · retrying', denied: 'Not saved · no access', local: 'Saved on this device', watch: 'View only' };
     el.textContent = txt || T[st] || '';
     el.classList.toggle('bad', st === 'offline' || st === 'error' || st === 'denied');
     var live = $('#anSaveLive'); if (live) live.textContent = (st === 'offline' || st === 'error' || st === 'denied') ? el.textContent : '';   /* saving stays silent */
   }
   var UNDO = { dose: 'dose', infusion: 'infusion', rate: 'rate', stop: 'stop', gas: 'gas', vitals: 'vitals', event: 'event', weight: 'weight', output: 'output', device: 'device', vent: 'vent', timeout: 'timeout', staff: 'staff', rcheck: 'rcheck', rmark: 'rmark' };
   function change(id, op, extra) {
+    if (WATCH) return recOf(id);
     var s = slot(id), ctx = { by: S.me, at: now() };
     var cur = recOf(id), uk = UNDO[op.type];
     if (uk && uk !== 'stop' && !op.eid) op.eid = A.uid(uk.charAt(0));
@@ -482,13 +509,14 @@
     return next;
   }
   function createRecord(rec) {
+    if (WATCH) return;
     var s = slot(rec.id);
     if (S.mode === 'local') { s.base = rec; s.pending = []; }
     else { s.base = null; s.pending = [{ create: rec }]; }
     persistSlot(rec.id); if (S.mode === 'server') flush(); else saveChip('local');
   }
   function flush() {
-    if (S.mode !== 'server' || save.inflight) return;
+    if (WATCH || S.mode !== 'server' || save.inflight) return;
     var id = Object.keys(S.local).filter(function (k) { return S.local[k].pending.length; })[0];
     if (!id) { if (save.state !== 'idle') saveChip('saved'); return; }
     var s = slot(id), n = s.pending.length, batch = s.pending.slice(0, n), ref = S.db.collection(COL).doc(id), dropped = [];
@@ -591,7 +619,7 @@
       at: r.updated_at || now(), by: r.updated_by || '' };
   }
   function syncSheet(id) {
-    if (S.mode !== 'server' || !S.db) return;
+    if (WATCH || S.mode !== 'server' || !S.db) return;
     var r = recOf(id); if (!r || r.kind !== 'case' || !r.sheet_id) return;
     /* the sheet shows its latest record: a second record for the same visit replaces the first */
     var latest = allIds().map(recOf).filter(function (x) { return x && x.kind === 'case' && x.sheet_id === r.sheet_id; })
@@ -645,13 +673,18 @@
       if (SHEET && !S.unsubSheet) S.unsubSheet = S.db.collection('sheets').doc(SHEET).onSnapshot(function (d) {
         if (!d.exists) return; SH = d.data(); PRE = preFromSheet(SH); S.dirtyUi = true; softRender();
       }, function (e) { console.warn('[Anesia ← sheet]', e); });
-      S.unsubList = S.db.collection(COL).where('tenant_id', '==', TENANT).onSnapshot(function (q) {
+      var got = function (q) {
         var pw = S.loaded && S.cur ? stWord(recOf(S.cur)) : '';   /* PVX-N462 */
         var m = {}; q.forEach(function (d) { m[d.id] = d.data(); }); S.server = m; S.loaded = true;
         if (pw) { var nr = recOf(S.cur), nw = stWord(nr); if (nw && nw !== pw) srSay('This record is now ' + nw + (nw === 'signed' && nr.signed && nr.signed.by ? ', by ' + nr.signed.by : '') + '.'); }
         localIndex().forEach(function (k) { var c = lsGet('rec:' + k); if (m[k] && !(c && c.pending && c.pending.length) && (!c || !c.at || Date.now() - c.at > 12 * 3600000 || m[k].status === 'signed')) { lsDel('rec:' + k); lsSet('index', localIndex().filter(function (x) { return x !== k; })); } });   /* PVX-N434 · Privacy: a saved copy is kept for the case only (signed, or 12 h since it was last changed here, and it goes); copies left by earlier versions go */
         softRender();
-      }, function (e) { if (e && e.code === 'permission-denied') { S.denied = true; render(); } });   /* PVX-N436: say so, instead of loading for ever */
+      }, lost = function (e) { if (e && e.code === 'permission-denied') { S.denied = true; render(); } };   /* PVX-N436: say so, instead of loading for ever */
+      var wid = WATCH && (location.hash.match(/^#r=([^&]+)/) || [])[1];
+      if (wid) {   /* cc6: a watcher listens to its one record, not the whole list */
+        wid = decodeURIComponent(wid);
+        S.unsubList = S.db.collection(COL).doc(wid).onSnapshot(function (d) { got({ forEach: function (f) { if (d.exists && d.data().tenant_id === TENANT) f(d); } }); }, lost);
+      } else S.unsubList = S.db.collection(COL).where('tenant_id', '==', TENANT).onSnapshot(got, lost);
       clearTimeout(S.slowT); S.slow = false; S.slowT = setTimeout(function () { if (!S.loaded && !S.denied) { S.slow = true; render(); } }, 6000);
       flush(); route();
     });
@@ -684,7 +717,7 @@
   function kc(k) { return '<kbd>' + kt(k) + '</kbd>'; }
   /* n196: tips - one simple feature each, only for people who would benefit, at most one a day */
   function tipHTML(r, signed, conf) {
-    if (signed || !conf || lsGet('tips')) return '';   /* dismissed the old all-in-one banner: seen it all */
+    if (WATCH || signed || !conf || lsGet('tips')) return '';   /* dismissed the old all-in-one banner: seen it all */
     var c = [], coarse = matchMedia('(pointer:coarse)').matches;
     var charted = (r.vitals || []).concat(r.doses || [], r.events || []).some(function (x) { return x && !x.void; });
     if (!lsGet('tip:value') && charted) c.push('value');
@@ -705,7 +738,7 @@
   /* n195: the case you had open comes back at launch (while it is still live) */
   var LASTK = 'anesia:last', bootRoute = true, pendingLast = null;
   function lastGet() { try { var o = JSON.parse(localStorage.getItem(LASTK) || 'null'); return o && o.id && Date.now() - o.at < 432e5 ? o : null; } catch (e) { return null; } }
-  function lastSet(id) { try { if (id) localStorage.setItem(LASTK, JSON.stringify({ id: id, at: Date.now() })); else localStorage.removeItem(LASTK); } catch (e) { } }
+  function lastSet(id) { if (WATCH) return; try { if (id) localStorage.setItem(LASTK, JSON.stringify({ id: id, at: Date.now() })); else localStorage.removeItem(LASTK); } catch (e) { } }
   function tryLast() {
     if (!pendingLast) return false; if (Date.now() > pendingLast.until || location.hash) { pendingLast = null; return false; }
     var r = recOf(pendingLast.id); if (!r) return false;
@@ -1230,7 +1263,7 @@
     var asa = p.asa ? tag('', 'ASA', esc(p.asa + (p.emergency ? 'E' : '')), 'ASA ' + p.asa + (p.emergency ? ' emergency' : '')) : '';
     var pr = r.procedure ? tag('proc', 'Procedure', esc(r.procedure), 'Procedure: ' + r.procedure) : '';
     var to = A.timeoutStatus(r), tmo = to ? (to.complete ? tag('cpr', 'Time-out', 'Done ' + esc(fmtTime(to.at)), 'Time-out done at ' + fmtTime(to.at)) : tag('alg', 'Time-out', to.open.length + ' not done', 'Time-out: ' + to.open.length + ' items not done')) : (r.status === 'planned' || r.status === 'active' ? tag('none', 'Time-out', 'Not done', 'Time-out not done yet. Do it') : '');
-    var tn = teamNames(r, now()), me = S.me && tn.indexOf(S.me) < 0 && (r.status === 'planned' || r.status === 'active');
+    var tn = teamNames(r, now()), me = !WATCH && S.me && tn.indexOf(S.me) < 0 && (r.status === 'planned' || r.status === 'active');   /* cc6: a watcher isn't told to add themselves */
     var team = me ? tag('alg', 'Team', 'You’re not on it', 'You are not listed on the team. Add yourself') : tag('', 'Team', String(tn.length), 'Team: ' + tn.join(', '));
     return '<div class="an-sum' + (ro ? ' ro' : '') + '" role="group" aria-label="Patient summary">' + code + alg + asa + pr + tmo.replace('data-sum', 'data-sto') + team.replace('data-sum', 'data-steam') + (S.mode === 'server' && S.me ? '<span class="an-who">Charting as <b>' + esc(S.me) + '</b></span>' : '') + '</div>';   /* PVX-N435 */
   }
@@ -1881,7 +1914,7 @@
     if (S.mode !== 'server' || !S.user || presRec === r.id) return;
     stopPresence(); presRec = r.id;
     var ref = S.db.collection('anesia_presence').doc(r.id + '_' + S.user.uid);
-    var beat = function () { if (document.visibilityState === 'hidden') return; ref.set({ tenant_id: TENANT, rec: r.id, uid: S.user.uid, name: S.me, at: Date.now() }).catch(function () { }); };
+    var beat = function () { if (WATCH || document.visibilityState === 'hidden') return;   /* cc6: the watcher reads who is on the record, and is never listed */ ref.set({ tenant_id: TENANT, rec: r.id, uid: S.user.uid, name: S.me, at: Date.now() }).catch(function () { }); };
     beat(); presT = setInterval(beat, 60000);
     presUnsub = S.db.collection('anesia_presence').where('rec', '==', r.id).onSnapshot(function (q) {
       var m = {}; q.forEach(function (d) { m[d.id] = d.data(); }); var before = JSON.stringify(S.presence); S.presence = m;
@@ -1890,10 +1923,11 @@
   }
   function stopPresence() {
     clearInterval(presT); if (presUnsub) { presUnsub(); presUnsub = null; }
-    if (presRec && S.db && S.user) { S.db.collection('anesia_presence').doc(presRec + '_' + S.user.uid).delete().catch(function () { }); }
+    if (presRec && S.db && S.user && !WATCH) { S.db.collection('anesia_presence').doc(presRec + '_' + S.user.uid).delete().catch(function () { }); }
     presRec = null; S.presence = {};
   }
   window.addEventListener('pagehide', stopPresence);
+  if (WATCH) window.addEventListener('pagehide', function () { if (S.unsubList) { S.unsubList(); S.unsubList = null; } if (S.unsubSheet) { S.unsubSheet(); S.unsubSheet = null; } });   /* cc6: closing the mirror stops its listener */
   function openVitals(r, field) {
     if (r.status === 'signed') return;
     if (S.vOpen !== r.id) { S.keep = dGet('draft:' + r.id) || {}; S.vTime = null; S.opening = 'vform'; } S.vOpen = r.id; render(); S.opening = null;
@@ -2874,7 +2908,7 @@
 (function () {
   var KEY = 'anesia:v1:blur', root = document.documentElement;
   function get() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
-  function set(v) { try { localStorage.setItem(KEY, v); } catch (e) { } }
+  function set(v) { if (window.ANESIA_WATCH) return; try { localStorage.setItem(KEY, v); } catch (e) { } }
   if (get() === '0') { root.classList.add('an-noblur'); return; }
   var busy = false, rounds = 0;
   function sample() {

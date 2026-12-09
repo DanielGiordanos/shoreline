@@ -15,6 +15,8 @@ assets/pvx-appearance.js and yakuri/pvx-guard-n243.js. Yakuri's three pages name
 cc4 added command/insights-core.js and command/insights.js (the Insights section), named by command/index.html.
 cc5 added command/pulse.js and Anesia's engine (anesia/engine.js), which the Command Center now names too: a change to
 the engine needs this script run, and cc1 fails until it is.
+cc6 added the live mirror: the Command Center opens Anesia's own page (watch mode), so Anesia's page is stamped here too.
+anesia/index.html names app.css, app.js and engine.js by relative address ("app.js?v=").
 """
 import sys, os, re, hashlib
 
@@ -48,6 +50,17 @@ def stamp(site, write=True):
         if any(x != g for x in found):
             stale.append(f'{page}: pvx-guard-n243.js should be ?v={g}, is ?v={found[0]}')
             if write: open(p, 'w', encoding='utf-8').write(re.sub(r'(pvx-guard-n243\.js\?v=)[0-9a-f]{10}', r'\g<1>' + g, t))
+    # cc6: Anesia's page names its own files by a relative address
+    for page, files in (('anesia/index.html', ('anesia/app.css', 'anesia/app.js', 'anesia/engine.js')),):
+        p = os.path.join(site, page); t = open(p, encoding='utf-8').read(); new = t
+        for f in files:
+            v = hashlib.sha256(open(os.path.join(site, f), 'rb').read()).hexdigest()[:10]
+            rx = r'(["\'])' + re.escape(os.path.basename(f)) + r'\?v=([0-9a-f]{10})'
+            found = [m[1] for m in re.findall(rx, new)]
+            if not found: stale.append(f'{page}: {os.path.basename(f)} is not named with a ?v='); continue
+            if any(x != v for x in found): stale.append(f'{page}: {os.path.basename(f)} should be ?v={v}, is ?v={found[0]}')
+            new = re.sub(rx, lambda m: m.group(1) + os.path.basename(f) + '?v=' + v, new)
+        if write and new != t: open(p, 'w', encoding='utf-8').write(new)
     return stale
 
 

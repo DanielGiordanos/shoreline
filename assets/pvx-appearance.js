@@ -8,6 +8,10 @@
    Loaded first in <head> on every staff page. Pages keep their own switch; this script presses it when it must change. */
 (function () {
   if (window.pvxAppearance) return;
+  if (/(?:^\?|&)watch=1(?:&|$)/.test(location.search)) {   /* cc6: a page watched from the Command Center takes its appearance from it (?theme=), and saves nothing */
+    window.pvxAppearance = { want: function () { return document.body && !document.body.classList.contains('dark') ? 'light' : 'dark'; }, choice: function () { return null; }, system: function () { return 'dark'; }, apply: function () {} };
+    return;
+  }
   var LS = 'pvx:theme:', LAST = 'pvx:theme:last', TOGGLE = '.theme-toggle,.kura-theme-toggle';
   var mq = window.matchMedia ? matchMedia('(prefers-color-scheme: light)') : null;
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -80,7 +84,7 @@
 /* n263 · who is signed in, in the shared top bar (assets/pvx-account.js): loaded from here because every staff page loads this file first */
 (function () { if (window.pvxAccount || document.getElementById('pvx-account-js')) return; var s = document.createElement('script'); s.id = 'pvx-account-js'; s.src = '/assets/pvx-account.js?v=031545b1d5'; s.defer = true; (document.head || document.documentElement).appendChild(s); })();
 /* ro1 · review-only accounts (assets/pvx-scope.js): a 'reviewer' account opens Intern reviews and is shown the way there everywhere else */
-(function () { if (window.pvxScope || document.getElementById('pvx-scope-js')) return; var s = document.createElement('script'); s.id = 'pvx-scope-js'; s.src = '/assets/pvx-scope.js?v=34269476d1'; s.defer = true; (document.head || document.documentElement).appendChild(s); })();
+(function () { if (window.pvxScope || document.getElementById('pvx-scope-js')) return; var s = document.createElement('script'); s.id = 'pvx-scope-js'; s.src = '/assets/pvx-scope.js?v=743dceb8df'; s.defer = true; (document.head || document.documentElement).appendChild(s); })();
 /* cc1 · live settings (assets/pvx-config.js): the hospital's one settings document, changed by the owner in the Command Center. A page reads a setting with its own built-in value as the fallback, so nothing changes until something is published */
 (function () { if (window.pvxConfig || document.getElementById('pvx-config-js')) return; var s = document.createElement('script'); s.id = 'pvx-config-js'; s.src = '/assets/pvx-config.js?v=08f5127c36'; s.async = false; (document.head || document.documentElement).appendChild(s); })();
 /* cc2 · what the settings change on a page (assets/pvx-apply.js): the hospital's logo, name and footer, the top bar's order and More menu, the announcement. Runs after the reader (async = false keeps the two in order); with nothing published it touches nothing */

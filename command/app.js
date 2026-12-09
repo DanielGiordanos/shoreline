@@ -439,7 +439,7 @@
   function unlock(quiet) { locked = false; root.classList.remove('cc-locked'); if (!quiet) lastAct = Date.now(); }
   function lock() {
     if (locked || !S.owner) return;
-    closeSheets(); locked = true; root.classList.add('cc-locked');
+    closeSheets(); Object.keys(EXT).forEach(function (k) { if (EXT[k].lock) EXT[k].lock(); }); locked = true; root.classList.add('cc-locked');
     askPassword('lock').then(function () { unlock(); say('Unlocked.'); }, function () {});
   }
   setInterval(function () { if (S.owner && !locked && Date.now() - lastAct > IDLE_MS) lock(); }, Math.min(15000, IDLE_MS / 2));
@@ -1297,6 +1297,7 @@
   }
   /* the tools a section in its own file is given: it draws with them and reads with the page's own database connection */
   var KIT = { h: h, db: db, hospital: HOSPITAL, draw: draw, when: when, say: say, toast: toast, hospName: hospName, view: function () { return S.view; },
+              awake: function () { if (!locked) lastAct = Date.now(); },      /* cc6: use inside a section's frame counts against the idle lock */
               person: function (uid) {      /* who an account is, for a section that counts people's work: {name, role}, or nothing */
                 var m = S.mem.filter(function (x) { return x.uid === uid; })[0], w = S.who[uid];
                 return m || w ? { name: m ? person(m).name : String((w && w.name) || '').trim(), role: m ? m.role : '' } : null; },
