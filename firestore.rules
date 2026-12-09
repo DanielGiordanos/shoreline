@@ -933,6 +933,20 @@ match /client_intakes/{docId} {
           && request.resource.data.items.size() <= 200
           && request.resource.data.updated_by_uid == request.auth.uid;
       }
+      // Pulse alerts (Dec 9 2026): the owner's own rules for what Pulse should raise ("MAP under 60 for 5 min",
+      // "no vitals for 10 min", "redose overdue"…). His alone: nobody else reads them, and nothing in any app acts on
+      // them but his Command Center. Saved as he edits (no fresh sign-in, no version): a preference, not a setting.
+      match /owner/{doc} {
+        allow read: if ccOwner(hospital) && doc == 'alerts';
+        allow create, update: if ccOwner(hospital) && doc == 'alerts'
+          && request.resource.data.keys().hasOnly(['rules', 'training', 'updated_at', 'updated_by_uid'])
+          && request.resource.data.rules is list
+          && request.resource.data.rules.size() <= 20
+          && request.resource.data.training is bool
+          && request.resource.data.updated_at == request.time
+          && request.resource.data.updated_by_uid == request.auth.uid;
+        allow delete: if false;
+      }
     }
 
     // cc2 (Dec 8 2026) — Command Center, hospital and navigation.

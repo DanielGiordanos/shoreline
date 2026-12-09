@@ -199,6 +199,15 @@ python3 _ci/run.py . --id cc5           # records on a fixed day, then a reading
 
 **Pulse, four fixes (Dec 9).** Daniel: "Do the first four fixes." The lead tile is navy (not the inverse paper of Insights), takes the whole row, and draws today's cases on one clock (`#ccPulseToday`: anesthesia, recovery, finished, now; the clock moves now and the live bars each second). Each vital shows which way it moved against the last reading at least 15 minutes older (`.cc-trend`, no arrow for a younger case; never a judgement). The two checks before incision (patient confirmed, time-out) are on each case card (`.cc-checks`, from `Anesia.isConfirmed` and `Anesia.timeoutStatus`). Who is on the case has its own row in the footer. cc5 has 6 checks for them.
 
+## After changing the Today board or the alerts (cc5, cc7)
+**Today board (Dec 9).** Daniel: "One shared clock across the top, and every case as a bar: planned, anesthesia, surgery, recovery, done." `#ccPulseToday` in `command/pulse.js` (`board`, `phases`, `stateOf`, `dayCases`). Surgery is incision to procedure end (else closure). A record that leaves Pulse's listener (signed) stays on the board from memory; one signed earlier today is asked for once at sign-in with `tenant_id ==, end >=`, which needs the index `anesia_records: tenant_id ↑, end ↑` (without it the board says so). Phase colours were checked with the dataviz validator on both card surfaces. The lead tile no longer carries a timeline. cc5 checks the rows, the clock, the spoken rows, a name taking you to its case, and a case signed while open.
+
+**Your alerts (Dec 9).** Daniel: "You set the rules [...] Pulse stays quiet until one of your rules is met, then it surfaces at the top." Six kinds (a vital past a number for N min, no vitals for N min, redose overdue by N min, anesthesia over N min, recovery over N min, incision before the checks), judged in the page every 5 s against the records. Saved to `pvx_config/{hospital}/owner/alerts` (`{rules ≤ 20, training, updated_at, updated_by_uid}`); **a new rules block** lets only the owner read and write it, any sign-in age, never delete (`security/command-center.test.cjs`, 3 new tests). Until the rules are published the window says Pravix refused, and the rules still work on that screen. cc7 checks them.
+
+```
+python3 _ci/run.py . --id cc5,cc7     # the board; the alerts
+```
+
 ## After changing the live mirror (cc6)
 **What cc6 added.** Daniel (Dec 9): "Remember this is to display on my command center. It's view only. Imagine I can see what the techs see in real time." On each Pulse card under way or in recovery, **Watch live** opens Anesia's own screen for that case in a window, with the Command Center blurred and out of reach behind it (on a phone, a sheet from the top edge), in a frame: `/anesia/?embed=1&watch=1&theme=<dark|light>#r=<id>`. No rule changed.
 

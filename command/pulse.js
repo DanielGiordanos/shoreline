@@ -13,18 +13,42 @@
    cc6, the live mirror (Dec 9). Daniel: "Remember this is to display on my command center. It's view only. Imagine I can
    see what the techs see in real time." Watch live opens Anesia's own screen for one case in a window over the blurred page (a sheet on a phone), in a frame:
    /anesia/?embed=1&watch=1#r=<id>. Anesia then listens to that one record, writes nothing (not the record, not the sheet,
-   not that someone is watching) and nothing in it can be pressed or typed; see the first block of anesia/app.js. */
+   not that someone is watching) and nothing in it can be pressed or typed; see the first block of anesia/app.js.
+
+   Dec 9, two more. Daniel: "Today board. One shared clock across the top, and every case as a bar: planned, anesthesia,
+   surgery, recovery, done." and "Your own alerts. You set the rules [...] Pulse stays quiet until one of your rules is met,
+   then it surfaces at the top. Nothing is judged unless you've told it what to judge."
+   - The board: every case of the day from Anesia's records. Surgery is incision to procedure end (or closure). A case
+     signed while Pulse is open is kept from memory; one signed earlier today is asked for once at sign-in
+     (tenant_id ==, end >=), which needs the index anesia_records: tenant_id ↑, end ↑; without it the board says so.
+   - Alerts: his rules, in pvx_config/{hospital}/owner/alerts (his alone; see firestore.rules), worked out here every
+     few seconds against the records. Nothing else in Pravix reads them or acts on them. */
 (function () {
   'use strict';
   var A = window.Anesia, K = null, NS = 'http://www.w3.org/2000/svg', MIN = 60000, LATE = 10;      /* LATE: minutes without vitals before the line says so */
   var st = blank();
-  function blank() { return { recs: null, off: null, tick: 0, fail: '', at: null, was: {}, flash: {} }; }
-  function stop() { shut(true); if (st.off) { try { st.off(); } catch (e) {} } clearInterval(st.tick); st = blank(); badge(0); }
+  function blank() { return { recs: null, off: null, tick: 0, fail: '', at: null, was: {}, flash: {}, gone: {}, signed: {}, signedNote: '',
+    rules: null, training: false, rulesOff: null, rulesErr: '', saving: '', seen: {}, alerts: [], keys: null, evalAt: 0 }; }
+  function stop() { shut(true); closeEditor(true); if (st.off) { try { st.off(); } catch (e) {} } if (st.rulesOff) { try { st.rulesOff(); } catch (e) {} }
+    clearInterval(st.tick); clearTimeout(saveT); st = blank(); badge(0); }
 
   function start(kit) {
     K = kit; if (st.off || !A) return;
     st.off = K.db.collection('anesia_records').where('tenant_id', '==', K.hospital.id).where('status', 'in', ['planned', 'active', 'ended']).onSnapshot(got, lost);
     clearInterval(st.tick); st.tick = setInterval(function () { clock(Date.now()); }, 1000);
+    signedToday(); listenRules();
+  }
+  /* the board: records signed earlier today, once (the listener above never sees a signed record) */
+  function signedToday() {
+    var d = new Date(); d.setHours(0, 0, 0, 0);
+    K.db.collection('anesia_records').where('tenant_id', '==', K.hospital.id).where('end', '>=', d.getTime()).get().then(function (q) {
+      var m = {}; q.forEach(function (x) { var r = x.data(); if (r && r.patient && r.status === 'signed') { r.id = r.id || x.id; m[r.id] = r; } });
+      st.signed = m; st.signedNote = ''; redraw();
+    }, function (e) {
+      st.signedNote = /failed-precondition/.test(String(e && e.code)) ? 'Cases signed before you opened Pulse need an index in the database to show here (anesia_records: tenant_id, end).'
+        : 'Cases signed before you opened Pulse couldn’t be read.';
+      redraw();
+    });
   }
   function lost(e) {
     st.fail = /permission-denied/.test(String((e && e.code) || '')) ? 'Pravix refused to show anesthesia records to this account.' : 'The live connection dropped. Check the connection, then try again.';
@@ -41,11 +65,19 @@
       else if (r.status === 'ended' && w && w.status === 'active') K.toast('Anesthesia ended: ' + name(r) + '.');
       if (w && next[r.id].v && w.v !== next[r.id].v) st.flash[r.id] = now;      /* a reading just arrived: its card shows it */
     });
+    if (!first) (st.recs || []).forEach(function (r) {      /* gone from the listener: signed (or deleted); the board keeps today's */
+      if (!next[r.id] && r.status !== 'planned' && r.start && sameDay(r.end || r.start, now)) st.gone[r.id] = Object.assign({}, r, { status: 'signed' });
+    });
     st.was = next; st.recs = list; st.at = new Date(); st.fail = '';
+    judge(now);
     badge(list.filter(function (r) { return r.status === 'active'; }).length); redraw();
   }
   function redraw() { if (K && K.view() === 'pulse') K.draw(); }      /* another section isn't redrawn for a reading */
-  function badge(n) { var b = document.getElementById('ccPulseCount'); if (!b) return; b.textContent = n ? String(n) : ''; b.hidden = !n; if (n) b.setAttribute('aria-label', n + ' under anesthesia'); }
+  function badge(n) {
+    var b = document.getElementById('ccPulseCount'); if (!b) return; var a = st.alerts.length;
+    b.textContent = n ? String(n) : a ? String(a) : ''; b.hidden = !n && !a; b.classList.toggle('is-alert', !!a);      /* amber while one of his alerts is met */
+    b.setAttribute('aria-label', [n ? n + ' under anesthesia' : '', a ? a + (a > 1 ? ' alerts' : ' alert') : ''].filter(Boolean).join(', '));
+  }
 
   /* ── reading a record ── */
   function live(list) { return (list || []).filter(function (x) { return x && !x.void; }); }
@@ -111,36 +143,306 @@
       h('span', { class: 'cc-tile-top' }, [h('span', { class: 'cc-stat-label', text: label })]), h('span', { class: 'cc-stat-value', text: value }), h('span', { class: 'cc-stat-sub', text: sub }), extra || null
     ]);
   }
-  /* Dec 9: the lead tile carries today's cases on one clock: anesthesia, then recovery, with now marked */
-  var TODAY_ROWS = 5;
-  function today(all, now) {
-    var h = K.h, list = all.filter(function (r) { return r.start && r.status !== 'planned' && (sameDay(r.start, now) || (r.status === 'active') || (A.inRecovery(r))); })
-      .sort(function (a, b) { return a.start - b.start; });
-    if (!list.length) return null;
-    var HR = 60 * MIN, from = Math.floor(Math.min(list[0].start, now - 3 * HR) / HR) * HR, to = Math.ceil((now + 20 * MIN) / HR) * HR, w = to - from;
+  /* ── the Today board (Dec 9): every case of the day on one clock ── */
+  function firstEvent(r, kinds, after) {
+    var a = live(r.events).filter(function (e) { return kinds.indexOf(e.kind) >= 0 && (!after || e.at >= after); }).sort(function (x, y) { return x.at - y.at; });
+    return a[0] || null;
+  }
+  function phases(r, now) {
+    var out = { planned: null, an: null, surg: null, rec: null, done: null }, rc = r.recovery;
+    if (r.status === 'planned') { out.planned = [r.created_at || now, now]; return out; }
+    if (!r.start) return out;
+    out.an = [r.start, r.end || now, r.status === 'active'];
+    var inc = firstEvent(r, ['incision']);
+    if (inc) { var fin = firstEvent(r, ['procedure_end'], inc.at) || firstEvent(r, ['closure'], inc.at); out.surg = [inc.at, fin ? fin.at : (r.end || now), !fin && r.status === 'active']; }
+    if (rc && rc.start) out.rec = [rc.start, rc.end || now, !rc.end && r.status !== 'signed'];
+    if (r.status === 'signed' || (r.status === 'ended' && !(rc && rc.start && !rc.end))) out.done = (rc && rc.end) || r.end;
+    return out;
+  }
+  function stateOf(r, ph) {
+    if (r.status === 'planned') return { k: 'plan', t: 'Planned', s: 'set up ' + clockTime(ph.planned[0]) };
+    if (r.status === 'active') return ph.surg && ph.surg[2] ? { k: 'surg', t: 'In surgery', s: 'since ' + clockTime(ph.surg[0]) } : { k: 'an', t: 'Under anesthesia', s: 'since ' + clockTime(r.start) };
+    if (ph.rec && ph.rec[2]) return { k: 'rec', t: 'In recovery', s: 'since ' + clockTime(ph.rec[0]) };
+    return { k: 'done', t: r.status === 'signed' ? 'Done, signed' : 'Done, not signed', s: ph.done ? 'at ' + clockTime(ph.done) : '' };
+  }
+  function dayCases(all, now) {
+    var m = {};
+    Object.keys(st.signed).forEach(function (k) { m[k] = st.signed[k]; });
+    Object.keys(st.gone).forEach(function (k) { m[k] = st.gone[k]; });
+    all.forEach(function (r) { m[r.id] = r; });
+    return Object.keys(m).map(function (k) { return m[k]; }).filter(function (r) {
+      if (r.status === 'planned') return sameDay(r.updated_at || r.created_at, now);
+      if (!r.start) return false;
+      return r.status === 'active' || A.inRecovery(r) || sameDay(r.start, now) || sameDay(r.end || r.start, now);
+    }).sort(function (a, b) { return (a.start || a.created_at || now) - (b.start || b.created_at || now); });
+  }
+  function board(all, now) {
+    var h = K.h, list = dayCases(all, now);
+    var HR = 60 * MIN, lo = now - 2 * HR, hi = now + HR;
+    list.forEach(function (r) { var t = r.start || r.created_at; if (t && t < lo) lo = t; });
+    var from = Math.floor(lo / HR) * HR, to = Math.ceil(hi / HR) * HR, w = to - from;
     function pc(t) { return Math.max(0, Math.min(100, (t - from) / w * 100)); }
-    function seg(cls, a, b, live) { return h('i', { class: 'cc-tl-seg ' + cls, style: 'left:' + pc(a).toFixed(2) + '%;width:' + Math.max(0.6, pc(b) - pc(a)).toFixed(2) + '%', 'data-a': String(a), 'data-live': live ? '1' : null }); }
-    var shown = list.slice(-TODAY_ROWS), more = list.length - shown.length, said = [];
-    var rows = shown.map(function (r) {
-      var rc = r.recovery, end = r.end || now, segs = [seg(r.status === 'active' ? 'is-an' : 'is-was', r.start, end, r.status === 'active')];
-      var sayOne = name(r) + ': anesthesia ' + clockTime(r.start) + (r.status === 'active' ? ', still under' : ' to ' + clockTime(r.end));
-      if (rc && rc.start) { var live = !rc.end; segs.push(seg(live ? 'is-rec' : 'is-was', rc.start, rc.end || now, live)); sayOne += live ? ', in recovery since ' + clockTime(rc.start) : ', recovered by ' + clockTime(rc.end); }
-      said.push(sayOne);
-      return h('li', { class: 'cc-tl-row' }, [h('span', { class: 'cc-tl-name', text: name(r) }), h('span', { class: 'cc-tl-track' }, segs)]);
+    function seg(cls, p) { return h('i', { class: 'cc-tb-seg ' + cls, style: 'left:' + pc(p[0]).toFixed(2) + '%;width:' + Math.max(0.5, pc(p[1]) - pc(p[0])).toFixed(2) + '%', 'data-a': String(p[0]), 'data-live': p[2] ? '1' : null }); }
+    var step = (w / HR) > 12 ? 3 : (w / HR) > 7 ? 2 : 1, ticks = [], grid = [];
+    for (var t = from; t <= to; t += step * HR) {
+      grid.push(h('i', { style: 'left:' + pc(t).toFixed(2) + '%' }));
+      if (Math.abs(pc(t) - pc(now)) > 6) ticks.push(h('span', { class: ((t - from) / HR / step) % 3 ? 'is-minor' : null, style: 'left:' + pc(t).toFixed(2) + '%', text: new Date(t).toLocaleTimeString('en-US', { hour: 'numeric' }) }));      /* a phone shows every third */
+    }
+    var rows = list.map(function (r) {
+      var ph = phases(r, now), sx = stateOf(r, ph), segs = [], said = [name(r) + (r.procedure ? ', ' + r.procedure : '') + (r.kind === 'training' ? ', training' : '') + ': ' + sx.t.toLowerCase() + (sx.s ? ' ' + sx.s : '')];
+      if (ph.planned) segs.push(seg('is-plan', [ph.planned[0], ph.planned[1], true]));
+      if (ph.an) { segs.push(seg('is-an', ph.an)); said.push('anesthesia ' + clockTime(ph.an[0]) + (ph.an[2] ? ' on' : ' to ' + clockTime(ph.an[1]))); }
+      if (ph.surg) { segs.push(seg('is-surg', ph.surg)); said.push('surgery ' + clockTime(ph.surg[0]) + (ph.surg[2] ? ' on' : ' to ' + clockTime(ph.surg[1]))); }
+      if (ph.rec) { segs.push(seg('is-rec', ph.rec)); said.push('recovery ' + clockTime(ph.rec[0]) + (ph.rec[2] ? ' on' : ' to ' + clockTime(ph.rec[1]))); }
+      if (ph.done) segs.push(h('b', { class: 'cc-tb-done', style: 'left:' + pc(ph.done).toFixed(2) + '%' }, [tick()]));
+      var card = r.status === 'active' || A.inRecovery(r);
+      return h('li', { class: 'cc-tb-row is-' + sx.k, 'data-rec': r.id }, [
+        h('span', { class: 'cc-sr', text: said.join('; ') + '.' }),
+        h(card ? 'button' : 'span', card ? { type: 'button', class: 'cc-tb-who is-link', tabindex: '-1', 'aria-hidden': 'true', onclick: function () { toCase(r.id); } } : { class: 'cc-tb-who', 'aria-hidden': 'true' }, [
+          h('span', { class: 'cc-tb-name', text: name(r) }),
+          h('small', { text: [r.procedure, r.kind === 'training' ? 'Training' : ''].filter(Boolean).join(' · ') })]),      /* a pointer's way to the case; the card itself is in the reading order */
+        h('span', { class: 'cc-tb-track', 'aria-hidden': 'true' }, segs),
+        h('span', { class: 'cc-tb-state', 'aria-hidden': 'true' }, [h('b', { text: sx.t }), sx.s ? h('small', { text: sx.s }) : null])
+      ]);
     });
-    var ticks = [], step = (w / HR) > 8 ? 2 : 1;
-    for (var t = from; t <= to; t += step * HR) if (Math.abs(pc(t) - pc(now)) > 7) ticks.push(h('span', { style: 'left:' + pc(t).toFixed(2) + '%', text: new Date(t).toLocaleTimeString('en-US', { hour: 'numeric' }) }));
-    return h('div', { class: 'cc-tl', id: 'ccPulseToday', 'data-from': String(from), 'data-to': String(to), role: 'img', 'aria-label': 'Today: ' + said.join('; ') + (more ? '; and ' + more + ' earlier' : '') + '.' }, [
-      h('ul', { class: 'cc-tl-rows', 'aria-hidden': 'true' }, rows),
-      h('div', { class: 'cc-tl-axis', 'aria-hidden': 'true' }, [h('span', { class: 'cc-tl-name' }), h('span', { class: 'cc-tl-ticks' }, ticks.concat([h('b', { class: 'cc-tl-now', style: 'left:' + pc(now).toFixed(2) + '%', text: 'Now' })]))]),
-      h('p', { class: 'cc-tl-key', 'aria-hidden': 'true' }, [h('span', {}, [h('i', { class: 'is-an' }), 'Anesthesia']), h('span', {}, [h('i', { class: 'is-rec' }), 'Recovery']), h('span', {}, [h('i', { class: 'is-was' }), 'Finished']),
-        more ? h('span', { text: '+' + more + ' earlier today' }) : null])
+    var KEY = [['is-plan', 'Planned'], ['is-an', 'Anesthesia'], ['is-surg', 'Surgery'], ['is-rec', 'Recovery'], ['is-done', 'Done']];
+    return h('section', { class: 'cc-card cc-tb', id: 'ccPulseToday', 'aria-labelledby': 'ccPulseTodayH', 'data-from': String(from), 'data-to': String(to) }, [
+      h('header', { class: 'cc-tb-head' }, [
+        h('div', {}, [h('h2', { id: 'ccPulseTodayH', text: 'Today' }), h('p', { class: 'cc-note', text: list.length ? list.length + (list.length > 1 ? ' cases' : ' case') + ' on one clock' : 'No cases yet today' })]),
+        h('ul', { class: 'cc-tb-key', 'aria-label': 'Key' }, KEY.map(function (k) { return h('li', {}, [k[0] === 'is-done' ? h('i', { class: 'is-done' }, [tick()]) : h('i', { class: k[0] }), k[1]]); }))
+      ]),
+      list.length ? h('div', { class: 'cc-tb-body' }, [
+        h('div', { class: 'cc-tb-axis', 'aria-hidden': 'true' }, [h('span'), h('span', { class: 'cc-tb-ticks' }, ticks.concat([h('b', { class: 'cc-tb-nowlbl', style: 'left:' + pc(now).toFixed(2) + '%', text: 'Now' })])), h('span')]),
+        h('div', { class: 'cc-tb-plot' }, [
+          h('div', { class: 'cc-tb-grid', 'aria-hidden': 'true' }, grid.concat([h('b', { class: 'cc-tb-now', style: 'left:' + pc(now).toFixed(2) + '%' })])),
+          h('ol', { class: 'cc-tb-rows' }, rows)
+        ])
+      ]) : h('p', { class: 'cc-empty', text: 'A case shows here once it is set up in Anesia.' }),
+      st.signedNote ? h('p', { class: 'cc-note cc-tb-note', id: 'ccPulseTodayNote', text: st.signedNote }) : null
     ]);
+  }
+  function toCase(id) {
+    var c = document.getElementById('ccCase-' + id); if (!c) return;
+    var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    c.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+    var hd = document.getElementById('ccCase-' + id + 'H'); if (hd) { hd.setAttribute('tabindex', '-1'); try { hd.focus({ preventScroll: true }); } catch (e) {} }
+  }
+
+  /* ── your alerts (Dec 9): Daniel's own rules; nothing is raised that he hasn't asked for ── */
+  var KINDS = {
+    vital: { add: 'A vital past a number', mins: [0, 120] }, novitals: { add: 'No vitals written down', mins: [1, 120] },
+    redose: { add: 'Antibiotic redose overdue', mins: [0, 120] }, long: { add: 'Anesthesia running long', mins: [10, 1440] },
+    recovery: { add: 'Recovery running long', mins: [10, 1440] }, checks: { add: 'Incision before the checks' }
+  };
+  var RULE_VITALS = ['map', 'sap', 'hr', 'rr', 'spo2', 'etco2', 'temp'];
+  function ruleOk(x) {
+    if (!x || typeof x !== 'object' || !KINDS[x.kind] || typeof x.id !== 'string') return false;
+    var K2 = KINDS[x.kind];
+    if (K2.mins && !(typeof x.mins === 'number' && x.mins >= K2.mins[0] && x.mins <= K2.mins[1])) return false;
+    if (x.kind === 'vital') { var V = A.VITALS[x.key]; if (RULE_VITALS.indexOf(x.key) < 0 || (x.op !== 'below' && x.op !== 'above') || typeof x.value !== 'number' || x.value < V.min || x.value > V.max) return false; }
+    return true;
+  }
+  function hm(m) { var h2 = Math.floor(m / 60); return h2 ? h2 + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min'; }
+  function ruleText(x) {
+    if (x.kind === 'vital') { var V = A.VITALS[x.key]; return V.short + (x.op === 'below' ? ' under ' : ' over ') + x.value + ' ' + V.unit + (x.mins ? ' for ' + x.mins + ' min' : ''); }
+    if (x.kind === 'novitals') return 'No vitals for ' + x.mins + ' min';
+    if (x.kind === 'redose') return x.mins ? 'Redose overdue by ' + x.mins + ' min' : 'Redose overdue';
+    if (x.kind === 'long') return 'Anesthesia over ' + hm(x.mins);
+    if (x.kind === 'recovery') return 'Recovery over ' + hm(x.mins);
+    return 'Incision before the checks';
+  }
+  /* a rule against one record: null, or { since, detail } */
+  function meets(x, r, now) {
+    var on = r.status === 'active';
+    if (x.kind === 'recovery') { if (!A.inRecovery(r)) return null; var rs = r.recovery.start; return now - rs >= x.mins * MIN ? { since: rs + x.mins * MIN, detail: 'in recovery since ' + clockTime(rs) } : null; }
+    if (!on) return null;
+    if (x.kind === 'vital') {
+      var pts = series(r, x.key), n = pts.length, hit = function (v) { return x.op === 'below' ? v < x.value : v > x.value; };
+      if (!n || !hit(pts[n - 1][1])) return null;
+      var j = n - 1; while (j > 0 && hit(pts[j - 1][1])) j--;
+      var from = pts[j][0]; if (now - from < x.mins * MIN) return null;      /* as charted: the run of readings past the number began at least that long ago */
+      return { since: from, detail: 'now ' + pts[n - 1][1] + ' ' + A.VITALS[x.key].unit + ', since ' + clockTime(from) };
+    }
+    if (x.kind === 'novitals') { var v = lastOf(r.vitals), ref = v ? v.at : r.start; return ref && now - ref >= x.mins * MIN ? { since: ref + x.mins * MIN, detail: v ? 'last written down ' + clockTime(v.at) : 'none since anesthesia began at ' + clockTime(r.start) } : null; }
+    if (x.kind === 'redose') {
+      var late = A.abxStatus(r, now).filter(function (a) { return a.dueAt && now - a.dueAt >= x.mins * MIN; })[0];
+      return late ? { since: late.dueAt + x.mins * MIN, detail: late.name + ' was due ' + clockTime(late.dueAt) } : null;
+    }
+    if (x.kind === 'long') return r.start && now - r.start >= x.mins * MIN ? { since: r.start + x.mins * MIN, detail: 'under anesthesia since ' + clockTime(r.start) } : null;
+    if (x.kind === 'checks') {
+      var inc = firstEvent(r, ['incision']); if (!inc) return null;
+      var to = A.timeoutStatus(r), miss = [!A.isConfirmed(r) ? 'patient not confirmed' : '', !to || !to.complete ? 'time-out not done' : ''].filter(Boolean);
+      return miss.length ? { since: inc.at, detail: 'incision ' + clockTime(inc.at) + ', ' + miss.join(' and ') } : null;
+    }
+    return null;
+  }
+  function judge(now) {
+    st.evalAt = now;
+    var out = [], keys = {}, recs = (st.recs || []).filter(function (r) { return st.training || r.kind !== 'training'; });
+    (st.rules || []).filter(function (x) { return x.on !== false; }).forEach(function (x) {
+      recs.forEach(function (r) { var m = meets(x, r, now); if (m) { var k = x.id + ':' + r.id; keys[k] = 1; out.push({ key: k, rule: x, rec: r, since: m.since, detail: m.detail }); } });
+    });
+    Object.keys(st.seen).forEach(function (k) { if (!keys[k]) delete st.seen[k]; });      /* once it clears, it can be raised again */
+    out = out.filter(function (a) { return !st.seen[a.key]; }).sort(function (a, b) { return a.since - b.since; });
+    var was = st.keys, fresh = was ? out.filter(function (a) { return !was[a.key]; }) : [];
+    var changed = !was || out.length !== st.alerts.length || fresh.length || st.alerts.some(function (a) { return !keys[a.key] || st.seen[a.key]; });
+    st.alerts = out; st.keys = keys;
+    if (fresh.length) K.toast(fresh.length > 1 ? fresh.length + ' alerts in Pulse.' : 'Alert: ' + name(fresh[0].rec) + ' · ' + ruleText(fresh[0].rule) + '.');      /* not on the first look: that is what the strip is for */
+    if (changed) { badge((st.recs || []).filter(function (r) { return r.status === 'active'; }).length); return true; }
+    return false;
+  }
+  function alertsStrip(now) {
+    var h = K.h; if (!st.alerts.length) return null;
+    return h('section', { class: 'cc-alerts', id: 'ccPulseAlerts', 'aria-labelledby': 'ccPulseAlertsH' }, [
+      h('h2', { id: 'ccPulseAlertsH', class: 'cc-sr', text: 'Your alerts' }),
+      h('ul', {}, st.alerts.map(function (a) {
+        var card = a.rec.status === 'active' || A.inRecovery(a.rec);
+        return h('li', { class: 'cc-alert', 'data-key': a.key }, [
+          warnIco(),
+          h('div', { class: 'cc-alert-text' }, [h('b', {}, [name(a.rec), a.rec.kind === 'training' ? h('span', { class: 'cc-tag', text: 'Training' }) : null, h('span', { class: 'cc-sr', text: ': ' }), h('span', { class: 'cc-alert-rule', text: ruleText(a.rule) })]), h('small', { text: a.detail })]),
+          h('div', { class: 'cc-alert-acts' }, [
+            card ? h('button', { type: 'button', class: 'cc-btn is-quiet', onclick: function () { toCase(a.rec.id); }, text: 'Go to case' }) : null,
+            h('button', { type: 'button', class: 'cc-btn', 'data-seen': a.key, 'aria-label': 'Seen: ' + name(a.rec) + ', ' + ruleText(a.rule), onclick: function () {
+              st.seen[a.key] = 1; judge(Date.now()); K.say('Hidden until it clears.'); redraw(); var n2 = document.querySelector('[data-seen]') || document.getElementById('ccPulseRules'); if (n2) n2.focus(); }, text: 'Seen' })
+          ])
+        ]);
+      }))
+    ]);
+  }
+  function warnIco() { return svg(['M12 3.5l9.2 16H2.8z', 'M12 9.6v4.6', 'M12 17.2v.1'], 2); }
+
+  /* ── saving his rules: pvx_config/{hospital}/owner/alerts ── */
+  var saveT = 0;
+  function rulesRef() { return K.db.collection('pvx_config').doc(K.hospital.id).collection('owner').doc('alerts'); }
+  function listenRules() {
+    if (st.rulesOff) return;
+    st.rulesOff = rulesRef().onSnapshot(function (d) {
+      if (saveT) return;      /* his own edit is on its way; it wins */
+      var x = d.exists ? d.data() : null;
+      st.rules = x && Array.isArray(x.rules) ? x.rules.filter(ruleOk).slice(0, 20) : [];
+      st.training = !!(x && x.training); st.rulesErr = ''; st.keys = null;      /* a new set of rules: what is met now is shown, not announced */
+      judge(Date.now()); redraw();
+      if (ed) ed.paint();
+    }, function (e) {
+      st.rulesErr = /permission-denied/.test(String(e && e.code)) ? 'refused' : 'offline';
+      if (st.rules === null) st.rules = [];
+      if (st.rulesOff) { try { st.rulesOff(); } catch (x) {} } st.rulesOff = null; redraw(); if (ed) ed.paint();
+    });
+  }
+  function save() {
+    clearTimeout(saveT); st.saving = 'Saving…'; if (ed) ed.status();
+    saveT = setTimeout(function () {
+      var fb = window.firebase, u = fb && fb.auth && fb.auth().currentUser;
+      rulesRef().set({ rules: st.rules, training: !!st.training, updated_at: fb.firestore.FieldValue.serverTimestamp(), updated_by_uid: u ? u.uid : '' }).then(function () {
+        saveT = 0; st.saving = 'Saved'; st.rulesErr = ''; if (ed) ed.status();
+      }, function (e) {
+        saveT = 0; st.saving = /permission-denied/.test(String(e && e.code)) ? 'Pravix refused to save these. They work on this screen until you sign out.' : 'Not saved: no connection. They work on this screen; try again later.';
+        if (ed) ed.status();
+      });
+    }, 500);
+  }
+  function changed() { save(); judge(Date.now()); redraw(); }
+
+  /* ── the editor: a window over the page, like the mirror ── */
+  var ed = null;
+  function rid() { return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+  var TEMPLATE = {
+    vital: function () { return { id: rid(), kind: 'vital', key: 'map', op: 'below', value: 60, mins: 5, on: true }; },
+    novitals: function () { return { id: rid(), kind: 'novitals', mins: 10, on: true }; },
+    redose: function () { return { id: rid(), kind: 'redose', mins: 0, on: true }; },
+    long: function () { return { id: rid(), kind: 'long', mins: 180, on: true }; },
+    recovery: function () { return { id: rid(), kind: 'recovery', mins: 120, on: true }; },
+    checks: function () { return { id: rid(), kind: 'checks', on: true }; }
+  };
+  function num(x, field, lo, hi, label, unit) {
+    var h = K.h, id = 'ccAl-' + x.id + '-' + field;
+    var inp = h('input', { class: 'cc-input cc-al-num', id: id, type: 'number', inputmode: field === 'value' && x.key === 'temp' ? 'decimal' : 'numeric', step: field === 'value' && x.key === 'temp' ? '0.1' : '1',
+      min: String(lo), max: String(hi), value: String(x[field]), 'aria-label': label,
+      oninput: function (e) {
+        var v = parseFloat(e.target.value), okv = isFinite(v) && v >= lo && v <= hi;
+        e.target.setAttribute('aria-invalid', okv ? 'false' : 'true');
+        var msg = document.getElementById(id + 'E'); if (msg) msg.textContent = okv ? '' : label + ': ' + lo + ' to ' + hi + (unit ? ' ' + unit : '') + '.';
+        if (okv) { x[field] = field === 'value' && x.key === 'temp' ? Math.round(v * 10) / 10 : Math.round(v); ed.sentence(x); changed(); }
+      } });
+    return inp;
+  }
+  function ruleRow(x) {
+    var h = K.h, kids = [];
+    if (x.kind === 'vital') {
+      var V = A.VITALS[x.key];
+      kids = [h('select', { class: 'cc-input cc-select', 'aria-label': 'Vital', onchange: function (e) {
+          x.key = e.target.value; var V2 = A.VITALS[x.key]; x.value = Math.min(V2.max, Math.max(V2.min, x.value)); ed.paint(x.id); changed(); } },
+          RULE_VITALS.map(function (k) { return h('option', { value: k, selected: k === x.key, text: A.VITALS[k].short }); })),
+        h('select', { class: 'cc-input cc-select', 'aria-label': 'Under or over', onchange: function (e) { x.op = e.target.value; ed.sentence(x); changed(); } },
+          [h('option', { value: 'below', selected: x.op === 'below', text: 'under' }), h('option', { value: 'above', selected: x.op === 'above', text: 'over' })]),
+        num(x, 'value', V.min, V.max, V.short, V.unit), h('span', { class: 'cc-al-w', text: V.unit + ' for' }), num(x, 'mins', 0, 120, 'Minutes'), h('span', { class: 'cc-al-w', text: 'min' })];
+    } else if (x.kind === 'novitals') kids = [h('span', { class: 'cc-al-w', text: 'No vitals written down for' }), num(x, 'mins', 1, 120, 'Minutes'), h('span', { class: 'cc-al-w', text: 'min' })];
+    else if (x.kind === 'redose') kids = [h('span', { class: 'cc-al-w', text: 'Antibiotic redose overdue by' }), num(x, 'mins', 0, 120, 'Minutes'), h('span', { class: 'cc-al-w', text: 'min' })];
+    else if (x.kind === 'long') kids = [h('span', { class: 'cc-al-w', text: 'Anesthesia running over' }), num(x, 'mins', 10, 1440, 'Minutes'), h('span', { class: 'cc-al-w', text: 'min' })];
+    else if (x.kind === 'recovery') kids = [h('span', { class: 'cc-al-w', text: 'Recovery running over' }), num(x, 'mins', 10, 1440, 'Minutes'), h('span', { class: 'cc-al-w', text: 'min' })];
+    else kids = [h('span', { class: 'cc-al-w', text: 'Incision written down before the patient is confirmed or the time-out is done' })];
+    var onId = 'ccAl-' + x.id + '-on';
+    return h('li', { class: 'cc-al-rule' + (x.on === false ? ' is-off' : ''), 'data-rule': x.id }, [
+      h('label', { class: 'cc-check', title: 'On' }, [h('input', { type: 'checkbox', id: onId, checked: x.on !== false, 'aria-label': 'On: ' + ruleText(x), onchange: function (e) { x.on = e.target.checked; e.target.closest('li').classList.toggle('is-off', !x.on); changed(); } }), h('span', { class: 'cc-tick' })]),
+      h('div', { class: 'cc-al-body' }, [h('div', { class: 'cc-al-line' }, kids),
+        h('p', { class: 'cc-al-err', role: 'status' }, ['value', 'mins'].map(function (f) { return h('span', { id: 'ccAl-' + x.id + '-' + f + 'E' }); }))]),
+      h('button', { type: 'button', class: 'cc-icon cc-al-del', 'aria-label': 'Remove: ' + ruleText(x), title: 'Remove', onclick: function () {
+        st.rules = st.rules.filter(function (y) { return y !== x; }); ed.paint(); changed(); var f = document.querySelector('#ccAlertsAdd button'); if (f) f.focus(); } }, [cross()])
+    ]);
+  }
+  function openEditor(back) {
+    if (ed || !K) return;
+    var h = K.h, list = h('ul', { class: 'cc-al-list', id: 'ccAlertsList' }), state = h('p', { class: 'cc-note cc-al-state', id: 'ccAlertsState', role: 'status' });
+    var x = h('button', { type: 'button', class: 'cc-btn cc-mirror-x', id: 'ccAlertsClose', 'aria-label': 'Close', title: 'Close (Esc)', onclick: function () { closeEditor(); } }, [cross()]);
+    var adds = h('div', { class: 'cc-al-add', id: 'ccAlertsAdd', role: 'group', 'aria-labelledby': 'ccAlertsAddH' }, Object.keys(KINDS).map(function (k) {
+      return h('button', { type: 'button', class: 'cc-btn', 'data-add': k, onclick: function () {
+        if (st.rules.length >= 20) { K.say('Twenty alerts at most.'); return; }
+        var r = TEMPLATE[k](); st.rules.push(r); ed.paint(); changed();
+        var f = document.querySelector('[data-rule="' + r.id + '"] input:not([type=checkbox]), [data-rule="' + r.id + '"] select, [data-rule="' + r.id + '"] input'); if (f) f.focus(); }, text: KINDS[k].add });
+    }));
+    var train = h('label', { class: 'cc-check cc-al-train' }, [h('input', { type: 'checkbox', id: 'ccAlertsTraining', checked: !!st.training, onchange: function (e) { st.training = e.target.checked; changed(); } }), h('span', { class: 'cc-tick' }), 'Training records too']);
+    var win = h('div', { class: 'cc-mirror-win is-form', id: 'ccAlertsWin', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ccAlertsH', 'aria-describedby': 'ccAlertsSub' }, [
+      h('header', { class: 'cc-mirror-bar' }, [h('div', { class: 'cc-mirror-who' }, [h('h2', { id: 'ccAlertsH', text: 'Your alerts' }),
+        h('p', { class: 'cc-note', id: 'ccAlertsSub', text: 'Pulse stays quiet until one of these is met. They’re yours: nobody else sees them, and they change nothing in Anesia.' })]), x]),
+      h('div', { class: 'cc-al-body-scroll' }, [list,
+        h('h3', { id: 'ccAlertsAddH', class: 'cc-al-h', text: 'Add an alert' }), adds, train,
+        h('p', { class: 'cc-note', text: 'A vital is judged on the readings written down: “for 5 min” means every reading has been past the number for at least 5 minutes. A redose is due when Anesia says so.' }), state])
+    ]);
+    var root = h('div', { class: 'cc-mirror is-form', id: 'ccAlerts', onclick: function (e) { if (e.target === root) closeEditor(); } }, [win]);
+    ed = { root: root, back: back || null,
+      paint: function (focusRule) {
+        list.textContent = '';
+        if (!st.rules || !st.rules.length) list.appendChild(h('li', { class: 'cc-al-none', text: 'No alerts yet. Pulse raises nothing until you add one.' }));
+        else st.rules.forEach(function (r) { list.appendChild(ruleRow(r)); });
+        if (focusRule) { var f = list.querySelector('[data-rule="' + focusRule + '"] select'); if (f) f.focus(); }
+        ed.status();
+      },
+      sentence: function (r) { var b = list.querySelector('[data-rule="' + r.id + '"] .cc-al-del'); if (b) b.setAttribute('aria-label', 'Remove: ' + ruleText(r)); var c = list.querySelector('[data-rule="' + r.id + '"] input[type=checkbox]'); if (c) c.setAttribute('aria-label', 'On: ' + ruleText(r)); },
+      status: function () { state.textContent = st.saving || (st.rulesErr === 'refused' ? 'Pravix refused to read your saved alerts. New ones work on this screen until you sign out.' : st.rulesErr ? 'Your saved alerts couldn’t be read: no connection.' : ''); }
+    };
+    root.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); closeEditor(); return; }
+      if (e.key !== 'Tab') return;
+      var f = [].filter.call(win.querySelectorAll('button, input, select, a[href]'), function (n) { return !n.disabled && n.offsetParent !== null; });
+      if (!f.length) return; var i = f.indexOf(document.activeElement);
+      if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+    });
+    document.body.appendChild(root); document.documentElement.classList.add('cc-mirror-on');
+    ed.under = ['ccBar', 'ccTabs', 'ccMain', 'ccFoot'].map(function (i) { return document.getElementById(i); }).filter(Boolean);
+    ed.under.forEach(function (el) { el.inert = true; });
+    ed.paint(); x.focus();
+  }
+  function closeEditor(quiet) {
+    if (!ed) return; var m = ed; ed = null;
+    (m.under || []).forEach(function (el) { el.inert = false; }); m.root.remove(); document.documentElement.classList.remove('cc-mirror-on');
+    redraw();
+    if (quiet) return; var b = document.getElementById('ccPulseRules'); try { (b || m.back).focus({ preventScroll: true }); } catch (e) {}
   }
   function caseCard(r, now) {
     var h = K.h, v = lastOf(r.vitals), from = r.start || now, ev = lastOf((r.events || []).filter(function (e) { return e.kind !== 'note'; })), who = team(r, now), run = running(r, now);
     var abx = A.abxStatus(r, now).filter(function (a) { return a.minsLeft !== null; }), fresh = st.flash[r.id] && now - st.flash[r.id] < 2600;
-    return h('article', { class: 'cc-card cc-case' + (fresh ? ' is-new' : ''), id: 'ccCase-' + r.id, 'aria-labelledby': 'ccCase-' + r.id + 'H' }, [
+    var mine = st.alerts.filter(function (a) { return a.rec.id === r.id; });
+    return h('article', { class: 'cc-card cc-case' + (fresh ? ' is-new' : '') + (mine.length ? ' is-alert' : ''), id: 'ccCase-' + r.id, 'aria-labelledby': 'ccCase-' + r.id + 'H' }, [
       h('header', { class: 'cc-case-head' }, [
         h('div', { class: 'cc-case-who' }, [
           h('h3', { id: 'ccCase-' + r.id + 'H' }, [name(r), r.kind === 'training' ? h('span', { class: 'cc-tag', text: 'Training' }) : null]),
@@ -180,7 +482,7 @@
   function agoText(ms) { var m = Math.floor(ms / MIN); return m < 1 ? 'just now' : m + ' min ago'; }
   function recoveryCard(r, now) {
     var h = K.h, rc = r.recovery, chk = lastOf(rc.checks), marks = rc.marks || {};
-    return h('article', { class: 'cc-card cc-case is-recovery', id: 'ccCase-' + r.id, 'aria-labelledby': 'ccCase-' + r.id + 'H' }, [
+    return h('article', { class: 'cc-card cc-case is-recovery' + (st.alerts.some(function (a) { return a.rec.id === r.id; }) ? ' is-alert' : ''), id: 'ccCase-' + r.id, 'aria-labelledby': 'ccCase-' + r.id + 'H' }, [
       h('header', { class: 'cc-case-head' }, [
         h('div', { class: 'cc-case-who' }, [h('h3', { id: 'ccCase-' + r.id + 'H' }, [name(r), r.kind === 'training' ? h('span', { class: 'cc-tag', text: 'Training' }) : null]), h('p', { class: 'cc-note', text: about(r, now) }), r.procedure ? h('p', { class: 'cc-case-proc', text: r.procedure }) : null]),
         h('div', { class: 'cc-case-time' }, [h('span', { class: 'cc-live is-calm' }, [h('i', { 'aria-hidden': 'true' }), 'In recovery']), h('b', { 'data-since': String(rc.start), text: span(now - rc.start) }), h('span', { class: 'cc-note', text: 'anesthesia ' + span((r.end || rc.start) - (r.start || rc.start)) })])
@@ -206,6 +508,7 @@
   function tick() { return svg(['M5 12.5l4.2 4.2L19 7'], 2.4); }
   function ring() { return svg(['M12 7.5v5.5', 'M12 16.6v.1', 'M12 3.2a8.8 8.8 0 1 1 0 17.6 8.8 8.8 0 0 1 0-17.6z'], 2); }
   function eye() { return svg(['M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z', 'M12 9.2a2.8 2.8 0 1 1 0 5.6 2.8 2.8 0 0 1 0-5.6z']); }
+  function bell() { return svg(['M6.2 16.8V11a5.8 5.8 0 0 1 11.6 0v5.8l1.6 1.7H4.6z', 'M10 20.4a2.1 2.1 0 0 0 4 0']); }
   function cross() { return svg(['M6 6l12 12', 'M18 6L6 18'], 2.2); }
   function themeOf() { return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'; }
   function watch(id, from) {
@@ -259,6 +562,7 @@
   }
   /* the minutes move without a redraw: how long each case has run, and how long since its last vitals */
   function clock(now) {
+    if (st.recs && now - st.evalAt >= 5000 && judge(now)) { redraw(); return; }      /* his alerts, every five seconds, on any tab */
     var root = document.getElementById('ccPulse'); if (!root) return;
     [].forEach.call(root.querySelectorAll('[data-since]'), function (e) { var t = span(now - +e.getAttribute('data-since')); if (e.textContent !== t) e.textContent = t; });
     [].forEach.call(root.querySelectorAll('[data-ago]'), function (e) {
@@ -268,8 +572,8 @@
     });
     var tl = document.getElementById('ccPulseToday'); if (!tl) return;      /* the day's clock: now moves, and so do the live ends */
     var from = +tl.getAttribute('data-from'), to = +tl.getAttribute('data-to'), pc = function (t) { return Math.max(0, Math.min(100, (t - from) / (to - from) * 100)); };
-    var nw = tl.querySelector('.cc-tl-now'); if (nw) nw.style.left = pc(now).toFixed(2) + '%';
-    [].forEach.call(tl.querySelectorAll('[data-live]'), function (e) { e.style.width = Math.max(0.6, pc(now) - pc(+e.getAttribute('data-a'))).toFixed(2) + '%'; });
+    [].forEach.call(tl.querySelectorAll('.cc-tb-now, .cc-tb-nowlbl'), function (e) { e.style.left = pc(now).toFixed(2) + '%'; });
+    [].forEach.call(tl.querySelectorAll('[data-live]'), function (e) { e.style.width = Math.max(0.5, pc(now) - pc(+e.getAttribute('data-a'))).toFixed(2) + '%'; });
   }
 
   function view(kit) {
@@ -280,9 +584,14 @@
     var planned = all.filter(function (r) { return r.status === 'planned' && sameDay(r.updated_at || r.created_at, now); });
     var done = all.filter(function (r) { return r.status === 'ended' && !A.inRecovery(r) && r.end && sameDay(r.end, now); }).sort(function (a, b) { return b.end - a.end; });
     Object.keys(st.flash).forEach(function (k) { if (now - st.flash[k] > 3000) delete st.flash[k]; });
+    var on = (st.rules || []).filter(function (x) { return x.on !== false; }).length;
     var head = [h('header', { class: 'cc-head' }, [
       h('div', {}, [h('h1', { text: 'Pulse' }), h('p', { class: 'cc-sub', id: 'ccPulseSub', text: K.hospName() + ' · anesthesia, as it happens' })]),
-      st.recs && !st.fail ? h('p', { class: 'cc-live is-pill', id: 'ccPulseLive' }, [h('i', { 'aria-hidden': 'true' }), 'Live', h('small', { text: 'updated ' + st.at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' }) })]) : null
+      h('div', { class: 'cc-pulse-tools' }, [
+        st.recs && !st.fail ? h('p', { class: 'cc-live is-pill', id: 'ccPulseLive' }, [h('i', { 'aria-hidden': 'true' }), 'Live', h('small', { text: 'updated ' + st.at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' }) })]) : null,
+        A && st.recs ? h('button', { type: 'button', class: 'cc-btn cc-rules-btn' + (st.alerts.length ? ' is-alert' : ''), id: 'ccPulseRules', 'aria-haspopup': 'dialog', onclick: function (e) { openEditor(e.currentTarget); } }, [bell(),
+          st.rules === null ? 'Your alerts' : !on ? 'Set your alerts' : st.alerts.length ? st.alerts.length + (st.alerts.length > 1 ? ' alerts' : ' alert') + ' met' : on + ' alert' + (on > 1 ? 's' : '') + ' on, all quiet']) : null
+      ])
     ])];
     function page(kids) { return [h('div', { class: 'cc-ins cc-pulse', id: 'ccPulse' }, head.concat(kids))]; }
     if (!A) return page([h('div', { class: 'cc-banner', id: 'ccPulseFail', role: 'alert' }, [h('div', { text: 'Anesia’s engine didn’t load, so its records can’t be read here. Reload the page.' })])]);
@@ -292,12 +601,14 @@
 
     var longest = active.length ? span(now - (active[0].start || now)) : '';
     return page([
+      alertsStrip(now),
       h('div', { class: 'cc-ins-tiles is-four', id: 'ccPulseTiles' }, [
-        tile('ccPulseNow', 'Under anesthesia now', String(active.length), active.length ? 'Longest running ' + longest : 'No one right now', true, today(all, now)),
+        tile('ccPulseNow', 'Under anesthesia now', String(active.length), active.length ? 'Longest running ' + longest : 'No one right now', true),
         tile('ccPulseRecov', 'In recovery', String(recov.length), recov.length ? 'Since anesthesia ended' : 'No one right now'),
         tile('ccPulsePlan', 'Planned today', String(planned.length), planned.length ? 'Set up in Anesia, not started' : 'Nothing set up'),
         tile('ccPulseDone', 'Finished today', String(done.length), done.length ? 'Ended, waiting to be signed' : 'None waiting to be signed')
       ]),
+      board(all, now),
       active.length ? h('div', { class: 'cc-ins-row ' + (active.length > 1 ? 'is-2' : 'is-1'), id: 'ccPulseCases' }, active.map(function (r) { return caseCard(r, now); }))
         : h('div', { class: 'cc-card cc-empty', id: 'ccPulseNone', text: 'No one is under anesthesia right now. A case appears here the moment it starts in Anesia.' }),
       recov.length ? h('h2', { class: 'cc-pulse-h', text: 'In recovery' }) : null,
@@ -313,6 +624,7 @@
   }
 
   window.ccViews = window.ccViews || {};
-  window.ccViews.pulse = { label: 'Pulse', view: view, open: start, reset: stop, lock: function () { shut(true); } };
-  window.ccPulse = { state: function () { return { on: !!st.off, fail: st.fail, n: st.recs ? st.recs.length : null, watching: mir ? mir.id : null }; }, tick: clock, watch: function (id) { watch(id, null); }, shut: shut };
+  window.ccViews.pulse = { label: 'Pulse', view: view, open: start, reset: stop, lock: function () { shut(true); closeEditor(true); } };
+  window.ccPulse = { state: function () { return { on: !!st.off, fail: st.fail, n: st.recs ? st.recs.length : null, watching: mir ? mir.id : null }; }, tick: clock, watch: function (id) { watch(id, null); }, shut: shut,
+    alerts: function () { return st.alerts.map(function (a) { return a.key; }); }, rules: function () { return st.rules; } };
 })();
