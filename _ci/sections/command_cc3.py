@@ -262,7 +262,7 @@ async def s_cc3(br):
     ok('…so the warning is gone', True)
     NEW2 = 'Ab1Cd2Ef3Gh4Ij5Kl6Mn7Op8Qr9S'
     await p.fill('#ccAddUid', NEW2); await p.select_option('#ccAddRole', 'staff'); await p.click('#ccAddGo'); await asked(p)
-    ok('Adding someone now says what they won’t be able to do', (await sheet(p))['lines'] == ['Account ID: ' + NEW2, 'Admit patients: yes → no'])
+    ok('Adding someone now says what they won’t be able to do', (await sheet(p))['lines'] == ['Account ID: ' + NEW2, 'Admit patients: no'])
     await confirm(p, f"!!window.__fs['staff_members/{NEW2}']")
     ok('…and their record starts with their role’s answers', (await rec(p, NEW2))['access'] == NO_ADMIT)
     await p.select_option('#ccP-t2-role', 'reviewer'); await asked(p); await confirm(p, "(window.__fs['staff_members/t2']||{}).role==='reviewer'")
@@ -306,10 +306,12 @@ async def s_cc3(br):
     # 13 · Activity has both logs; then roles are turned off
     await go(p, 'activity'); await wait(p, "!!document.getElementById('ccPLog')")
     act = await p.evaluate("({settings:[...document.querySelectorAll('#ccLog > li .cc-row-title')].map(x=>x.textContent),people:[...document.querySelectorAll('#ccPLog > li .cc-row-title')].map(x=>x.textContent),"
-                           "lines:[...document.querySelectorAll('#ccPLog > li')].filter(li=>/Tech A · Role changed/.test(li.textContent)).map(li=>[...li.querySelectorAll('.cc-change')].map(c=>c.textContent))})")
+                           "lines:[...document.querySelectorAll('#ccPLog > li')].filter(li=>/Tech A · Role changed/.test(li.textContent)).map(li=>[...li.querySelectorAll('.cc-change')].map(c=>c.textContent)),"
+                           "applied:[...document.querySelectorAll('#ccPLog > li')].filter(li=>/Account c1 · Role applied/.test(li.textContent)).slice(-1).map(li=>[...li.querySelectorAll('.cc-change')].map(c=>c.textContent))[0],"
+                           "sub:document.querySelector('#ccView .cc-sub').textContent})")
     ok('Activity lists the three versions of the settings and, apart, every change to a person in words',
        act['settings'] == ['Version 3 · Published', 'Version 2 · Published', 'Version 1 · Published'] and 'Tech A · Suspended' in act['people'] and 'Tech A · Reactivated' in act['people'] and 'Demo Doctor · Role applied' in act['people']
-       and any(x.endswith(' · Added') for x in act['people']) and act['lines'] == [['Role: Technician → Doctor']], act)
+       and any(x.endswith(' · Added') for x in act['people']) and act['lines'] == [['Role: Technician → Doctor']] and act['applied'] == ['Admit patients: no'] and act['sub'].startswith('Every published setting and every change to a person'), act)
     await go(p, 'roles'); await wait(p, "!!document.getElementById('ccRolesOff')")
     await p.click('#ccRolesOff'); await asked(p); s = await sheet(p)
     ok('Turning roles off asks first, says what goes back, and is a red button', s['title'] == 'Turn roles off?' and 'the Directory’s list' in s['text'] and s['danger'] and re.match(r'^\d+ people will have their answers cleared\.$', s['lines'][0]), s)

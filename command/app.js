@@ -776,7 +776,7 @@
   function viewActivity() {
     return [
       h('header', { class: 'cc-head' }, [h('div', {}, [h('h1', { text: 'Activity' }),
-        h('p', { class: 'cc-sub', text: 'Every published change, newest first. Entries can’t be edited or deleted.' })])]),
+        h('p', { class: 'cc-sub', text: 'Every published setting and every change to a person, newest first. Entries can’t be edited or deleted.' })])]),
       S.blocked ? blockedBanner() : null,
       h('section', { class: 'cc-card', 'aria-labelledby': 'ccLogH' }, [
         h('div', { class: 'cc-card-head' }, [h('h3', { id: 'ccLogH', text: 'Settings' }), h('span', { class: 'cc-note', text: 'Each version can be undone' })]),
@@ -901,11 +901,15 @@
     return { m: m, uid: m.uid, next: next, label: person(m).name };
   }
   function yn(v) { return v ? 'yes' : 'no'; }
-  function accessLines(before, after) {      /* which of the three answers change, in words; a record without them opens everything */
+  /* which of the three answers change, in words. A record that had none (roles off, or a new record) has no "before":
+     only its noes are worth saying, since yes is what it had anyway. One that loses them says which noes are lifted. */
+  function accessLines(before, after) {
     var out = [];
     CAPS.forEach(function (c) {
-      var b = before ? before[c.id] !== false : true, a = after ? after[c.id] !== false : true;
-      if (b !== a) out.push(c.label + ': ' + yn(b) + ' → ' + yn(a));
+      var b = before ? before[c.id] !== false : null, a = after ? after[c.id] !== false : null;
+      if (b === null && a === false) out.push(c.label + ': no');
+      else if (b === false && a === null) out.push(c.label + ': no → not set');
+      else if (b !== null && a !== null && b !== a) out.push(c.label + ': ' + yn(b) + ' → ' + yn(a));
     });
     return out;
   }
