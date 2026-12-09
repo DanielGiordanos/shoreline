@@ -39,6 +39,8 @@
   var FRESH_MS = 14 * 60 * 1000;      /* the rules allow 15 minutes; ask a minute early */
   var IDLE_MS = Math.min(15, Number(window.CC_IDLE_MIN) > 0 ? Number(window.CC_IDLE_MIN) : 15) * 60 * 1000;   /* without a touch, click or key, the page locks (a test can only shorten it) */
   var VIEWS = { home: 'Home', people: 'People', roles: 'Roles', settings: 'Settings', activity: 'Activity' };
+  var EXT = window.ccViews || {};      /* cc4: sections kept in files of their own (Insights). Each is {label, view(tools) → what to show, reset()} */
+  Object.keys(EXT).forEach(function (k) { VIEWS[k] = EXT[k].label; });
   var U = window.pvxConfig.util, REG = window.ccSettings || [];
   var doc = document, root = doc.documentElement;
   function $(id) { return doc.getElementById(id); }
@@ -181,6 +183,7 @@
     S.mem = []; S.who = {}; S.plog = []; S.pgot = { mem: false, who: false, log: false }; S.pblocked = false;
     S.open = ''; S.until = {}; S.add = { uid: '', role: 'staff' }; S.matrix = null; S.dir = {}; S.asked = {};
     hold = false; root.classList.remove('cc-dragging');      /* a row that was being dragged when the sign-in ended is let go */
+    Object.keys(EXT).forEach(function (k) { try { if (EXT[k].reset) EXT[k].reset(); } catch (e) {} });      /* what a section had read goes with the sign-in */
     $('ccView').replaceChildren(); unlock(true); closeSheets(); doc.title = 'Command Center · Pravix';
   }
   /* the person's own staff_members record says whether they are the owner (the rules let each person read only their own).
@@ -1283,12 +1286,20 @@
     var v = $('ccView'), act = doc.activeElement, keep = act && act.id && v.contains(act) ? { id: act.id, a: act.selectionStart, b: act.selectionEnd } : null;
     var ready = S.got.live && S.got.draft && S.got.log;
     if (S.view === 'people' || S.view === 'roles') ready = ready && S.pgot.mem && S.pgot.who && S.pgot.log;
-    var kids = !ready ? [loading()] : S.view === 'settings' ? viewSettings() : S.view === 'activity' ? viewActivity()
+    var kids = !ready ? [loading()] : EXT[S.view] ? EXT[S.view].view(KIT) : S.view === 'settings' ? viewSettings() : S.view === 'activity' ? viewActivity()
       : S.view === 'people' ? viewPeople() : S.view === 'roles' ? viewRoles() : viewHome();
     v.replaceChildren.apply(v, kids.filter(Boolean));
     if (keep) { var e = $(keep.id); if (e) { try { e.focus(); if (keep.a != null && e.setSelectionRange) e.setSelectionRange(keep.a, keep.b); } catch (x) {} } }
     if (focusNext) { var f = $(focusNext); focusNext = ''; if (f) { try { f.focus(); } catch (x) {} } }
+    var cur = $('ccTabs').querySelector('a[aria-current="page"]'), tabs = $('ccTabs');      /* on a phone the row of sections scrolls: keep the open one in view */
+    if (cur && tabs.scrollWidth > tabs.clientWidth) { var l = cur.offsetLeft - tabs.offsetLeft; if (l < tabs.scrollLeft || l + cur.offsetWidth > tabs.scrollLeft + tabs.clientWidth) tabs.scrollLeft = Math.max(0, l - 12); }
   }
+  /* the tools a section in its own file is given: it draws with them and reads with the page's own database connection */
+  var KIT = { h: h, db: db, hospital: HOSPITAL, draw: draw, when: when, say: say, toast: toast, hospName: hospName,
+              person: function (uid) {      /* who an account is, for a section that counts people's work: {name, role}, or nothing */
+                var m = S.mem.filter(function (x) { return x.uid === uid; })[0], w = S.who[uid];
+                return m || w ? { name: m ? person(m).name : String((w && w.name) || '').trim(), role: m ? m.role : '' } : null; },
+              peopleKey: function () { return S.mem.length + ':' + Object.keys(S.who).length; } };
   function route() {
     var want = (location.hash || '').replace('#', '');
     S.view = VIEWS[want] ? want : 'home';
