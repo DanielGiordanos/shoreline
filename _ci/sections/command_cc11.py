@@ -163,3 +163,83 @@ async def s_cc11_early(br):
         if touch: ok(f'{name}: everything pressed is big enough for a finger', [t for t in taps if t[0].startswith('ccMo')] == [], taps)
         ok(f'{name}: no script failed', e == [], e)
         await c.close()
+
+
+# ── compare months (Daniel, Dec 9: "compare December '27 to December '26 and '25 […] it opens a calendar […] select three dates
+#    […] tell me what is losing money or what is making money […] 'Surgery −$3,500' compared to X date") ──
+PAST11 = """(function(){ if(window.top!==window) return;
+ function S(y,mo,d,svc,total){ var at=new Date(y,mo-1,d,12).toISOString(); return {tenant_id:'shoreline',status:'closed',closed_at:at,closed_on:String(y)+('0'+mo).slice(-2)+('0'+d).slice(-2),
+   patient:{name:'Biscuit',doctor:'Dr. Lee',service:svc},charge_check:{total:total,entered:total,open:[],waived:[]}}; }
+ window.__fs['sheets/y1']=S(2025,12,3,'Surgery',4000);
+ window.__fs['sheets/y2']=S(2025,12,20,'ER',9999);
+})();"""
+CMP = """(()=>{const t=id=>{const e=document.getElementById(id);return e?e.textContent.replace(/\\s+/g,' ').trim():null};
+  return {base:t('ccMoCmpBase'),chips:[...document.querySelectorAll('#ccMoCmp .cc-mo-chips li')].map(x=>x.textContent.trim()),days:t('ccMoCmpDays'),say:t('ccMoCmpSay'),
+    mv:Object.fromEntries([...document.querySelectorAll('#ccMoCmp .cc-mo-mv')].map(s=>[s.id,[...s.querySelectorAll('li')].map(li=>[li.className,li.querySelector('b').textContent,li.querySelector('.cc-mo-mvamt').textContent,li.querySelector('small').textContent].join('|'))])),
+    head:[...document.querySelectorAll('#ccMoCmpTable thead th')].map(x=>x.textContent),rows:[...document.querySelectorAll('#ccMoCmpTable tbody tr')].map(r=>[...r.children].map(x=>x.textContent).join('|')),
+    notes:[...document.querySelectorAll('#ccMoCmp .cc-ins-note')].map(x=>x.textContent)}})()"""
+CAL = """(()=>({year:document.getElementById('ccMoCalYear').textContent,on:[...document.querySelectorAll('#ccMoCal .cc-mo-calm.is-on')].map(b=>b.dataset.month),
+  off:[...document.querySelectorAll('#ccMoCal .cc-mo-calm[disabled]')].map(b=>b.dataset.month),status:document.getElementById('ccMoCalStatus').textContent,
+  next:document.getElementById('ccMoCalNext').disabled,focus:document.activeElement&&(document.activeElement.dataset.month||document.activeElement.id)}))()"""
+
+
+@section(id='cc11-compare', title='Command Center · Money: compare a month with up to three others from a calendar; the same days when one isn’t over; what made and lost money against each, in dollars',
+         apps=['command'], topics=['behaviour', 'data', 'accessibility', 'layout'], engines=('chromium', 'webkit'))
+async def s_cc11_compare(br):
+    c, p, e = await cc(br, extra=CLOCK + SEED11 + PAST11, path='#money')
+    await opened(p); await wait(p, "!!document.getElementById('ccMoCmpTable')", 12000)
+    m = await p.evaluate(CMP)
+    ok('It starts with this month against last month and the same month last year', m['base'] == 'December 2026, so far' and m['chips'] == ['Nov ’26', 'Dec ’25'], [m['base'], m['chips']])
+    ok('…on the same days, because this month isn’t over', m['days'] == 'The 1st to the 8th of each month, because December 2026 isn’t over yet.', m['days'])
+    ok('In words: how much more or less came in, and the biggest loss and gain', m['say'] == 'December 2026 so far brought in $1,200 more than November 2026 (+40%). Biggest loss: Relief doctors −$7,080. Biggest gain: Internal Medicine +$1,000.', m['say'])
+    ok('Against November: each service’s charges and each cost, signed by what it did to the money, largest first',
+       m['mv']['ccMoMv-2026-11'] == ['is-down|Relief doctors|−$7,080|cost $7,080 more ($0 → $7,080)', 'is-up|Internal Medicine|+$1,000|charges $0 → $1,000', 'is-up|Surgery|+$500|charges $0 → $500',
+                                     'is-down|Emergency & Critical Care|−$300|charges $3,000 → $2,700', 'is-down|Given away|−$240|cost $240 more ($0 → $240)', 'is-down|Left off the invoice|−$135|cost $135 more ($185 → $320)'], m['mv'].get('ccMoMv-2026-11'))
+    ok('Against December 2025: “Surgery −$3,500”; a sheet after the 8th left out, and relief not compared where the schedule wasn’t published',
+       m['mv']['ccMoMv-2025-12'] == ['is-down|Surgery|−$3,500|charges $4,000 → $500', 'is-up|Emergency & Critical Care|+$2,700|charges $0 → $2,700', 'is-up|Internal Medicine|+$1,000|charges $0 → $1,000',
+                                     'is-down|Left off the invoice|−$320|cost $320 more ($0 → $320)', 'is-down|Given away|−$240|cost $240 more ($0 → $240)'], m['mv'].get('ccMoMv-2025-12'))
+    ok('The months side by side', m['head'] == ['', 'Dec ’26 so far', 'Nov ’26', 'Dec ’25'] and m['rows'][:4] == ['Charges|$4,200|$3,000|$4,000', 'Emergency & Critical Care|$2,700|$3,000|$0', 'Internal Medicine|$1,000|$0|$0', 'Surgery|$500|$0|$4,000']
+       and m['rows'][4:] == ['Sheets closed|4|1|1', 'Charges per sheet|$1,050|$3,000|$4,000', 'Relief doctors|$7,080|$0|Not published', 'Given away|$240|$0|$0', 'Left off the invoice|$320|$185|$0'], [m['head'], m['rows']])
+
+    await p.click('#ccMoCmpPick'); await wait(p, "!!document.getElementById('ccMoCal')", 3000)
+    k = await p.evaluate(CAL)
+    ok('Compare opens a calendar: a year of months, the chosen ones pressed, the month compared from marked and not choosable, focus on a chosen month',
+       k['year'] == '2025' and k['on'] == ['2025-12'] and k['focus'] == '2025-12' and await p.evaluate("document.querySelector('#ccMoCal [data-month=\"2025-12\"]').getAttribute('aria-pressed')") == 'true', k)
+    await p.click('#ccMoCalNext'); k = await p.evaluate(CAL)
+    ok('…the next year: this month compared from, the months not yet come can’t be chosen, and there is no later year', k['year'] == '2026' and '2026-12' in k['off'] and k['on'] == ['2026-11'] and k['next'] is True
+       and await p.evaluate("document.querySelector('#ccMoCal [data-month=\"2026-12\"]').getAttribute('aria-label')") == 'December 2026, the month you compare from', k)
+    await p.click('#ccMoCalPrev'); await p.click('#ccMoCalPrev')
+    await p.click('#ccMoCal [data-month="2024-12"]'); await p.click('#ccMoCal [data-month="2024-11"]')
+    k = await p.evaluate(CAL)
+    ok('Three months at most: a fourth is refused in words', k['on'] == ['2024-12'] and k['status'] == 'Up to three months. Take one off first.', k)
+    await p.click('#ccMoCalDone'); await wait(p, "!document.getElementById('ccMoCal') && document.querySelectorAll('#ccMoCmp .cc-mo-chips li').length===3 && !document.getElementById('ccMoCmpLoading')", 8000)
+    m = await p.evaluate(CMP)
+    ok('Done: three months, newest first; one with no records is named and not compared; focus back on Compare', m['chips'] == ['Nov ’26', 'Dec ’25', 'Dec ’24'] and await p.evaluate("document.activeElement.id") == 'ccMoCmpPick'
+       and 'No treatment sheet closed in December 2024 by the 8th, so it isn’t compared. Pravix may not have records that far back.' in m['notes'] and 'ccMoMv-2024-12' not in m['mv'], [m['chips'], m['notes']])
+    await p.click('#ccMoCmpX-2026-11'); await wait(p, "document.querySelectorAll('#ccMoCmp .cc-mo-chips li').length===2", 3000)
+    ok('A month’s × takes it off', (await p.evaluate(CMP))['chips'] == ['Dec ’25', 'Dec ’24'] and await p.evaluate("document.activeElement.id") == 'ccMoCmpX-2025-12')
+
+    await p.click('#ccMoCmpBase'); await wait(p, "!!document.getElementById('ccMoCal')", 3000)
+    await p.click('#ccMoCalPrev'); await p.click('#ccMoCal [data-month="2025-12"]'); await p.click('#ccMoCalDone')
+    await wait(p, "!document.getElementById('ccMoCal') && document.getElementById('ccMoCmpBase').textContent.trim()==='December 2025' && !document.getElementById('ccMoCmpLoading')", 8000)
+    m = await p.evaluate(CMP)
+    ok('Another month to compare from: it leaves the compared list; whole months now, since none is this month', m['base'] == 'December 2025' and m['chips'] == ['Dec ’24'] and m['days'] is None, m)
+    await p.click('#ccMoCmpPick'); await wait(p, "!!document.getElementById('ccMoCal')", 3000)
+    await p.click('#ccMoCalNext'); await p.click('#ccMoCalNext'); await p.click('#ccMoCal [data-month="2026-11"]'); await p.keyboard.press('Escape')
+    ok('Escape closes without changing anything, focus back', await wait(p, "!document.getElementById('ccMoCal')", 2000) and (await p.evaluate(CMP))['chips'] == ['Dec ’24'] and await p.evaluate("document.activeElement.id") == 'ccMoCmpPick')
+    await p.click('#ccMoCmpPick'); await p.click('#ccMoCalNext'); await p.click('#ccMoCalNext'); await p.click('#ccMoCal [data-month="2026-11"]'); await p.click('#ccMoCalDone')
+    await wait(p, "!!document.getElementById('ccMoMv-2026-11')", 8000)
+    m = await p.evaluate(CMP)
+    ok('Whole months: December 2025 against November 2026, every sheet of both', m['say'] == 'December 2025 brought in $4,999 more than November 2026 (+56%). Biggest gain: Surgery +$4,000.', m['say'])
+    csv = await p.evaluate("ccMoney.csv()")
+    ok('The compared months are in the CSV', 'Compare: December 2025,Charges,13999,2025-12 days 1 to 31' in csv and 'Compare: November 2026,Charges,9000,2026-11 days 1 to 30' in csv, csv[-500:])
+    ok('Nothing was written, and no script failed', await p.evaluate("window.__fsLog.length") == 0 and e == [], e)
+    await c.close()
+    c, p, e = await cc(br, vp=(390, 844), dark=False, touch=True, extra=CLOCK + SEED11 + PAST11, path='#money')
+    await opened(p); await wait(p, "!!document.getElementById('ccMoCmpTable')", 12000)
+    await p.click('#ccMoCmpPick'); await wait(p, "!!document.getElementById('ccMoCal')", 3000); await p.wait_for_timeout(600)      # after the window's opening motion
+    s = await p.evaluate(SCAN.replace("document.querySelectorAll('body *')", "document.querySelectorAll('#ccMoCal, #ccMoCal *')"))
+    taps = await p.evaluate(TAPS)
+    await p.screenshot(path=os.path.join(os.environ['PVX_SHOTS'], 'cc11-calendar-phone-light.png'))
+    ok('Phone: the calendar’s text has contrast and size, and every month and button is big enough for a finger', s['low'] == [] and s['small'] == [] and [t for t in taps if t[0].startswith('ccMo') or t[0] in ('Jan', 'Feb', 'Dec')] == [], [s['low'][:3], s['small'][:3], taps[:6]])
+    await c.close()

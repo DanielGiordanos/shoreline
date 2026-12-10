@@ -203,6 +203,51 @@
   /* the window to read: the weeks shown and the whole of last month, for the forecast */
   function reach(win, now) { var lm = monthOf(now || new Date(), 1).start; return { from: lm < win.start ? lm : win.start, to: win.end }; }
 
+  /* ── 4 · comparing months (Dec 9, Daniel: "compare December '27 to December '26 and '25 […] tell me what is losing money or what
+     is making money. It could say something such as 'Surgery −$3,500' compared to X date") ──
+     A month's figures from its closed sheets and its published schedule. When one of the months is this month, every month is
+     cut to the same days (the 1st to today's date), so a month so far is never set against a whole one. */
+  function monthLabel(key, short) {
+    var d = new Date(+key.slice(0, 4), +key.slice(5, 7) - 1, 1);
+    return short ? d.toLocaleDateString('en-US', { month: 'short' }) + ' ’' + String(d.getFullYear()).slice(2) : d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  }
+  function monthKeyOf(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
+  function cutOf(keys, now) { now = now || new Date(); return keys.indexOf(monthKeyOf(now)) > -1 ? now.getDate() : null; }
+  function monthFigs(sheets, shifts, fins, key, cut, now, published) {
+    now = now || new Date();
+    var y = +key.slice(0, 4), m = +key.slice(5, 7) - 1, days = new Date(y, m + 1, 0).getDate(), start = new Date(y, m, 1), cur = key === monthKeyOf(now);
+    var last = cut ? Math.min(cut, days) : days, end = cur ? now : new Date(y, m, last + 1), dayEnd = new Date(y, m, last + 1);
+    var win = { start: start, end: end, weeks: [] };
+    var o = { key: key, label: monthLabel(key), short: monthLabel(key, true), from: 1, to: last, whole: last === days && !cur, cur: cur, sheets: 0, charges: 0, services: {}, leak: 0, given: 0, relief: null };
+    checked(sheets, win).forEach(function (x) {
+      var t = num(x.c.total), svc = service(x.p);
+      o.sheets++; o.charges += t; add(o.services, svc.toLowerCase(), svc, { n: 1, amt: t });
+    });
+    o.leak = leaks(sheets, win).total; o.given = giveaways(sheets, win).discount;
+    if (!published || published.indexOf(key) > -1) o.relief = I.relief(shifts, fins, per(start, dayEnd)).total;
+    o.charges = cents(o.charges); o.perSheet = o.sheets ? cents(o.charges / o.sheets) : 0; round(o.services, ['amt']);
+    return o;
+  }
+  /* what moved between a month and the one it is set against: each service's charges, and three costs (relief, given away, left off
+     the invoice), each signed by what it did to the money: a cost that went up is a loss. Largest first; under $50 is left out */
+  var FLOOR = 50;
+  function movers(a, b) {
+    if (!b || !b.sheets || !a) return [];
+    var out = [], keys = {};
+    Object.keys(a.services).concat(Object.keys(b.services)).forEach(function (k) { keys[k] = 1; });
+    Object.keys(keys).forEach(function (k) {
+      var x = a.services[k] ? a.services[k].amt : 0, y = b.services[k] ? b.services[k].amt : 0;
+      out.push({ kind: 'service', name: (a.services[k] || b.services[k]).name, now: x, then: y, delta: cents(x - y), impact: cents(x - y) });
+    });
+    [['relief', 'Relief doctors'], ['given', 'Given away'], ['leak', 'Left off the invoice']].forEach(function (c) {
+      if (a[c[0]] == null || b[c[0]] == null) return;
+      var d = cents(a[c[0]] - b[c[0]]); out.push({ kind: 'cost', key: c[0], name: c[1], now: a[c[0]], then: b[c[0]], delta: d, impact: -d });
+    });
+    return out.filter(function (r) { return Math.abs(r.impact) >= FLOOR; }).sort(function (p, q) { return Math.abs(q.impact) - Math.abs(p.impact) || (p.name < q.name ? -1 : 1); });
+  }
+  function pctChange(a, b) { return b > 0 ? Math.round((a - b) / b * 100) : null; }
+
   root.ccMoneyCore = { DISCOUNT: DISCOUNT, CORRECTIONS: CORRECTIONS, WINDOWS: WINDOWS, MIN_DAYS: MIN_DAYS,
-    weeks: weeks, leaks: leaks, giveaways: giveaways, reasons: reasons, forecast: forecast, target: target, monthOf: monthOf, monthName: monthName, reach: reach, service: service };
+    weeks: weeks, leaks: leaks, giveaways: giveaways, reasons: reasons, forecast: forecast, target: target, monthOf: monthOf, monthName: monthName, reach: reach, service: service,
+    monthLabel: monthLabel, monthKeyOf: monthKeyOf, cutOf: cutOf, monthFigs: monthFigs, movers: movers, pctChange: pctChange, FLOOR: FLOOR };
 })(typeof window !== 'undefined' ? window : globalThis);

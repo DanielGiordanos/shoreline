@@ -18,8 +18,9 @@
 (function () {
   'use strict';
   var C = window.ccMoneyCore, I = window.ccInsightsCore, K = null, U = null;
-  var st = { win: '12w', got: {}, busy: '', fail: '', turn: 0, edit: false, saving: '', targets: null, tErr: '', open: {} };
-  function fresh() { st = { win: '12w', got: {}, busy: '', fail: '', turn: st.turn + 1, edit: false, saving: '', targets: null, tErr: '', open: {} }; }
+  function blankCmp() { return { base: '', with: null, data: {}, busy: {}, fail: {}, fins: {} }; }      /* cc11 compare: the months, and each month's records once read */
+  var st = { win: '12w', got: {}, busy: '', fail: '', turn: 0, edit: false, saving: '', targets: null, tErr: '', open: {}, cmp: blankCmp() };
+  function fresh() { closeCal(true); st = { win: '12w', got: {}, busy: '', fail: '', turn: st.turn + 1, edit: false, saving: '', targets: null, tErr: '', open: {}, cmp: blankCmp() }; }
 
   function code(e) { return String((e && e.code) || ''); }
   function rows(q) { var out = []; q.forEach(function (x) { var d = x.data() || {}; d._id = x.id; out.push(d); }); return out; }
@@ -327,6 +328,181 @@
     return U.card('ccMoGive', 'Discounts and waivers', 'From each sheet’s charge check', [h('div', { class: 'cc-ins-body' }, body)]);
   }
 
+  /* ── compare months (Dec 9, Daniel: "This month vs whatever month we select […] I click on compare, it opens a calendar […] I have
+     the option to select three dates. I also want it to be smart to tell me what is losing money or what is making money") ── */
+  var MAX_WITH = 3;
+  function cmpMonths() {
+    var c = st.cmp, now = new Date();
+    if (!c.base) c.base = C.monthKeyOf(now);
+    if (!c.with) { var b = new Date(+c.base.slice(0, 4), +c.base.slice(5, 7) - 1, 1); c.with = [C.monthKeyOf(new Date(b.getFullYear(), b.getMonth() - 1, 1)), C.monthKeyOf(new Date(b.getFullYear() - 1, b.getMonth(), 1))]; }
+    return [c.base].concat(c.with);
+  }
+  /* a month's closed sheets, its published schedule and its year's rates: read once, kept until Count again or sign-out */
+  function loadMonth(key, again) {
+    var c = st.cmp; if (c.busy[key] || (c.data[key] && !again)) return;
+    c.busy[key] = true; delete c.fail[key];
+    var mine = st.turn, db = K.db, T = K.hospital.id, y = +key.slice(0, 4), m = +key.slice(5, 7) - 1, n = new Date(y, m + 1, 0).getDate(), days = [], R = { reads: 0 };
+    for (var d = 1; d <= n; d++) days.push(I.dayKey(new Date(y, m, d)));
+    var D = { sheets: [], shifts: [], published: [], reads: 0 };
+    var pS = byValues(db.collection('sheets').where('tenant_id', '==', T).where('status', '==', 'closed'), 'closed_on', days, R).then(function (L) {
+      var seen = {}; L.forEach(function (x) { if (!seen[x._id]) { seen[x._id] = 1; D.sheets.push(x); } });
+    });
+    var pP = db.collection('dsched_pub').doc(key).get().then(function (x) {
+      R.reads++; var list = null; try { list = x.exists ? JSON.parse((x.data() || {}).shifts) : null; } catch (e) { list = null; }
+      if (Array.isArray(list)) { D.published.push(key); list.forEach(function (z) { if (z && typeof z === 'object') D.shifts.push(z); }); }
+    }).catch(function () { D.noSched = true; });
+    var pF = c.fins[y] !== undefined ? Promise.resolve() : db.collection('dsched_private').doc(String(y)).get().then(function (x) {
+      R.reads++; var f = null; try { f = x.exists ? JSON.parse((x.data() || {}).finance) : null; } catch (e) { f = null; } c.fins[y] = f && typeof f === 'object' ? f : null;
+    }).catch(function () { c.fins[y] = null; });
+    Promise.all([pS, pP, pF]).then(function () {
+      if (mine !== st.turn) return; D.reads = R.reads; c.data[key] = D; delete c.busy[key]; K.draw();
+    }).catch(function (e) {
+      if (mine !== st.turn) return; delete c.busy[key];
+      c.fail[key] = /permission-denied/.test(code(e)) ? 'refused' : 'offline'; K.draw();
+    });
+  }
+  function figsOf(key, cut, now) {
+    var D = st.cmp.data[key], fins = {}; if (!D) return null;
+    var y = key.slice(0, 4); if (st.cmp.fins[y]) fins[y] = st.cmp.fins[y];
+    return C.monthFigs(D.sheets, D.shifts, fins, key, cut, now, D.published);
+  }
+  function signed(n) { return (n > 0 ? '+' : n < 0 ? '−' : '') + M(Math.abs(n)); }
+  function arrow(up) {
+    var s = svgEl('svg', { viewBox: '0 0 12 12', class: 'cc-mo-arrow', 'aria-hidden': 'true' });
+    s.appendChild(svgEl('path', { d: up ? 'M6 2.5 10 8.5H2Z' : 'M6 9.5 2 3.5h8Z' })); return s;
+  }
+  function moverText(r) {
+    if (r.kind === 'service') return 'charges ' + M(r.then) + ' → ' + M(r.now);
+    return (r.delta > 0 ? 'cost ' + M(r.delta) + ' more' : 'cost ' + M(-r.delta) + ' less') + ' (' + M(r.then) + ' → ' + M(r.now) + ')';
+  }
+  function compareCard() {
+    var h = K.h, now = new Date(), keys = cmpMonths(), c = st.cmp;
+    keys.forEach(function (k) { loadMonth(k); });
+    var cut = C.cutOf(keys, now), base = figsOf(c.base, cut, now), others = c.with.map(function (k) { return { key: k, f: figsOf(k, cut, now) }; });
+    var waiting = keys.filter(function (k) { return c.busy[k] && !c.data[k]; }), failed = keys.filter(function (k) { return c.fail[k]; });
+    var baseName = C.monthLabel(c.base) + (base && base.cur ? ', so far' : '');
+    var bar = h('div', { class: 'cc-mo-cmpbar' }, [
+      h('button', { type: 'button', class: 'cc-pill cc-mo-base', id: 'ccMoCmpBase', 'aria-haspopup': 'dialog', 'aria-label': 'Month to compare from: ' + baseName + '. Change', onclick: function (e) { openCal('base', e.currentTarget); } },
+        [U.icon('calendar'), h('span', { text: baseName }), U.icon('chevron')]),
+      h('span', { class: 'cc-mo-vs', 'aria-hidden': 'true', text: 'against' }),
+      h('ul', { class: 'cc-mo-chips', 'aria-label': 'Compared with' }, c.with.map(function (k) {
+        return h('li', {}, [h('span', { text: C.monthLabel(k, true) }), h('button', { type: 'button', class: 'cc-mo-chipx', id: 'ccMoCmpX-' + k, 'aria-label': 'Stop comparing with ' + C.monthLabel(k),
+          onclick: function () { c.with = c.with.filter(function (x) { return x !== k; }); K.draw(); focusAfter(c.with.length ? 'ccMoCmpX-' + c.with[0] : 'ccMoCmpPick'); } }, [cross()])]);
+      })),
+      h('button', { type: 'button', class: 'cc-pill', id: 'ccMoCmpPick', 'aria-haspopup': 'dialog', onclick: function (e) { openCal('with', e.currentTarget); } }, [U.icon('calendar'), h('span', { text: c.with.length ? 'Compare' : 'Choose months to compare' })])
+    ]);
+    var kids = [bar];
+    if (cut) kids.push(h('p', { class: 'cc-note', id: 'ccMoCmpDays', text: 'The 1st to the ' + ordinal(cut) + ' of each month, because ' + C.monthLabel(C.monthKeyOf(now)) + ' isn’t over yet.' }));
+    if (failed.length) kids.push(U.note((failed.some(function (k) { return c.fail[k] === 'refused'; }) ? 'Pravix refused to show ' : 'Couldn’t reach Pravix for ') + failed.map(function (k) { return C.monthLabel(k); }).join(', ') + '.', true));
+    if (!c.with.length) kids.push(U.empty('Press Compare and choose up to three months to set against ' + C.monthLabel(c.base) + '.'));
+    else if (waiting.length || !base) kids.push(h('div', { class: 'cc-empty', id: 'ccMoCmpLoading', role: 'status', text: 'Reading ' + waiting.map(function (k) { return C.monthLabel(k); }).join(', ') + '…' }));
+    else {
+      var usable = others.filter(function (o) { return o.f && o.f.sheets; }), empty = others.filter(function (o) { return o.f && !o.f.sheets; });
+      if (usable.length && base.sheets) {
+        var first = usable[0].f, d = base.charges - first.charges, p = C.pctChange(base.charges, first.charges), mv = C.movers(base, first);
+        var up = mv.filter(function (r) { return r.impact > 0; })[0], down = mv.filter(function (r) { return r.impact < 0; })[0];
+        kids.push(h('p', { class: 'cc-mo-say', id: 'ccMoCmpSay', text: C.monthLabel(c.base) + (base.cur ? ' so far' : '') + ' brought in ' + M(Math.abs(d)) + (d >= 0 ? ' more' : ' less') + ' than ' + first.label + (p != null ? ' (' + (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p) + '%)' : '') + '.' +
+          (down ? ' Biggest loss: ' + down.name + ' ' + signed(down.impact) + '.' : '') + (up ? ' Biggest gain: ' + up.name + ' ' + signed(up.impact) + '.' : '') }));
+      } else if (!base.sheets) kids.push(U.empty('No treatment sheet closed in ' + C.monthLabel(c.base) + (cut ? ' by the ' + ordinal(cut) : '') + ', so there is nothing to compare from.'));
+      if (base.sheets) usable.forEach(function (o) {
+        var mv = C.movers(base, o.f).slice(0, 6);
+        kids.push(h('section', { class: 'cc-mo-mv', id: 'ccMoMv-' + o.key, 'aria-label': 'What moved against ' + o.f.label }, [
+          h('h4', { class: 'cc-ins-h', text: 'Against ' + o.f.label }),
+          mv.length ? h('ul', { class: 'cc-mo-mvlist' }, mv.map(function (r) {
+            var good = r.impact > 0;
+            return h('li', { class: good ? 'is-up' : 'is-down' }, [arrow(good), h('b', { text: r.name }), h('span', { class: 'cc-mo-mvamt', text: signed(r.impact) }), h('small', { text: moverText(r) })]);
+          })) : U.note('Nothing moved by ' + M(C.FLOOR) + ' or more.')
+        ]));
+      });
+      empty.forEach(function (o) { kids.push(U.note('No treatment sheet closed in ' + o.f.label + (cut ? ' by the ' + ordinal(cut) : '') + ', so it isn’t compared. Pravix may not have records that far back.')); });
+      kids.push(cmpTable(base, others.map(function (o) { return o.f; }).filter(Boolean)));
+      kids.push(U.note('Charges are what closed sheets priced by their codes, not invoices or profit. Green made money against the other month: charges up, or a cost down. Red lost it.'));
+    }
+    return U.card('ccMoCmp', 'Compare months', 'Charges by service and what cost money', [h('div', { class: 'cc-ins-body' }, kids)]);
+  }
+  function cmpTable(base, others) {
+    var h = K.h, cols = [base].concat(others), svc = {};
+    cols.forEach(function (f) { Object.keys(f.services).forEach(function (k) { svc[k] = f.services[k].name; }); });
+    var svcKeys = Object.keys(svc).sort(function (a, b) { return (base.services[b] ? base.services[b].amt : 0) - (base.services[a] ? base.services[a].amt : 0) || (svc[a] < svc[b] ? -1 : 1); });
+    function row(label, fn, cls) { return h('tr', { class: cls || null }, [h('th', { scope: 'row', text: label })].concat(cols.map(function (f) { var v = f.sheets ? fn(f) : null; return h('td', { text: v == null ? '—' : v }); }))); }
+    var rows = [row('Charges', function (f) { return M(f.charges); }, 'is-total')]
+      .concat(svcKeys.map(function (k) { return row(svc[k], function (f) { return M(f.services[k] ? f.services[k].amt : 0); }, 'is-sub'); }))
+      .concat([row('Sheets closed', function (f) { return U.nf(f.sheets); }), row('Charges per sheet', function (f) { return M(f.perSheet); }),
+        row('Relief doctors', function (f) { return f.relief == null ? 'Not published' : M(f.relief); }), row('Given away', function (f) { return M(f.given); }), row('Left off the invoice', function (f) { return M(f.leak); })]);
+    return h('div', { class: 'cc-mo-tablewrap', tabindex: '0', role: 'region', 'aria-label': 'The months side by side' }, [h('table', { class: 'cc-ins-table cc-mo-cmptable', id: 'ccMoCmpTable' }, [
+      h('thead', {}, [h('tr', {}, [h('th', { scope: 'col', text: '' })].concat(cols.map(function (f) { return h('th', { scope: 'col', text: f.short + (f.cur ? ' so far' : '') }); })))]),
+      h('tbody', {}, rows)
+    ])]);
+  }
+  function cross() { var s = svgEl('svg', { viewBox: '0 0 16 16', class: 'cc-ico', 'aria-hidden': 'true' }); s.appendChild(svgEl('path', { d: 'M4.5 4.5l7 7M11.5 4.5l-7 7' })); return s; }
+
+  /* the calendar: a year of months. One to compare from, or up to three to compare with */
+  var cal = null;
+  function openCal(mode, back) {
+    if (cal) return;
+    var h = K.h, c = st.cmp, now = new Date(), thisKey = C.monthKeyOf(now), minYear = now.getFullYear() - 4;
+    var pick = mode === 'base' ? [c.base] : c.with.slice(), year = mode === 'base' ? +c.base.slice(0, 4) : (pick.length ? +pick[pick.length - 1].slice(0, 4) : +c.base.slice(0, 4) - 1);
+    var grid = h('div', { class: 'cc-mo-cal', role: 'group', 'aria-labelledby': 'ccMoCalYear' }), yearEl = h('h3', { class: 'cc-mo-calyear', id: 'ccMoCalYear', 'aria-live': 'polite' });
+    var status = h('p', { class: 'cc-note', id: 'ccMoCalStatus', role: 'status' });
+    var prev = h('button', { type: 'button', class: 'cc-btn cc-mo-calstep', id: 'ccMoCalPrev', 'aria-label': 'Earlier year', onclick: function () { year--; paint(); } }, [chev(true)]);
+    var next = h('button', { type: 'button', class: 'cc-btn cc-mo-calstep', id: 'ccMoCalNext', 'aria-label': 'Later year', onclick: function () { year++; paint(); } }, [chev(false)]);
+    function chev(left) { var s = svgEl('svg', { viewBox: '0 0 16 16', class: 'cc-ico', 'aria-hidden': 'true' }); s.appendChild(svgEl('path', { d: left ? 'M10 3.5 5.5 8l4.5 4.5' : 'M6 3.5 10.5 8 6 12.5' })); return s; }
+    function paint(focusKey) {
+      yearEl.textContent = String(year); prev.disabled = year <= minYear; next.disabled = year >= now.getFullYear();
+      grid.textContent = '';
+      for (var m = 0; m < 12; m++) (function (key, name) {
+        var future = key > thisKey, isBase = mode === 'with' && key === c.base, on = pick.indexOf(key) > -1, n = pick.indexOf(key) + 1;
+        var b = h('button', { type: 'button', class: 'cc-mo-calm' + (on ? ' is-on' : '') + (isBase ? ' is-base' : ''), 'data-month': key, disabled: future || isBase,
+          'aria-pressed': on ? 'true' : 'false', 'aria-label': name + ' ' + key.slice(0, 4) + (isBase ? ', the month you compare from' : '') + (future ? ', not yet' : ''),
+          onclick: function () {
+            if (mode === 'base') { pick = [key]; paint(key); return; }
+            if (on) pick = pick.filter(function (x) { return x !== key; });
+            else if (pick.length >= MAX_WITH) { status.textContent = 'Up to three months. Take one off first.'; return; }
+            else pick.push(key);
+            paint(key);
+          } }, [h('span', { text: name.slice(0, 3) }), isBase ? h('small', { text: 'From' }) : on ? h('small', { text: 'Chosen' }) : null]);
+        grid.appendChild(b);
+      })(year + '-' + ('0' + (m + 1)).slice(-2), new Date(year, m, 1).toLocaleDateString('en-US', { month: 'long' }));
+      status.textContent = mode === 'base' ? 'Compare from ' + C.monthLabel(pick[0]) + '.' : pick.length ? U.plural(pick.length, 'month', 'months') + ' of three: ' + pick.map(function (k) { return C.monthLabel(k); }).join(', ') + '.' : 'Choose up to three months.';
+      if (focusKey) { var f = grid.querySelector('[data-month="' + focusKey + '"]'); if (f) f.focus(); }
+    }
+    function done() {
+      if (mode === 'base') { c.base = pick[0]; c.with = c.with.filter(function (k) { return k !== c.base; }); }
+      else c.with = pick.slice().sort().reverse();
+      closeCal(); K.draw(); focusAfter(mode === 'base' ? 'ccMoCmpBase' : 'ccMoCmpPick');
+    }
+    var x = h('button', { type: 'button', class: 'cc-btn cc-mirror-x', id: 'ccMoCalClose', 'aria-label': 'Close', title: 'Close (Esc)', onclick: function () { closeCal(); } }, [cross()]);
+    var win = h('div', { class: 'cc-mirror-win is-form cc-mo-calwin', id: 'ccMoCalWin', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ccMoCalH' }, [
+      h('header', { class: 'cc-mirror-bar' }, [h('div', { class: 'cc-mirror-who' }, [h('h2', { id: 'ccMoCalH', text: mode === 'base' ? 'Compare from' : 'Compare with' }),
+        h('p', { class: 'cc-note', text: mode === 'base' ? 'The month the others are set against.' : 'Up to three months to set against ' + C.monthLabel(c.base) + '.' })]), x]),
+      h('div', { class: 'cc-al-body-scroll' }, [
+        h('div', { class: 'cc-mo-calnav' }, [prev, yearEl, next]), grid, status,
+        h('div', { class: 'cc-mo-calact' }, [
+          h('button', { type: 'button', class: 'cc-btn is-quiet', id: 'ccMoCalCancel', onclick: function () { closeCal(); }, text: 'Cancel' }),
+          h('button', { type: 'button', class: 'cc-btn is-primary', id: 'ccMoCalDone', onclick: done, text: 'Done' })
+        ])
+      ])
+    ]);
+    var root = h('div', { class: 'cc-mirror is-form', id: 'ccMoCal', onclick: function (e) { if (e.target === root) closeCal(); } }, [win]);
+    root.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); closeCal(); return; }
+      if (e.key !== 'Tab') return;
+      var f = [].filter.call(win.querySelectorAll('button'), function (n) { return !n.disabled && n.offsetParent !== null; });
+      if (!f.length) return; var i = f.indexOf(document.activeElement);
+      if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+    });
+    document.body.appendChild(root); document.documentElement.classList.add('cc-mirror-on');
+    var under = ['ccBar', 'ccTabs', 'ccMain', 'ccFoot'].map(function (i) { return document.getElementById(i); }).filter(Boolean);
+    under.forEach(function (el) { el.inert = true; });
+    cal = { root: root, under: under, back: back };
+    paint(); var first = grid.querySelector('.is-on:not([disabled])') || grid.querySelector('button:not([disabled])'); (first || x).focus();
+  }
+  function closeCal(quiet) {
+    if (!cal) return; var m = cal; cal = null;
+    m.under.forEach(function (el) { el.inert = false; }); m.root.remove(); document.documentElement.classList.remove('cc-mirror-on');
+    if (!quiet && m.back) { try { m.back.focus({ preventScroll: true }); } catch (e) {} }
+  }
+
   /* ── the figures as a file ── */
   function sheetRows(R) {
     var F = R.fig, fc = F.fc, ch = fc.charges, rl = fc.relief, L = F.leak, G = F.give, out = [], d = function (t) { return I.dayISO(new Date(t)); };
@@ -347,6 +523,14 @@
     I.ranked(G.doctors, 'amt').forEach(function (r) { out.push(['Given away by doctor on the case', r.name, r.amt, r.n + ' of ' + r.sheets + ' sheets']); });
     I.ranked(G.who, 'amt').forEach(function (r) { out.push(['Given away by who pressed it', r.name, r.amt, r.n + ' lines waived, ' + r.levels + ' lower levels']); });
     I.ranked(G.codes, 'amt').forEach(function (r) { out.push(['Waived by code', (r.code || '') + ' ' + (r.label || ''), r.amt, r.n + ' lines']); });
+    var keys = cmpMonths(), now = new Date(), cut = C.cutOf(keys, now);
+    keys.forEach(function (k) {
+      var f = figsOf(k, cut, now); if (!f) return;
+      var span = k + ' days ' + f.from + ' to ' + f.to;
+      out.push(['Compare: ' + f.label, 'Charges', f.charges, span], ['Compare: ' + f.label, 'Sheets closed', f.sheets, ''], ['Compare: ' + f.label, 'Relief doctors', f.relief == null ? '' : f.relief, f.relief == null ? 'not published' : ''],
+        ['Compare: ' + f.label, 'Given away', f.given, ''], ['Compare: ' + f.label, 'Left off the invoice', f.leak, '']);
+      I.ranked(f.services, 'amt').forEach(function (r) { out.push(['Compare: ' + f.label, r.name, r.amt, r.n + ' sheets']); });
+    });
     return out;
   }
   function fileName(R) { return 'Pravix Money ' + I.dayISO(R.win.start) + ' to ' + I.dayISO(new Date(R.win.end - 86400000)) + '.csv'; }
@@ -372,7 +556,7 @@
           h('label', { class: 'cc-pill is-select' }, [U.icon('calendar'), h('span', { class: 'cc-sr', text: 'Weeks' }),
             h('select', { id: 'ccMoWin', disabled: !!st.busy, onchange: function (e) { st.win = e.target.value; st.fail = ''; K.draw(); } },
               C.WINDOWS.map(function (w) { return h('option', { value: w[0], selected: w[0] === id, text: w[1] }); })), U.icon('chevron')]),
-          h('button', { type: 'button', class: 'cc-pill', id: 'ccMoAgain', disabled: !!st.busy, onclick: function () { load(st.win, true); } }, [U.icon('again'), h('span', { text: busy ? 'Counting…' : 'Count again' })]),
+          h('button', { type: 'button', class: 'cc-pill', id: 'ccMoAgain', disabled: !!st.busy, onclick: function () { load(st.win, true); cmpMonths().forEach(function (k) { loadMonth(k, true); }); } }, [U.icon('again'), h('span', { text: busy ? 'Counting…' : 'Count again' })]),
           h('button', { type: 'button', class: 'cc-pill', id: 'ccMoExport', disabled: !F, onclick: function () { if (st.got[st.win]) exportCsv(st.got[st.win]); } }, [U.icon('share'), h('span', { text: 'Export CSV' })])
         ])
       ]),
@@ -384,7 +568,7 @@
     if (!F) return page([h('div', { class: 'cc-card cc-empty', id: 'ccMoLoading', role: 'status', text: 'Counting ' + win.label.replace(/^The /, 'the ') + '…' })]);
     return page([
       st.fail ? h('div', { class: 'cc-banner', id: 'ccMoFail', role: 'alert' }, [h('div', { text: st.fail + ' These are the figures from ' + K.when(R.at) + '.' })]) : null,
-      forecastCard(F, R), leakCard(F, R), giveCard(F),
+      forecastCard(F, R), compareCard(), leakCard(F, R), giveCard(F),
       h('section', { class: 'cc-card cc-pad cc-ins-how', id: 'ccMoHow', 'aria-labelledby': 'ccMoHowH' }, [
         h('h3', { id: 'ccMoHowH', text: 'What these figures are' }),
         h('ul', { class: 'cc-plain-list' }, [
@@ -398,8 +582,9 @@
   }
 
   window.ccViews = window.ccViews || {};
-  window.ccViews.money = { label: 'Money', view: view, reset: fresh };
+  window.ccViews.money = { label: 'Money', view: view, reset: fresh, lock: function () { closeCal(true); } };
   window.ccMoney = {
+    cmp: function () { var keys = cmpMonths(), now = new Date(), cut = C.cutOf(keys, now); return JSON.parse(JSON.stringify({ base: st.cmp.base, with: st.cmp.with, cut: cut, loaded: Object.keys(st.cmp.data), figs: keys.map(function (k) { return figsOf(k, cut, now); }) })); },
     state: function () { var R = st.got[st.win]; return JSON.parse(JSON.stringify({ win: st.win, busy: st.busy, fail: st.fail, loaded: Object.keys(st.got), reads: R ? R.reads : 0, notes: R ? R.notes : {}, targets: st.targets, tErr: st.tErr, saving: st.saving, fig: R && R.fig ? R.fig : null })); },
     csv: function () { var R = st.got[st.win]; return R && R.fig ? I.csv(sheetRows(R)) : ''; }
   };

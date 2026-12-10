@@ -260,8 +260,9 @@ python3 _ci/run.py . --id cc10
 
 ```
 python3 _ci/stamp_command.py .
-python3 _ci/run.py . --id cc11,cc11-early
+python3 _ci/run.py . --id cc11,cc11-early,cc11-compare
 ```
+**Compare months (Dec 9).** Daniel: "compare December '27 to December '26 and '25 […] it opens a calendar […] select three dates […] tell me what is losing money or what is making money […] 'Surgery −$3,500' compared to X date". A card under the forecast: one month to compare from (this month by default) and up to three to compare with (last month and the same month last year by default), each chosen in a calendar of a year's months. When one of them is this month, every month is cut to the same days. Each month's closed sheets (`closed_on`), published schedule and year's rates are read once. What moved against each month: each service's charges and three costs (relief, given away, left off the invoice), signed by what they did to the money, largest first, under $50 left out; a month with no closed sheets is named and not compared; relief is left out where a month's schedule wasn't published. `monthFigs` and `movers` in `command/money-core.js`.
 
 
 ## What never leaves the build machine
