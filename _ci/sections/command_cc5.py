@@ -58,7 +58,7 @@ async def s_cc5(br):
     c, p, e = await cc(br, extra=CLOCK + SEED5, path='#pulse')
     await opened(p)
     ok('Pulse is the second section and opens on the live cases', await wait(p, READY5, 8000)
-       and await p.evaluate("[...document.querySelectorAll('#ccTabs a')].map(a=>a.dataset.view).join()") == 'home,pulse,insights,people,roles,settings,activity'
+       and await p.evaluate("[...document.querySelectorAll('#ccTabs a')].map(a=>a.dataset.view).join()") == 'home,pulse,insights,money,people,roles,settings,activity'
        and await p.evaluate("document.title") == 'Pulse · Command Center · Pravix' and await p.evaluate("document.getElementById('ccPulseSub').textContent") == 'VCA Shoreline · anesthesia, as it happens')
     ok('The tab counts who is under anesthesia: this hospital’s two, not another hospital’s', await p.evaluate(BADGE) == '2' and await p.evaluate("document.getElementById('ccPulseCount').getAttribute('aria-label')") == '2 under anesthesia', await p.evaluate(BADGE))
     t = await p.evaluate(TILES5)
@@ -162,7 +162,7 @@ async def s_cc5(br):
         await p.screenshot(path=os.path.join(os.environ['PVX_SHOTS'], f'cc5-pulse-{name}.png'), full_page=True)
         tabs = await p.evaluate("(()=>{const n=document.getElementById('ccTabs'),r=n.getBoundingClientRect(),c=n.querySelector('[aria-current=page]').getBoundingClientRect();return {n:n.querySelectorAll('a').length,tops:[...new Set([...n.querySelectorAll('a')].map(a=>Math.round(a.getBoundingClientRect().top)))].length,seen:c.left>=r.left-1&&c.right<=r.right+1}})()")
         ok(f'{name}: text has contrast, nothing under 11 pt, nothing wider than the screen', s['low'] == [] and s['small'] == [] and s['sw'] <= s['cw'] and s['n'] > 60, {'low': s['low'][:4], 'small': s['small'][:4], 'sw': s['sw'], 'cw': s['cw']})
-        ok(f'{name}: the seven sections are one row, with the open one in view', tabs == {'n': 7, 'tops': 1, 'seen': True}, tabs)
+        ok(f'{name}: the eight sections are one row, with the open one in view', tabs == {'n': 8, 'tops': 1, 'seen': True}, tabs)
         if touch:
             ok(f'{name}: everything pressed is finger-sized, and six vitals sit three to a row', taps == [] and await p.evaluate("new Set([...document.querySelectorAll('#ccCase-a1 .cc-vital')].map(v=>Math.round(v.getBoundingClientRect().top))).size") == 2, taps)
         ok(f'{name}: no script error', e == [], e)

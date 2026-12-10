@@ -19,10 +19,11 @@ cc6 added the live mirror: the Command Center opens Anesia's own page (watch mod
 anesia/index.html names app.css, app.js and engine.js by relative address ("app.js?v=").
 cc9 added command/now-core.js and command/now.js (today's charges and tonight, in Insights), and Treatment Sheets' store.js,
 which now keeps each open sheet's charges for the Command Center: treatment/index.html names it by relative address.
+cc11 added command/money-core.js and command/money.js (the Money section), named by command/index.html.
 """
 import sys, os, re, hashlib
 
-NAMES = {'command/index.html': ['command/boot.js', 'command/app.css', 'command/settings.js', 'command/insights-core.js', 'command/now-core.js', 'command/now.js', 'command/insights.js', 'anesia/engine.js', 'command/pulse.js', 'command/app.js', 'assets/pvx-config.js'],
+NAMES = {'command/index.html': ['command/boot.js', 'command/app.css', 'command/settings.js', 'command/insights-core.js', 'command/now-core.js', 'command/now.js', 'command/insights.js', 'command/money-core.js', 'command/money.js', 'anesia/engine.js', 'command/pulse.js', 'command/app.js', 'assets/pvx-config.js'],
          'assets/pvx-appearance.js': ['assets/pvx-config.js', 'assets/pvx-apply.js', 'assets/pvx-scope.js'],
          'yakuri/pvx-guard-n243.js': ['assets/pvx-scope.js']}
 # cc2: the pages without a sign-in, and Yakuri's pages, name the reader and the applier themselves

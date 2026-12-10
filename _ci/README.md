@@ -255,6 +255,14 @@ python3 _ci/run.py . --id cc9,cc9-ts                 # the row in Insights; Trea
 python3 _ci/run.py . --id cc10
 ```
 
+## After changing Money (cc11)
+**Money (Dec 9).** Daniel asked for three finance views from data Pravix already keeps: charges left off the invoice, discounts and waivers, and a month-end forecast. A tab of its own after Insights (`command/money.js`, arithmetic `command/money-core.js`). **Forecast:** this month's charges (closed sheets' charge checks, by the day each closed) carried to the last day at the pace of the month's full days, from the 4th on; against last month whole and by the same day, and the owner's monthly target (`pvx_config/{hospital}/owner/money`, `{targets: {'yyyy-mm': dollars}}`, carried forward until changed). Relief is the published schedule priced with Insights' arithmetic: worked through today and still scheduled, against the schedule's budget and last month. **Left off the invoice:** each charge check's open lines, Monday-to-Sunday weeks (4, 12 or 26), by service (Treatment Sheets' names), by doctor on the case (of their checked sheets), codes most often forgotten. **Discounts and waivers:** lines waived as "Doctor waived" and care levels billed lower are given away; the other three reasons are corrections and kept apart. Who pressed it is as the sheet recorded it (`charges_waived.{line}.by`; for a lower level, the names that set it). Each doctor's share of sheets beside the hospital's. One rule changed: the owner's money document (owner only, any sign-in age, its three fields, at most 36 months, never deleted; 3 emulator tests).
+
+```
+python3 _ci/stamp_command.py .
+python3 _ci/run.py . --id cc11,cc11-early
+```
+
 
 ## What never leaves the build machine
 - **`local_licensed.py`** needs the licensed Yakuri library. It runs when `YK_SEED` points at the licensed test release.
