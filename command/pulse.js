@@ -76,6 +76,7 @@
   function badge(n) {
     var b = document.getElementById('ccPulseCount'); if (!b) return; var a = st.alerts.length;
     b.textContent = n ? String(n) : a ? String(a) : ''; b.hidden = !n && !a; b.classList.toggle('is-alert', !!a);      /* amber while one of his alerts is met */
+    if (window.ccNum) window.ccNum.one(b);
     b.setAttribute('aria-label', [n ? n + ' under anesthesia' : '', a ? a + (a > 1 ? ' alerts' : ' alert') : ''].filter(Boolean).join(', '));
   }
 

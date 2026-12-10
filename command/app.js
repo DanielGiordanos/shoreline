@@ -1406,6 +1406,7 @@
     if (!S.owner || hold) return;
     var n = staged().length, badge = $('ccStagedCount');
     badge.hidden = !n; badge.textContent = n ? String(n) : '';
+    if (window.ccNum) window.ccNum.one(badge);
     badge.setAttribute('aria-label', n ? n + ' staged' : '');
     [].forEach.call($('ccTabs').querySelectorAll('a[data-view]'), function (a) {
       if (a.getAttribute('data-view') === S.view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
@@ -1418,6 +1419,7 @@
     var kids = !ready ? [loading()] : EXT[S.view] ? EXT[S.view].view(KIT) : S.view === 'settings' ? viewSettings() : S.view === 'activity' ? viewActivity()
       : S.view === 'people' ? viewPeople() : S.view === 'roles' ? viewRoles() : viewHome();
     v.replaceChildren.apply(v, kids.filter(Boolean));
+    if (window.ccNum) window.ccNum.scan(v);      /* figures that changed roll; large ones count up once (command/numbers.js) */
     if (keep) { var e = $(keep.id); if (e) { try { e.focus(); if (keep.a != null && e.setSelectionRange) e.setSelectionRange(keep.a, keep.b); } catch (x) {} } }
     if (focusNext) { var f = $(focusNext); focusNext = ''; if (f) { try { f.focus(); } catch (x) {} } }
     if (W && W.on) wallFit();      /* cc8: what the TV shows still fits after it changes */

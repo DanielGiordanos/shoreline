@@ -237,7 +237,8 @@ async def s_cc11_compare(br):
     await c.close()
     c, p, e = await cc(br, vp=(390, 844), dark=False, touch=True, extra=CLOCK + SEED11 + PAST11, path='#money')
     await opened(p); await wait(p, "!!document.getElementById('ccMoCmpTable')", 12000)
-    await p.click('#ccMoCmpPick'); await wait(p, "!!document.getElementById('ccMoCal')", 3000); await p.wait_for_timeout(600)      # after the window's opening motion
+    await p.click('#ccMoCmpPick'); await wait(p, "!!document.getElementById('ccMoCal')", 3000)
+    await p.evaluate("Promise.all(document.getAnimations().filter(a=>a.playState!=='finished'&&a.effect&&a.effect.getTiming().iterations!==Infinity).map(a=>a.finished))")      # after the window's opening motion
     s = await p.evaluate(SCAN.replace("document.querySelectorAll('body *')", "document.querySelectorAll('#ccMoCal, #ccMoCal *')"))
     taps = await p.evaluate(TAPS)
     await p.screenshot(path=os.path.join(os.environ['PVX_SHOTS'], 'cc11-calendar-phone-light.png'))

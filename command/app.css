@@ -979,3 +979,20 @@ html.cc-wall-idle .cc-wall-bar { opacity: 0; pointer-events: none; transform: tr
 @media (forced-colors: active) { .cc-mo-calm.is-on { forced-color-adjust: none; background: Highlight; color: HighlightText; } .cc-mo-mvlist .cc-mo-arrow { fill: CanvasText; } }
 .cc-mo-calstep { flex: none; width: 44px; padding: 0; }
 .cc-mo-calstep .cc-ico { width: 18px; height: 18px; stroke-width: 2; }
+
+/* ── how figures move (Dec 10): command/numbers.js ── */
+.cc-stat-value, .cc-now-big, .cc-mo-big, .cc-mo-mvamt, .cc-ledger dd, .cc-vital dd > b, .cc-count { font-variant-numeric: tabular-nums; }
+/* the count: the real figure stays in place, unseen, and the count is drawn over it */
+.cc-num-count { position: relative; color: transparent !important; }
+.cc-num-count::after { content: attr(data-num-show); position: absolute; inset: 0; display: inherit; align-items: inherit; justify-content: inherit; text-align: inherit; color: var(--num-ink); white-space: nowrap; pointer-events: none; }
+/* the roll: the new character arrives, the old one (drawn by the stylesheet, not in the text) leaves */
+.cc-num-r { position: relative; display: inline-block; }
+.cc-num-n { display: inline-block; animation: cc-num-in 460ms cubic-bezier(.22, 1.2, .36, 1) var(--num-d, 0ms) both; }
+.cc-num-r[data-o]::before { content: attr(data-o); position: absolute; left: 0; top: 0; right: 0; text-align: center; animation: cc-num-out 300ms cubic-bezier(.4, 0, .8, .4) var(--num-d, 0ms) both; pointer-events: none; }
+.cc-num-r.is-up .cc-num-n { --num-from: .62em; }
+.cc-num-r.is-down .cc-num-n { --num-from: -.62em; }
+.cc-num-r.is-up[data-o]::before { --num-to: -.62em; }
+.cc-num-r.is-down[data-o]::before { --num-to: .62em; }
+@keyframes cc-num-in { from { transform: translateY(var(--num-from, .62em)); opacity: 0; filter: blur(3px); } 60% { opacity: 1; filter: blur(0); } to { transform: none; opacity: 1; filter: none; } }
+@keyframes cc-num-out { from { transform: none; opacity: 1; filter: none; } to { transform: translateY(var(--num-to, -.62em)); opacity: 0; filter: blur(3px); } }
+@media (prefers-reduced-motion: reduce) { .cc-num-n, .cc-num-r[data-o]::before { animation: none; } .cc-num-r[data-o]::before { content: none; } .cc-num-count { color: inherit !important; } .cc-num-count::after { content: none; } }

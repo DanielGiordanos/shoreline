@@ -264,6 +264,14 @@ python3 _ci/run.py . --id cc11,cc11-early,cc11-compare
 ```
 **Compare months (Dec 9).** Daniel: "compare December '27 to December '26 and '25 […] it opens a calendar […] select three dates […] tell me what is losing money or what is making money […] 'Surgery −$3,500' compared to X date". A card under the forecast: one month to compare from (this month by default) and up to three to compare with (last month and the same month last year by default), each chosen in a calendar of a year's months. When one of them is this month, every month is cut to the same days. Each month's closed sheets (`closed_on`), published schedule and year's rates are read once. What moved against each month: each service's charges and three costs (relief, given away, left off the invoice), signed by what they did to the money, largest first, under $50 left out; a month with no closed sheets is named and not compared; relief is left out where a month's schedule wasn't published. `monthFigs` and `movers` in `command/money-core.js`.
 
+## After changing how figures move (cc12)
+**Figures (Dec 10).** Daniel: "Is there a way to make the numbers motion look more premium?", then "Across the command center". `command/numbers.js`, called by `app.js` after every drawing (`ccNum.scan`) and for the two tab badges (`ccNum.one`). A changed figure rolls only its changed characters, aligned from the right, up for a rise and down for a fall, the rightmost first; a large figure (`.cc-stat-value`, `.cc-now-big`, `.cc-mo-big`) counts up once a sign-in, when 60% of it is in view, and a section drawing itself again mid-count hands the count to its new figure. The element's text is always the final figure: the count (`data-num-show`) and the old characters (`data-o`) are drawn by the stylesheet, so checks read real values. Vitals never count. Off with Reduce motion, and in an automated browser unless `window.ccNumMotion = true` (cc12-num sets it); so no other section sees any motion.
+
+```
+python3 _ci/stamp_command.py .
+python3 _ci/run.py . --id cc12-num
+```
+
 
 ## What never leaves the build machine
 - **`local_licensed.py`** needs the licensed Yakuri library. It runs when `YK_SEED` points at the licensed test release.
