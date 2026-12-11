@@ -8098,10 +8098,88 @@ unsub.push(db.collection('visits').where('tenant_id','==','shoreline').onSnapsho
 }
 async function publish(){if(!editor||revision===null)return;const expected=revision,records=EMPLOYEES.filter(e=>!e._fixture).map(e=>JSON.parse(JSON.stringify(e)));const pending=JSON.stringify(records);state='Publishing…';paint();try{await db.runTransaction(async tx=>{const s=await tx.get(ref);const remote=s.exists?s.data().revision:0;if(remote!==expected)throw new Error('conflict');tx.set(ref,{tenant_id:'shoreline',records,revision:remote+1,updated_at:new Date().toISOString(),updated_by:auth.currentUser.uid});});revision=expected+1;dirty=JSON.stringify(EMPLOYEES.filter(e=>!e._fixture))!==pending;state='Directory published to shared storage.';paint();}catch(e){state=e.message==='conflict'?'Not published: another editor changed the shared roster. Reload and reapply your changes.':'Not published. Check connection and editor permissions.';paint();}}
 function staff(emp){return {...emp,flowIds:emp.flowIds||[]};}
-function activityHTML(emp){const counts=core.summary(visits,staff(emp));const labels={active:'Active assignments',today:'Today',week:'This week',month:'This month',all:'All recorded'};return`<section class="pv-activity" id="pv-activity"><strong>Patient assignments</strong><p class="pv-note">${visitsLive?'Shared Flow records':'Patient activity unavailable or stale — counts withheld'}. Unique encounters assigned during each period; not patients treated or a workload score. Week starts Monday, New York time. Admitted patients follow Flow’s existing inactive status.</p><div class="pv-metrics">${Object.keys(labels).map(k=>`<button class="pv-metric" data-period="${k}" ${!visitsLive?'disabled':''}><strong>${visitsLive?counts[k]:'—'}</strong>${labels[k]}</button>`).join('')}</div><label>Assignment role<select class="pv-input" id="pv-role"><option value="">All roles</option><option value="primary">Primary clinician</option><option value="intern">Intern</option><option value="supervising">Supervisor</option><option value="technician">Technician</option><option value="consulting">Consulting</option><option value="covering">Covering</option></select></label><p class="pv-note">History covers retained Flow encounters only. Undated legacy assignments are excluded from dated totals. No treatment-completion data is counted.</p><div id="pv-log" class="pv-log"></div></section>`;}
-function log(){const emp=EMPLOYEES.find(e=>e.id===viewStaff);const el=document.getElementById('pv-log');if(!emp||!el)return;if(!visitsLive){el.textContent='Connect shared Flow data to see assignment history.';return;}const rows=core.rows(visits,staff(emp),selectedPeriod,selectedRole);const params=new URLSearchParams({staff:emp.staffId,period:selectedPeriod,role:selectedRole});el.innerHTML=`<p class="pv-note" data-pvx-n513>${rows.length?(rows.length===1?'1 matching encounter':rows.length+' matching encounters')+' · each opens in Flow':'No matching encounters'}</p>`+rows.map(v=>{const as=(v.care_team?.assignments||[]).filter(a=>core.aliases(emp).has(a.staff_id?.replace(/^manual:/,'')));return`<a href="/#open=${encodeURIComponent(v.id)}" title="Open in Flow">${esc(v.patient_name||'Patient')} · ${esc(v.visit_code||v.id)}<br><span class="pv-note">${as.map(a=>esc(a.role)+' · '+esc(a.start_at?new Date(a.start_at).toLocaleString('en-US',{timeZone:'America/New_York'}):'Start unknown')+' → '+esc(a.end_at?new Date(a.end_at).toLocaleString('en-US',{timeZone:'America/New_York'}):a.status)+' · '+esc(a.updated_by||'Actor unknown')).join('<br>')}</span></a>`;}).join('');}
-const originalOpen=openDrawer;openDrawer=function(id){originalOpen(id);viewStaff=id;const emp=EMPLOYEES.find(e=>e.id===id);if(!emp)return;document.getElementById('drawerBody').insertAdjacentHTML('afterbegin',activityHTML(emp));document.getElementById('pv-role').value=selectedRole;document.getElementById('pv-role').onchange=e=>{selectedRole=e.target.value;log();};document.querySelectorAll('[data-period]').forEach(b=>b.onclick=()=>{selectedPeriod=b.dataset.period;log();});log();};
-function refreshActivity(){const _now=new Date();const _av=(typeof visitsLive!=='undefined'&&visitsLive&&Array.isArray(visits))?visits.filter(function(v){return v.is_active===true;}):[];document.querySelectorAll('.pv-card-count').forEach(e=>e.remove());document.querySelectorAll('.emp-card').forEach(c=>{const e=EMPLOYEES.find(e=>String(e.id)===c.dataset.id);if(!e)return;const b=document.createElement('button');b.className='pv-btn pv-card-count';b.textContent=visitsLive?core.rows(_av,e,'active','',_now).length+' active assignments':'Patient activity not connected';b.onclick=ev=>{ev.stopPropagation();openDrawer(e.id);};c.querySelector('.emp-card-body')?.appendChild(b);});if(document.getElementById('pv-activity')&&document.getElementById('drawer').classList.contains('open'))openDrawer(viewStaff);/* PVX-N509: only while it's open */}
+/* PVX-N535 · Patient assignments, redrawn: one count, this week at a glance, patients as rows grouped by day on a timeline.
+   The counting is unchanged (PravixActivity); only what is drawn. Motion plays when a person changes something, never on a refresh. */
+const PA={info:false,all:false,anim:false,rise:false,quiet:false,skip:0};
+const PA_P=[['active','Active','in the hospital now','No patients in the hospital now'],['today','Today','assigned today','No patients assigned today'],['week','Week','assigned this week','No patients assigned this week'],['month','Month','assigned this month','No patients assigned this month'],['all','All','on record','No assignments on record']];
+const PA_R={primary:['Primary','pri'],supervising:['Supervising','sup'],intern:['Intern','int'],technician:['Technician','tec'],consulting:['Consulting','con'],covering:['Covering','oth'],liaison:['Liaison','oth']};
+const PA_Z='America/New_York',PA_ORDER=['primary','supervising','intern','technician','consulting','covering','liaison'];
+const PA_ICON={dog:'<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.5h8v7.5a4 4 0 0 1-8 0z"/><path d="M8 5.5C5.6 5.2 4 7 4 10c0 1.6.9 2.6 2.2 2.6.9 0 1.8-.6 1.8-1.6M16 5.5c2.4-.3 4 1.5 4 4.5 0 1.6-.9 2.6-2.2 2.6-.9 0-1.8-.6-1.8-1.6"/><path d="M10.3 9.8v.1M13.7 9.8v.1M11 13.2h2l-1 1.1z"/></svg>',cat:'<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4.5l3.3 3h6.4l3.3-3v8.300a6.500 6.500 0 0 1-13 0z"/><path d="M9.6 11.300v.1M14.400 11.300v.1M11.200 14.300h1.600l-.8.9zM3.500 13.500l2.500.5M20.500 13.500l-2.500.5"/></svg>',paw:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><ellipse cx="6.2" cy="10.2" rx="1.9" ry="2.5"/><ellipse cx="10" cy="6.3" rx="1.9" ry="2.6"/><ellipse cx="14" cy="6.3" rx="1.9" ry="2.6"/><ellipse cx="17.8" cy="10.2" rx="1.9" ry="2.5"/><path d="M12 11.6c-2.9 0-5.4 2.7-5.4 5 0 1.5 1.2 2.3 2.6 2.3 1.100 0 1.800-.5 2.800-.5s1.700.5 2.800.5c1.400 0 2.600-.8 2.600-2.300 0-2.300-2.500-5-5.400-5z"/></svg>'};
+function paRole(r){return PA_R[r]||[r?String(r).charAt(0).toUpperCase()+String(r).slice(1):'Assigned','oth'];}
+function paMine(v,st,role){const ids=core.aliases(st);let as=(v.care_team?.assignments||[]).map(a=>({...a,staff_id:a.staff_id?.replace(/^manual:/,'')}));
+if(!as.length){const s0=v.discharged_at?'ended':(v.is_active?'current':'ended');if(v.doctor_id)as.push({staff_id:String(v.doctor_id).replace(/^manual:/,''),role:'primary',status:s0,start_at:v.arrival_time||null,end_at:v.discharged_at||null});if(v.liaison_id)as.push({staff_id:String(v.liaison_id).replace(/^manual:/,''),role:'liaison',status:s0,start_at:v.arrival_time||null,end_at:v.discharged_at||null});}
+return as.filter(a=>ids.has(a.staff_id)&&(!role||a.role===role)&&['current','ended'].includes(a.status)&&a.end_reason!=='declined'&&a.end_reason!=='confirmed-into-primary');}
+function paShift(k,n){return new Date(Date.parse(k+'T12:00:00Z')+n*86400000).toISOString().slice(0,10);}
+function paTime(d){return new Date(d).toLocaleTimeString('en-US',{timeZone:PA_Z,hour:'numeric',minute:'2-digit'});}
+function paDayWord(d,now){const k=core.day(d),wk=core.bounds('week',now)[0];return new Date(d).toLocaleDateString('en-US',k>=wk?{timeZone:PA_Z,weekday:'short'}:{timeZone:PA_Z,month:'short',day:'numeric'});}
+function paWhen(a,v,now,live){if(!a||!a.start_at)return live?'In the hospital now':'Start unknown';
+const sk=core.day(a.start_at),tk=core.day(now),wk=core.bounds('week',now)[0],end=a.end_at||(!live&&v.discharged_at)||null;
+if(live||!end){const at=sk===tk?paTime(a.start_at):paDayWord(a.start_at,now)+(sk>=wk?' '+paTime(a.start_at):'');return (live?'Since ':'')+at;}
+const ek=core.day(end);if(sk===ek){const t1=paTime(a.start_at),t2=paTime(end),m1=t1.slice(-2),same=m1===t2.slice(-2);return ((sk===tk||sk===paShift(tk,-1))?'':paDayWord(a.start_at,now)+' · ')+(same?t1.slice(0,-3):t1)+' – '+t2;}
+return paDayWord(a.start_at,now)+' – '+paDayWord(end,now);}
+function paGroup(sk,now){const tk=core.day(now);if(!sk)return 'Undated';if(sk===tk)return 'Today';if(sk===paShift(tk,-1))return 'Yesterday';if(sk>=core.bounds('week',now)[0])return 'Earlier this week';if(sk.slice(0,7)===tk.slice(0,7))return 'Earlier this month';return 'Earlier';}
+function paModel(emp,now){const st=staff(emp),all=visitsLive?core.rows(visits,st,'all','',now):[];
+const have=new Set();all.forEach(v=>paMine(v,st,'').forEach(a=>have.add(a.role)));
+const roles=[...have].filter(Boolean).sort((x,y)=>{const i=PA_ORDER.indexOf(x),j=PA_ORDER.indexOf(y);return (i<0?99:i)-(j<0?99:j)||String(x).localeCompare(String(y));});
+if(selectedRole&&!have.has(selectedRole))selectedRole='';
+const rows=visitsLive?core.rows(visits,st,selectedPeriod,selectedRole,now):[];
+const items=rows.map(v=>{const mine=paMine(v,st,selectedRole).sort((x,y)=>(+new Date(y.start_at||0))-(+new Date(x.start_at||0)));const a=mine[0]||null;
+const live=core.match(v,st,'active',selectedRole,now),sp=String(v.species||''),pm=String(v.priority==null?'':v.priority).match(/[123]/);
+return {v:v,a:a,live:live,start:a&&a.start_at?+new Date(a.start_at):0,sk:a&&a.start_at?core.day(a.start_at):null,roles:[...new Set(mine.map(m=>m.role))].slice(0,2),
+icon:/cat|feline/i.test(sp)?'cat':(/dog|canine/i.test(sp)?'dog':'paw'),pr:pm?pm[0]:'',by:a&&a.updated_by||''};}).sort((x,y)=>y.start-x.start);
+const tk=core.day(now),wk=core.bounds('week',now)[0],wrows=visitsLive?core.rows(visits,st,'week',selectedRole,now):[];
+const week=[0,1,2,3,4,5,6].map(i=>{const d=paShift(wk,i);if(d>tk)return {d:d,next:true,n:0,today:false};
+const n=wrows.filter(v=>paMine(v,st,selectedRole).some(a=>{if(!a.start_at)return false;const s1=core.day(a.start_at),e1=a.end_at?core.day(a.end_at):(v.discharged_at?core.day(v.discharged_at):tk);return s1<=d&&e1>=d;})).length;return {d:d,next:false,n:n,today:d===tk};});
+return {roles:roles,items:items,week:week};}
+function activityHTML(emp){const dis=visitsLive?'':' disabled';
+return `<section class="pv-activity pa" id="pv-activity" data-pvx-n535><strong>Patient assignments</strong>`
++`<div class="pa-hero"><div class="pa-count" role="status"><span class="pa-num" id="pa-num"></span><span class="pa-sayrow"><span class="pa-say" id="pa-say"></span><button type="button" class="pa-info" id="pa-info" aria-expanded="false" aria-controls="pa-note" aria-label="What is counted" title="Show what is counted"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.1"/></svg></button></span></div><div class="pa-week" id="pa-week"></div></div>`
++`<div class="pa-seg" role="radiogroup" aria-label="Period" id="pa-seg"><span class="pa-pill" aria-hidden="true"></span>${PA_P.map(p=>`<button type="button" role="radio" class="pa-segb" data-period="${p[0]}" aria-checked="false" tabindex="-1"${dis}>${p[1]}</button>`).join('')}</div>`
++`<div class="pa-chips" role="radiogroup" aria-label="Assignment role" id="pa-roles"></div>`
++`<p class="pv-note pa-note" id="pa-note" hidden>Each visit assigned to this person in the period, from Flow, counted once. It isn’t a count of patients treated or a workload score. Weeks start Monday, New York time. Only visits Flow still keeps are counted; assignments with no date are left out of dated totals.</p>`
++`<div id="pv-log" class="pv-log pa-log"></div></section>`;}
+function paPaint(emp){const sec=document.getElementById('pv-activity'),el=document.getElementById('pv-log');if(!emp||!sec||!el)return;
+const now=new Date(),m=paModel(emp,now),P=PA_P.find(p=>p[0]===selectedPeriod)||PA_P[0],pi=PA_P.indexOf(P);
+const num=document.getElementById('pa-num'),say=document.getElementById('pa-say'),nt=visitsLive?String(m.items.length):'—';
+const changed=num.textContent!==nt;num.textContent=nt;say.textContent=visitsLive?P[2]:'Patient activity isn’t connected';
+sec.querySelectorAll('.pa-segb').forEach(b=>{const on=b.dataset.period===selectedPeriod;b.setAttribute('aria-checked',on?'true':'false');b.tabIndex=on?0:-1;});
+sec.querySelector('.pa-pill').style.setProperty('--p',pi);
+const wk=document.getElementById('pa-week'),mx=Math.max(1,...m.week.map(d=>d.n)),L=['M','T','W','T','F','S','S'],N=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+if(visitsLive){wk.hidden=false;wk.setAttribute('role','img');wk.setAttribute('aria-label','This week: '+m.week.filter(d=>!d.next).map((d,i)=>(d.today?'today':N[i])+' '+(d.n||'none')).join(', '));
+wk.innerHTML='<span class="pa-bars">'+m.week.map((d,i)=>`<i class="pa-bar${d.next?' next':(d.n?'':' none')}${d.today?' now':''}" style="height:${d.next?14:(d.n?Math.max(18,Math.round(d.n/mx*100)):6)}%;--d:${i}"></i>`).join('')+'</span><span class="pa-days" aria-hidden="true">'+m.week.map((d,i)=>`<b${d.today?' class="now"':''}>${L[i]}</b>`).join('')+'</span>';}
+else{wk.hidden=true;wk.innerHTML='';}
+const rc=document.getElementById('pa-roles');
+if(visitsLive&&m.roles.length>1){rc.hidden=false;rc.innerHTML=[['','All','all']].concat(m.roles.map(r=>[r].concat(paRole(r)))).map(r=>{const on=r[0]===selectedRole;return `<button type="button" role="radio" class="pa-chip" data-role="${esc(r[0])}" aria-checked="${on}" tabindex="${on?0:-1}"><i class="${r[2]}" aria-hidden="true"></i>${esc(r[1])}</button>`;}).join('');}
+else{rc.hidden=true;rc.innerHTML='';}
+const ib=document.getElementById('pa-info'),note=document.getElementById('pa-note');ib.setAttribute('aria-expanded',PA.info?'true':'false');ib.title=PA.info?'Hide what is counted':'Show what is counted';note.hidden=!PA.info;
+if(!visitsLive){el.innerHTML='<p class="pa-empty">Connect shared Flow data to see assignment history.</p>';}
+else if(!m.items.length){el.innerHTML=`<div class="pa-empty"><span class="pa-tile" aria-hidden="true">${PA_ICON.paw}</span><strong>${esc(P[3])}${selectedRole?' as '+esc(paRole(selectedRole)[0]).toLowerCase():''}</strong><span>Try another period${selectedRole?' or All':''}.</span></div>`;}
+else{const cap=PA.all?m.items.length:Math.min(m.items.length,30),shown=m.items.slice(0,cap);let h='',last=null,n=0;
+shown.forEach((it,k)=>{const g=paGroup(it.sk,now),first=g!==last,nx=shown[k+1],end=!nx||paGroup(nx.sk,now)!==g;
+if(first){if(last!==null)h+='</ul>';h+=`<h4 class="pa-day" style="--i:${Math.min(n,8)}">${g}</h4><ul class="pa-list" role="list">`;last=g;}
+n++;const rl=it.roles.length?it.roles:[''],tint=paRole(rl[0])[1];
+h+=`<li><a class="pa-row${first?' first':''}${end?' last':''}${it.live?' live':''}" href="/#open=${encodeURIComponent(it.v.id)}" title="Open in Flow${it.by?' · assigned by '+esc(it.by):''}" style="--i:${Math.min(n,8)}">`
++`<span class="pa-rail" aria-hidden="true"><i></i></span><span class="pa-tile ${tint}" aria-hidden="true">${PA_ICON[it.icon]}</span><span class="pa-cell"><span class="pa-txt">`
++`<span class="pa-l1"><span class="pa-name">${esc(it.v.patient_name||'Patient')}</span>${it.pr?`<span class="pa-pr p${it.pr}" title="Priority ${it.pr}">P${it.pr}</span>`:''}<span class="pa-code">${esc(it.v.visit_code||it.v.id)}</span></span>`
++`<span class="pa-l2">${rl.map(r=>`<span class="pa-role ${paRole(r)[1]}">${esc(paRole(r)[0])}</span>`).join('')}<span class="pa-when">${esc(paWhen(it.a,it.v,now,it.live))}</span></span>`
++`</span><svg class="pa-chev" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span></a></li>`;});
+h+='</ul>';if(cap<m.items.length)h+=`<button type="button" class="pa-more" id="pa-more">Show all ${m.items.length}</button>`;el.innerHTML=h;
+const more=document.getElementById('pa-more');if(more)more.onclick=()=>{PA.all=true;PA.anim=false;paPaint(emp);const f=el.querySelectorAll('a.pa-row')[30];if(f)f.focus();};}
+sec.querySelectorAll('.pa-chip').forEach(b=>b.onclick=()=>{if(b.dataset.role===selectedRole)return;selectedRole=b.dataset.role;PA.all=false;PA.anim=true;paPaint(emp);const f=sec.querySelector('.pa-chip[aria-checked="true"]');if(f&&document.activeElement===document.body)f.focus();});
+if(PA.anim){sec.classList.remove('pa-in');num.classList.remove('pa-roll');if(PA.rise)sec.classList.remove('pa-rise');void sec.offsetWidth;sec.classList.add('pa-in');if(changed||PA.rise)num.classList.add('pa-roll');if(PA.rise)sec.classList.add('pa-rise');}
+else{sec.classList.remove('pa-in','pa-rise');num.classList.remove('pa-roll');}
+PA.anim=false;PA.rise=false;}
+function log(){paPaint(EMPLOYEES.find(e=>e.id===viewStaff));}
+function paWire(emp){const sec=document.getElementById('pv-activity');if(!sec)return;
+sec.querySelectorAll('.pa-segb').forEach(b=>b.onclick=()=>{if(b.dataset.period===selectedPeriod)return;selectedPeriod=b.dataset.period;PA.all=false;PA.anim=true;log();});
+document.getElementById('pa-info').onclick=()=>{PA.info=!PA.info;log();};
+sec.addEventListener('keydown',e=>{const t=e.target.closest&&e.target.closest('[role=radio]');if(!t)return;const dir=(e.key==='ArrowRight'||e.key==='ArrowDown')?1:(e.key==='ArrowLeft'||e.key==='ArrowUp')?-1:0;
+if(!dir&&e.key!=='Home'&&e.key!=='End')return;const g=t.closest('[role=radiogroup]'),all=[...g.querySelectorAll('[role=radio]:not([disabled])')];if(!all.length)return;e.preventDefault();e.stopPropagation();
+const i=all.indexOf(t),j=e.key==='Home'?0:e.key==='End'?all.length-1:(i+dir+all.length)%all.length,id=g.id,key=all[j].dataset.period!==undefined?'period':'role',val=all[j].dataset[key];all[j].click();
+const f=document.querySelector('#'+id+' [data-'+key+'="'+val+'"]');if(f)f.focus();});}
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.classList&&d.classList.contains('pvx-assign')&&d.open&&Date.now()>PA.skip){PA.anim=true;PA.rise=true;log();}},true);
+const originalOpen=openDrawer;openDrawer=function(id){originalOpen(id);const same=PA.quiet&&viewStaff===id;viewStaff=id;const emp=EMPLOYEES.find(e=>e.id===id);if(!emp)return;if(!same){PA.info=false;PA.all=false;}document.getElementById('drawerBody').insertAdjacentHTML('afterbegin',activityHTML(emp));paWire(emp);PA.anim=false;log();};
+function refreshActivity(){const _now=new Date();const _av=(typeof visitsLive!=='undefined'&&visitsLive&&Array.isArray(visits))?visits.filter(function(v){return v.is_active===true;}):[];document.querySelectorAll('.pv-card-count').forEach(e=>e.remove());document.querySelectorAll('.emp-card').forEach(c=>{const e=EMPLOYEES.find(e=>String(e.id)===c.dataset.id);if(!e)return;const b=document.createElement('button');b.className='pv-btn pv-card-count';b.textContent=visitsLive?core.rows(_av,e,'active','',_now).length+' active assignments':'Patient activity not connected';b.onclick=ev=>{ev.stopPropagation();openDrawer(e.id);};c.querySelector('.emp-card-body')?.appendChild(b);});if(document.getElementById('pv-activity')&&document.getElementById('drawer').classList.contains('open')){PA.quiet=true;PA.skip=Date.now()+400;try{openDrawer(viewStaff);}finally{PA.quiet=false;}}/* PVX-N509: only while it's open · PVX-N535: a refresh redraws without motion */}
 const oldRender=render;render=function(){oldRender();const count=document.getElementById('chip-all');if(count)count.textContent=employeeTotal();refreshActivity();};
 paint();refreshActivity();const count=document.getElementById('chip-all');if(count)count.textContent=employeeTotal();
 
@@ -13286,4 +13364,86 @@ body:not(.dark) .qa-btn:first-child:hover,body:not(.dark) .qa-btn:first-child:ho
 .emp-card .dept-badge{font-size:0.6875rem!important;letter-spacing:.3px!important}
 .emp-visual-kicker,.emp-visual-role,.emp-ext,.emp-status,.section-label,.chip-count,.apple-filters .chip-count,.qa-btn,.qa-label,.emp-contact-item,.emp-contact-item:last-child,.lang-menu-popover .chip .chip-count,.org-meta .dept-badge,#orgView .org-meta .dept-badge,.new-card .nc-role .dept-badge{font-size:0.6875rem!important}
 .az-let{font-size:0.75rem}
+</style>
+
+<style id="pvx-n535-css">
+/* PVX-N535 · Patient assignments, redrawn. Flat; colour means role, priority or "in the hospital now". No colour functions that older Safari lacks. */
+.pa{--pa-ink:#0F1B33;--pa-ink2:#4A6079;--pa-ink3:#5C6E86;--pa-inset:#EEF1F6;--pa-pill:#FFFFFF;--pa-line:#D5DCE8;--pa-hair:#E3E8F0;--pa-acc:#137E99;--pa-acc2:#A5CFDA;--pa-on:#23439C;--pa-focus:#0F6B82;
+--pa-pri:#23439C;--pa-pri-bg:#E4EAFB;--pa-sup:#5B3BA8;--pa-sup-bg:#EEE8FB;--pa-int:#0B5567;--pa-int-bg:#DDF1F5;--pa-tec:#17704C;--pa-tec-bg:#E3F4EC;--pa-con:#8A5200;--pa-con-bg:#FFF1D6;
+--pa-p1:#B3261E;--pa-p1-bg:#FBE5E3;--pa-p2:#7A5A00;--pa-p2-bg:#FFF1D6;--pa-p3:#17704C;--pa-p3-bg:#E3F4EC;--pa-live:#17704C;--pa-live-dot:#1E8A5E;--pa-ring:rgba(30,138,94,.2);--pa-dot-bg:#FFFFFF;
+display:flex;flex-direction:column;gap:16px;color:var(--pa-ink);font-size:0.8125rem;line-height:1.35}
+body.dark .pa{--pa-ink:#FFFFFF;--pa-ink2:#A9B8D0;--pa-ink3:#8FA0BC;--pa-inset:#0F1A31;--pa-pill:#2A3D69;--pa-line:#2B3B5C;--pa-hair:#26365A;--pa-acc:#38BDD2;--pa-acc2:#1F5E72;--pa-on:#3B63D6;--pa-focus:#7FD6E6;
+--pa-pri:#9DB8FF;--pa-pri-bg:#1B2C57;--pa-sup:#C9ABFF;--pa-sup-bg:#2C2350;--pa-int:#7FD6E6;--pa-int-bg:#12343D;--pa-tec:#5FD39B;--pa-tec-bg:#12352B;--pa-con:#FFD58A;--pa-con-bg:#3A2E12;
+--pa-p1:#FF8A80;--pa-p1-bg:#3A1A1A;--pa-p2:#F2C744;--pa-p2-bg:#3A2E12;--pa-p3:#5CC75A;--pa-p3-bg:#12352B;--pa-live:#5CC75A;--pa-live-dot:#5CC75A;--pa-ring:rgba(92,199,90,.22);--pa-dot-bg:#172440}
+html body .pvx-assign .pa.pv-activity{padding:4px 0 14px!important;color:var(--pa-ink)}
+.pa button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pa button:disabled{cursor:default;opacity:.5}
+.pa button:focus-visible,.pa a.pa-row:focus-visible{outline:2px solid var(--pa-focus);outline-offset:2px}
+.pa-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.pa-count{display:flex;flex-direction:column;gap:2px;min-width:0}
+.pa-num{font-family:ui-rounded,"SF Pro Rounded",-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;font-size:4rem;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:0;display:inline-block;align-self:flex-start;color:var(--pa-ink)}
+.pa-sayrow{display:flex;align-items:center;gap:2px;min-height:32px}.pa-say{font-size:0.9375rem;color:var(--pa-ink2)}
+.pa-week{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.pa-bars{display:flex;align-items:flex-end;gap:6px;height:64px}
+.pa-bar{display:block;width:18px;border-radius:6px 6px 3px 3px;background:var(--pa-acc2);transform-origin:bottom}
+.pa-bar.now{background:var(--pa-acc)}.pa-bar.none{background:var(--pa-line)}.pa-bar.next{background:none;border:1.5px dashed var(--pa-line);box-sizing:border-box}
+.pa-days{display:flex;gap:6px;font-size:0.6875rem;font-weight:600;color:var(--pa-ink3)}
+.pa-days b{width:18px;text-align:center;font-weight:600}.pa-days b.now{color:var(--pa-ink);font-weight:700}
+.pa-seg{position:relative;display:grid;grid-template-columns:repeat(5,1fr);background:var(--pa-inset);border-radius:10px;padding:2px;height:36px;box-sizing:border-box}
+.pa-pill{position:absolute;top:2px;bottom:2px;left:2px;width:calc((100% - 4px)/5);border-radius:8px;background:var(--pa-pill);box-shadow:0 1px 3px rgba(0,0,0,.18);transform:translateX(calc(var(--p,0)*100%));transition:transform .25s cubic-bezier(.3,.7,.2,1)}
+.pa .pa-segb{position:relative;font-size:0.8125rem;font-weight:600;color:var(--pa-ink2);border-radius:8px;transition:color .2s;min-width:0}
+.pa .pa-segb[aria-checked="true"]{color:var(--pa-ink)}
+.pa-chips{display:flex;gap:6px;flex-wrap:wrap;min-width:0}
+.pa-chips[hidden]{display:none}
+.pa .pa-chip{height:32px;padding:0 10px;white-space:nowrap;border-radius:16px;font-size:0.75rem;font-weight:600;color:var(--pa-ink2);border:1px solid var(--pa-line);transition:background .15s,color .15s,border-color .15s}
+.pa .pa-chip[aria-checked="true"]{background:var(--pa-on);border-color:var(--pa-on);color:#FFFFFF}
+.pa-chip i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;background:var(--pa-ink3)}
+.pa-chip i.all{display:none}.pa-chip i.pri{background:var(--pa-pri)}.pa-chip i.sup{background:var(--pa-sup)}.pa-chip i.int{background:var(--pa-int)}.pa-chip i.tec{background:var(--pa-tec)}.pa-chip i.con{background:var(--pa-con)}
+.pa-chip[aria-checked="true"] i{background:#FFFFFF}
+.pa .pa-info{width:32px;height:32px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:50%;color:var(--pa-focus)}
+.pa .pa-note{margin:0;font-size:0.8125rem;line-height:1.4;color:var(--pa-ink2);background:var(--pa-inset);border-radius:12px;padding:12px}
+.pa .pa-note[hidden]{display:none}
+.pa .pa-log{max-height:none;overflow:visible;margin-top:0}
+.pa-day{margin:0;font-size:0.8125rem;font-weight:700;color:var(--pa-ink2);padding:14px 0 8px;letter-spacing:0;text-transform:none}
+.pa-day:first-child{padding-top:2px}
+.pa-list{list-style:none;margin:0;padding:0}
+html body .pa .pa-log a.pa-row{display:flex;align-items:stretch;gap:12px;min-height:68px;padding:0;border:0;color:var(--pa-ink);text-decoration:none;border-radius:10px}
+.pa-rail{width:12px;flex:none;position:relative}
+.pa-rail::before{content:"";position:absolute;left:5px;top:0;bottom:0;width:2px;background:var(--pa-line);border-radius:1px}
+.pa-row.first .pa-rail::before{top:50%}.pa-row.last .pa-rail::before{bottom:50%}.pa-row.first.last .pa-rail::before{display:none}
+.pa-rail i{position:absolute;left:0;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;box-sizing:border-box;background:var(--pa-dot-bg);border:2px solid var(--pa-ink3)}
+.pa-row.live .pa-rail i{background:var(--pa-live-dot);border-color:var(--pa-live-dot);box-shadow:0 0 0 4px var(--pa-ring)}
+.pa-tile{width:44px;height:44px;flex:none;align-self:center;border-radius:13px;display:flex;align-items:center;justify-content:center;background:var(--pa-inset);color:var(--pa-ink2)}
+.pa-tile.pri{background:var(--pa-pri-bg);color:var(--pa-pri)}.pa-tile.sup{background:var(--pa-sup-bg);color:var(--pa-sup)}.pa-tile.int{background:var(--pa-int-bg);color:var(--pa-int)}.pa-tile.tec{background:var(--pa-tec-bg);color:var(--pa-tec)}.pa-tile.con{background:var(--pa-con-bg);color:var(--pa-con)}
+.pa-cell{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border-top:1px solid var(--pa-hair);padding:10px 0}
+.pa-row.first .pa-cell{border-top:0}
+.pa-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.pa-l1,.pa-l2{display:flex;align-items:center;gap:8px;min-width:0}.pa-l2{flex-wrap:wrap;row-gap:4px}
+.pa-name{font-size:1rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pa-code{margin-left:auto;font-size:0.75rem;color:var(--pa-ink3);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pa-pr{font-size:0.6875rem;font-weight:700;padding:2px 6px;border-radius:5px;flex:none}
+.pa-pr.p1{color:var(--pa-p1);background:var(--pa-p1-bg)}.pa-pr.p2{color:var(--pa-p2);background:var(--pa-p2-bg)}.pa-pr.p3{color:var(--pa-p3);background:var(--pa-p3-bg)}
+.pa-role{font-size:0.75rem;font-weight:600;padding:3px 8px;border-radius:6px;background:var(--pa-inset);color:var(--pa-ink2);white-space:nowrap;flex:none}
+.pa-role.pri{background:var(--pa-pri-bg);color:var(--pa-pri)}.pa-role.sup{background:var(--pa-sup-bg);color:var(--pa-sup)}.pa-role.int{background:var(--pa-int-bg);color:var(--pa-int)}.pa-role.tec{background:var(--pa-tec-bg);color:var(--pa-tec)}.pa-role.con{background:var(--pa-con-bg);color:var(--pa-con)}
+.pa-when{font-size:0.8125rem;color:var(--pa-ink2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pa-row.live .pa-when{color:var(--pa-live);font-weight:600}
+.pa-chev{flex:none;color:var(--pa-ink3)}
+.pa-empty{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;color:var(--pa-ink2);padding:28px 0 16px;margin:0;font-size:0.875rem}
+.pa-empty strong{font-size:1.0625rem;font-weight:600;color:var(--pa-ink)}
+.pa-empty .pa-tile{width:56px;height:56px}
+.pa .pa-more{display:block;width:100%;height:44px;margin-top:10px;border-radius:10px;border:1px solid var(--pa-line);font-size:0.875rem;font-weight:600;color:var(--pa-ink)}
+.pa .pa-segb:active,.pa .pa-chip:active,.pa .pa-info:active,.pa .pa-more:active,.pa a.pa-row:active{filter:brightness(.88)}
+@media (hover:hover){.pa a.pa-row:hover .pa-name{text-decoration:underline}}
+@media (pointer:coarse){.pa-seg{height:48px}.pa .pa-chip{height:44px;border-radius:22px;padding:0 14px}.pa .pa-info{width:44px;height:44px}.pa-sayrow{min-height:44px}}
+/* motion: only after a person changes something (pa-in), and the bars once when the section opens (pa-rise) */
+.pa-in .pa-row,.pa-in .pa-day,.pa-in .pa-empty{animation:paIn .28s ease-out backwards;animation-delay:calc(var(--i,0)*30ms)}
+.pa-roll{animation:paRoll .32s cubic-bezier(.2,.8,.2,1)}
+.pa-rise .pa-bar{animation:paRise .4s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:calc(var(--d,0)*40ms)}
+@keyframes paIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes paRoll{from{opacity:0;transform:translateY(40%)}to{opacity:1;transform:none}}
+@keyframes paRise{from{transform:scaleY(.05)}to{transform:none}}
+@keyframes paFade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.pa-in .pa-row,.pa-in .pa-day,.pa-in .pa-empty,.pa-roll{animation-name:paFade;animation-delay:0s}.pa-rise .pa-bar{animation:none}.pa-pill{transition:none}}
+@media (prefers-contrast:more){.pa{--pa-ink2:#33475E;--pa-ink3:#33475E;--pa-line:#7A8AA0;--pa-hair:#7A8AA0}body.dark .pa{--pa-ink2:#D5DEEC;--pa-ink3:#D5DEEC;--pa-line:#8FA0BC;--pa-hair:#8FA0BC}}
+@media print{.pa-seg,.pa-tools,.pa-more,.pa-chev{display:none!important}}
 </style>

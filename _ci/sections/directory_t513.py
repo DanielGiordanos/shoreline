@@ -22,10 +22,10 @@ async def s_t513(br):
 
     # ── Web views: Patient assignments leads somewhere that exists ──
     await pg.evaluate("openDrawer(1)"); await until(pg, "document.querySelector('#pv-log a,#pv-log p')", 4000); await pg.wait_for_timeout(300)
-    lk = await pg.evaluate("(()=>{const l=document.getElementById('pv-log');return l&&[[...l.querySelectorAll('a')].map(a=>a.getAttribute('href')),(l.querySelector('p')||{}).textContent||'',/Flow\\.integrated/.test(l.innerHTML)]})()")
+    lk = await pg.evaluate("(()=>{const l=document.getElementById('pv-log');return l&&[[...l.querySelectorAll('a')].map(a=>a.getAttribute('href')),(document.getElementById('pa-num')||{}).textContent+' '+(document.getElementById('pa-say')||{}).textContent,/Flow\\.integrated/.test(l.innerHTML)]})()")
     ok('an encounter in Patient assignments opens that patient in Flow (/#open=…); it linked to Flow.integrated.html, a page that isn’t on the site',
        lk and lk[0] == ['/#open=vis-t513'] and not lk[2], lk)
-    ok('the count is a line, in the right number (“1 matching encounter”, not a link to a missing page saying “1 matching encounters”)', lk and lk[1].startswith('1 matching encounter ·'), lk and lk[1])
+    ok('the count is the section’s number, not a link to a missing page (since n535: “1 in the hospital now”; it was “1 matching encounters”)', lk and lk[1] == '1 in the hospital now', lk and lk[1])
 
     # ── Boxes ──
     pa = await pg.evaluate("(()=>{const s=document.querySelector('.pvx-assign .pv-activity');if(!s)return null;const c=getComputedStyle(s);return [c.backgroundColor,c.borderTopWidth,c.borderRadius]})()")
