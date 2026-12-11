@@ -280,6 +280,18 @@ python3 _ci/stamp_command.py .
 python3 _ci/run.py . --id cc13,cc13-index
 ```
 
+## After changing Pulse's attention list, hospital alerts, who's on or what is usual (cc14)
+**Four more for Pulse (Dec 10).** Daniel: "Add the first four" of ten suggestions.
+- **Attention list** (`attnList` in `command/pulse.js`, worked out in `judge` every 5 seconds and whenever the hospital changes): his met alerts first, then what the page already marks with no rule of his: a wait over Flow's 2 hours, an OR case past its booking, an open shift running now or no doctor on (`marked` in `floor-core.js`), and on an anesthesia case no vitals for 10 minutes or a redose due. An alert of his on the same thing stands in for the mark. Each says where it comes from, has Show or Go to case, and Seen until it clears; four shown, the rest behind Show more. Only his alerts turn the tab's badge amber or raise a toast.
+- **Hospital alerts**: four more kinds in `KINDS` (`wait`, `room`, `orlate`, `docs`), judged by `ccFloor.hits` → `meets` in `floor-core.js`. Saved in the same owner document; no rule changed.
+- **Who's on now** (`staffing` in `floor-core.js`): the months of yesterday, today and tomorrow of `dsched_pub`, each listened to from sign-in. Doctors only.
+- **Now against usual** (`usual` in `floor-core.js`): the last eight weeks of visits, read once a day by `ccNow.history` in `command/now.js` and shared with Insights' Tonight; the first look at Pulse asks for it. In the building and waiting are the average at this time on the last eight of this weekday; the wait is the median of those seen by this time. Inpatients aren't compared.
+
+```
+python3 _ci/stamp_command.py .
+python3 _ci/run.py . --id cc7,cc13,cc14,cc14-layout
+```
+
 
 ## What never leaves the build machine
 - **`local_licensed.py`** needs the licensed Yakuri library. It runs when `YK_SEED` points at the licensed test release.

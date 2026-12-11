@@ -12,12 +12,19 @@
                                                         figure counts only the patients still in the building, and says so.
    - sheets      tenant_id ==, status == active         the inpatients by ward, and today's OR cases (the question Pravix OR and
                                                         Treatment Sheets ask)
-   Patients are named, as on the rest of Pulse; on the wall with initials only, the same initials. */
+   Patients are named, as on the rest of Pulse; on the wall with initials only, the same initials.
+
+   cc14 (Dec 10 2026), Daniel: "Add the first four" (the attention list, alerts for the whole hospital, who's on now, now against
+   usual). Two more things are read, and still nothing is written:
+   - dsched_pub  the months of yesterday, today, tomorrow  the published doctor schedule, listened to from sign-in: who is on
+   - visits      the last eight weeks, once a day           through command/now.js (shared with Insights' Tonight), the first
+                                                        time Pulse is looked at: what is usual at this time on this weekday */
 (function () {
   'use strict';
   var F = window.ccFloorCore, K = null, MIN = 60000, HR = 60 * MIN;
   var st = blank();
-  function blank() { return { open: null, today: null, sheets: null, offs: [], fail: {}, note: '', day: '', changed: null, at: null }; }
+  function blank() { return { open: null, today: null, sheets: null, offs: [], fail: {}, note: '', day: '', changed: null, at: null,
+    sched: {}, schedKeys: '', schedOffs: [], hist: null, histDay: '', histBusy: false, histFail: '', met: {}, five: 0 }; }
   function code(e) { return String((e && e.code) || ''); }
   function rows(q) { var out = []; q.forEach(function (d) { var x = d.data() || {}; x._id = d.id; out.push(x); }); return out; }
   function changed() { st.at = new Date(); if (st.changed) st.changed(); }
@@ -37,16 +44,60 @@
     st.offs.push(db.collection('visits').where('tenant_id', '==', T).where('is_active', '==', true).onSnapshot(function (q) { st.open = rows(q); delete st.fail.open; changed(); }, refused('open')));
     st.offs.push(db.collection('sheets').where('tenant_id', '==', T).where('status', '==', 'active').onSnapshot(function (q) { st.sheets = rows(q); delete st.fail.sheets; changed(); }, refused('sheets')));
     st.todayOff = listenToday();
+    listenSchedule();
   }
-  function stop() { st.offs.forEach(function (f) { try { f(); } catch (e) {} }); if (st.todayOff) { try { st.todayOff(); } catch (e) {} } st = blank(); }
-  /* a new day: today's question starts again from midnight */
-  function tick() { if (!K || !st.todayOff) return; if (F.iso(new Date()) !== st.day) { try { st.todayOff(); } catch (e) {} st.today = null; st.todayOff = listenToday(); } }
+  function stop() { st.offs.concat(st.schedOffs).forEach(function (f) { try { f(); } catch (e) {} }); if (st.todayOff) { try { st.todayOff(); } catch (e) {} } st = blank(); }
+  /* a new day: today's question starts again from midnight, and the schedule's months are looked at again */
+  function tick() {
+    if (!K || !st.todayOff) return;
+    if (F.iso(new Date()) !== st.day) { try { st.todayOff(); } catch (e) {} st.today = null; st.todayOff = listenToday(); listenSchedule(); }
+    var five = Math.floor(Date.now() / (5 * MIN)); if (st.five && five !== st.five && st.changed) st.changed();      /* what is usual moves with the clock: looked at again every five minutes */
+    st.five = five;
+  }
+
+  /* cc14 · the published doctor schedule: the months of yesterday, today and tomorrow (a night shift crosses midnight, and the
+     month's end), each listened to, so a schedule published again during the day shows at once */
+  function monthKey(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); }
+  function listenSchedule() {
+    var n = new Date(), keys = {}; [-1, 0, 1].forEach(function (k) { keys[monthKey(new Date(n.getFullYear(), n.getMonth(), n.getDate() + k))] = 1; });
+    var list = Object.keys(keys).sort(); if (list.join() === st.schedKeys) return;
+    st.schedOffs.forEach(function (f) { try { f(); } catch (e) {} }); st.schedOffs = []; st.schedKeys = list.join(); st.sched = {};
+    list.forEach(function (m) {
+      try {
+        st.schedOffs.push(K.db.collection('dsched_pub').doc(m).onSnapshot(function (d) {
+          var x = null; try { x = d.exists ? JSON.parse((d.data() || {}).shifts) : null; } catch (e) { x = null; }
+          st.sched[m] = Array.isArray(x) ? x : false; delete st.fail.sched; changed();      /* false: that month isn't published */
+        }, function (e) { st.sched[m] = false; st.fail.sched = /permission-denied/.test(code(e)) ? 'refused' : 'offline'; changed(); }));
+      } catch (e) { st.sched[m] = false; }
+    });
+  }
+  function staff(now) {
+    var keys = st.schedKeys ? st.schedKeys.split(',') : []; if (!keys.length || keys.some(function (m) { return st.sched[m] === undefined; })) return null;      /* not read yet */
+    var shifts = []; keys.forEach(function (m) { if (st.sched[m]) shifts = shifts.concat(st.sched[m]); });
+    return F.staffing(shifts, now, !!st.sched[monthKey(new Date(now))]);
+  }
+  /* cc14 · what is usual: the last eight weeks of visits, read once a day with Insights' forecast (command/now.js), the first time
+     Pulse is looked at */
+  function loadUsual() {
+    var day = F.iso(new Date()); if (!window.ccNow || !window.ccNow.history || st.histBusy || st.histDay === day) return;
+    st.histBusy = true;
+    window.ccNow.history(K).then(function (H) { st.hist = H.visits; st.histDay = day; st.histBusy = false; st.histFail = ''; changed(); },
+      function (e) { st.histDay = day; st.histBusy = false; st.histFail = /permission-denied/.test(code(e)) ? 'refused' : 'offline'; changed(); });
+  }
 
   /* ── the figures, worked out once per drawing ── */
   function figures(now) {
     if (st.open === null || st.sheets === null) return null;
     var visits = (st.today || []).concat(st.open || []);
-    return { b: F.building(st.open, now), d: F.toDoctor(visits, now), w: F.wards(st.sheets), o: F.orBoard(st.sheets, now), partial: st.note === 'index' || st.today === null };
+    return { b: F.building(st.open, now), d: F.toDoctor(visits, now), w: F.wards(st.sheets), o: F.orBoard(st.sheets, now), partial: st.note === 'index' || st.today === null,
+      s: staff(now), u: st.hist ? F.usual(st.hist, now) : null };
+  }
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  /* one more line on a tile: what the same figure usually is at this time on this weekday */
+  function usualLine(id, U, value, minutes) {
+    if (!U || !U.weeks || value == null) return null;
+    var n = minutes ? mins(value) : value > 0 && value < 0.5 ? 'under 1' : String(Math.round(value)), day = DAYS[U.weekday];
+    return K.h('span', { class: 'cc-stat-usual', id: id, text: U.weeks > 1 ? 'Usually ' + n + (minutes ? ' by' : ' at') + ' this time on a ' + day : n + (minutes ? ' by' : ' at') + ' this time last ' + day });
   }
   function mins(m) { if (m == null) return '—'; m = Math.round(m); var h = Math.floor(m / 60); return h ? h + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min'; }
   function plural(n, a, b) { return n + ' ' + (n === 1 ? a : b); }
@@ -54,13 +105,15 @@
   /* the tiles at the top of Pulse: the building, the waiting room, time to a doctor, the wards */
   function tiles(P, now) {
     var h = K.h, f = figures(now);
+    loadUsual();
     if (!f) return h('div', { class: 'cc-card cc-empty', id: 'ccFloorLoading', role: 'status', text: 'Connecting to Flow and Treatment Sheets…' });
+    var U = f.u;
     var stages = F.STAGES.filter(function (s) { return s !== 'Waiting' && f.b.stages[s]; }).map(function (s) { return f.b.stages[s] + ' in ' + s.toLowerCase(); });
     var wl = f.w.wards.filter(function (w) { return w.n; }).map(function (w) { return w.name + ' ' + w.n; });
     return h('div', { class: 'cc-ins-tiles is-four', id: 'ccFloorTiles' }, [
-      P.tile('ccFloorIn', 'In the building', String(f.b.total), f.b.total ? [f.b.stages.Waiting + ' waiting'].concat(stages).join(' · ') : 'No open visits in Flow', true),
-      P.tile('ccFloorWait', 'Waiting room', String(f.b.waiting.length), f.b.longest ? 'Longest ' + mins(f.b.longest.mins) + ', P' + f.b.longest.prio : 'No one waiting'),
-      P.tile('ccFloorDoc', 'Arrival to a doctor', f.d.median == null ? '—' : String(f.d.median), f.d.n ? 'Median minutes, ' + plural(f.d.n, 'patient', 'patients') + ' seen today' : 'No one seen yet today'),
+      P.tile('ccFloorIn', 'In the building', String(f.b.total), f.b.total ? [f.b.stages.Waiting + ' waiting'].concat(stages).join(' · ') : 'No open visits in Flow', true, usualLine('ccFloorInU', U, U && U.building)),
+      P.tile('ccFloorWait', 'Waiting room', String(f.b.waiting.length), f.b.longest ? 'Longest ' + mins(f.b.longest.mins) + ', P' + f.b.longest.prio : 'No one waiting', false, usualLine('ccFloorWaitU', U, U && U.waiting)),
+      P.tile('ccFloorDoc', 'Arrival to a doctor', f.d.median == null ? '—' : String(f.d.median), f.d.n ? 'Median minutes, ' + plural(f.d.n, 'patient', 'patients') + ' seen today' : 'No one seen yet today', false, usualLine('ccFloorDocU', U, U && U.toDoctor, true)),
       P.tile('ccFloorWards', 'In hospital', String(f.w.total), wl.length ? wl.join(' · ') : 'No inpatient sheets open')
     ]);
   }
@@ -128,6 +181,39 @@
       h('div', { class: 'cc-fl-x', 'aria-hidden': 'true' }, ticks),
       h('figcaption', { class: 'cc-tn-key cc-fl-key' }, [h('span', {}, [h('i', { class: 'cc-fl-sw is-urgent' }), 'Priority 1–2']), h('span', {}, [h('i', { class: 'cc-fl-sw' }), 'Priority 3–5'])])
     ]);
+  }
+
+  /* ── cc14 · who's on now: the doctors on the published schedule at this moment, the next change, and any shift left open ── */
+  var SHIFT = { day: 'Day shift', swing: 'Swing shift', night: 'Overnight' };
+  function dayWord(t, now) { var a = new Date(t), b = new Date(now), d = Math.round((new Date(a.getFullYear(), a.getMonth(), a.getDate()) - new Date(b.getFullYear(), b.getMonth(), b.getDate())) / (24 * HR)); return d === 0 ? 'today' : d === 1 ? 'tomorrow' : d === -1 ? 'yesterday' : a.toLocaleDateString('en-US', { weekday: 'long' }); }
+  function names(list) { return list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1] : list[0]; }
+  function whoCard(f, P, now) {
+    var h = K.h, S = f.s, kids;
+    if (!S) kids = [h('p', { class: 'cc-empty', role: 'status', text: st.fail.sched ? 'The doctor schedule couldn’t be read.' : 'Reading the doctor schedule…' })];
+    else if (!S.published) kids = [h('p', { class: 'cc-empty', id: 'ccFloorWhoNone', text: 'This month’s doctor schedule isn’t published in Scheduling yet, so no one can be named here.' })];
+    else {
+      var nx = S.next;
+      kids = [
+        S.on.length ? h('ul', { class: 'cc-fl-docs', id: 'ccFloorWhoList' }, S.on.map(function (d) {
+          return h('li', {}, [h('span', { class: 'cc-fl-ini', 'aria-hidden': 'true', text: d.name.replace(/^Dr\.?\s*/i, '').charAt(0).toUpperCase() }),
+            h('span', { class: 'cc-fl-who' }, [h('b', {}, [d.name, d.relief ? h('span', { class: 'cc-tag', text: 'Relief' }) : null]),
+              h('small', { text: (SHIFT[d.type] || d.label || 'Shift') + ' · since ' + P.clockTime(d.from) })]),
+            h('span', { class: 'cc-fl-when' }, [h('b', { text: 'Until ' + P.clockTime(d.until) }), h('small', { text: dayWord(d.until, now) })])]);
+        })) : h('p', { class: 'cc-ins-note is-warn', id: 'ccFloorWhoEmpty', text: 'No doctor is on the schedule right now.' }),
+        S.on.length ? h('p', { class: 'cc-note', id: 'ccFloorWhoLoad', text: plural(f.b.total, 'patient', 'patients') + ' in the building and ' + plural(f.w.total, 'inpatient', 'inpatients') + ' for ' + plural(S.on.length, 'doctor', 'doctors') + '.' }) : null,
+        h('dl', { class: 'cc-ledger cc-fl-stats', id: 'ccFloorWhoNext' }, [
+          h('div', {}, [h('dt', { text: 'Next change' }), h('dd', { text: nx ? P.clockTime(nx.at) + (dayWord(nx.at, now) === 'today' ? '' : ' ' + dayWord(nx.at, now)) : 'None in the next 24 h' })]),
+          nx && nx.starts.length ? h('div', {}, [h('dt', { text: 'Starts' }), h('dd', { text: names(nx.starts) })]) : null,
+          nx && nx.leaves.length ? h('div', {}, [h('dt', { text: 'Leaves' }), h('dd', { text: names(nx.leaves) })]) : null,
+          nx ? h('div', {}, [h('dt', { text: 'On after that' }), h('dd', { text: plural(nx.then, 'doctor', 'doctors') })]) : null
+        ])
+      ].concat(S.open.map(function (o) {
+        return h('p', { class: 'cc-ins-note is-warn cc-fl-open', 'data-open': String(o.from), text: 'Open shift, no doctor on it: ' + P.clockTime(o.from) + ' ' + dayWord(o.from, now) + ' to ' + P.clockTime(o.to) + (o.now ? ' (running now).' : '.') });
+      }));
+    }
+    return h('section', { class: 'cc-card cc-pad cc-fl', id: 'ccFloorWho', 'aria-labelledby': 'ccFloorWhoH' }, [
+      h('header', { class: 'cc-fl-head' }, [h('h3', { id: 'ccFloorWhoH', tabindex: '-1', text: 'Who’s on now' }), h('p', { class: 'cc-note', text: 'Doctors, from the published schedule' })])
+    ].concat(kids, [S && S.published ? h('p', { class: 'cc-ins-note', text: 'Doctors only: technicians aren’t on a schedule in Pravix.' }) : null]));
   }
 
   /* ── in hospital, by ward ── */
@@ -202,11 +288,38 @@
       fails.length ? h('div', { class: 'cc-banner', id: 'ccFloorFail', role: 'alert' }, [h('div', { text: (fails.some(function (k) { return st.fail[k] === 'refused'; }) ? 'Pravix refused to show ' : 'The live connection dropped for ') +
         fails.map(function (k) { return { open: 'the patients in the building', today: 'today’s visits', sheets: 'the treatment sheets' }[k]; }).join(' and ') + '.' })]) : null,
       h('div', { class: 'cc-ins-row is-2', id: 'ccFloorRow' }, [waitingCard(f, P, now), doctorCard(f, P, now)]),
-      wardsCard(f, P),
-      orCard(f, P, now)
+      h('div', { class: 'cc-ins-row cc-fl-row2', id: 'ccFloorRow2' }, [whoCard(f, P, now), wardsCard(f, P)]),
+      orCard(f, P, now),
+      st.histFail ? P.note(st.histFail === 'refused' ? 'Pravix refused to show the last eight weeks of visits, so nothing is compared with what is usual.' : 'The last eight weeks of visits couldn’t be read, so nothing is compared with what is usual.')
+        : f.u && f.u.weeks ? h('p', { class: 'cc-note', id: 'ccFloorUsualNote', text: '“Usually” is the same time on ' + (f.u.weeks > 1 ? 'the last ' + f.u.weeks + ' ' + DAYS[f.u.weekday] + 's' : 'last ' + DAYS[f.u.weekday]) + ', from Flow’s visits: who was in the building, who was still waiting, and the median wait of those seen by then. Inpatients aren’t compared.' }) : null
     ];
   }
 
-  window.ccFloor = { start: start, stop: stop, tick: tick, tiles: tiles, body: body, ready: function () { return st.open !== null && st.sheets !== null; },
+  /* cc14 · for his alerts and the attention list (command/pulse.js): what meets a rule of his, what the page already marks, and
+     the way to the thing itself */
+  function hits(rule, now) {
+    var f = figures(now); if (!f) return [];
+    var key = 'r:' + rule.id, out = F.meets(rule, f, now);
+    out.forEach(function (x) { if (x.since == null) { x.since = st.met[key] = st.met[key] || now; } });      /* a count has no start of its own: it is since Pulse first saw it */
+    if (!out.length) delete st.met[key];
+    return out;
+  }
+  function marked(now) {
+    var f = figures(now); if (!f) return [];
+    var out = F.marked(f, now), keys = {};
+    out.forEach(function (x) { keys[x.key] = 1; if (x.since == null) { x.since = st.met[x.key] = st.met[x.key] || now; } });
+    Object.keys(st.met).forEach(function (k) { if (k.indexOf('m:') === 0 && !keys[k]) delete st.met[k]; });
+    return out;
+  }
+  function go(to) {
+    var el = to[0] === 'visit' ? document.querySelector('#ccFloorWaiting [data-visit="' + String(to[1]).replace(/"/g, '') + '"]') : to[0] === 'case' ? document.querySelector('#ccFloorOR [data-case="' + String(to[1]).replace(/"/g, '') + '"]') : document.getElementById(to[1]);
+    if (!el) el = document.getElementById(to[0] === 'visit' ? 'ccFloorWaiting' : to[0] === 'case' ? 'ccFloorOR' : 'ccFloorTiles'); if (!el) return;
+    var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
+    el.setAttribute('tabindex', '-1'); try { el.focus({ preventScroll: true }); } catch (e) {}
+    el.classList.add('is-found'); setTimeout(function () { el.classList.remove('is-found'); }, 2400);
+  }
+
+  window.ccFloor = { start: start, stop: stop, tick: tick, tiles: tiles, body: body, hits: hits, marked: marked, go: go, ready: function () { return st.open !== null && st.sheets !== null; },
     state: function () { var f = figures(Date.now()); return JSON.parse(JSON.stringify({ on: st.offs.length > 0, note: st.note, fail: st.fail, open: st.open ? st.open.length : null, today: st.today ? st.today.length : null, sheets: st.sheets ? st.sheets.length : null, fig: f })); } };
 })();

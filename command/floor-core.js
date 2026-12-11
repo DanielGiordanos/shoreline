@@ -119,5 +119,113 @@
       inRoom: live.filter(function (c) { return ['inor', 'procedure', 'closing'].indexOf(c.stage) > -1; }).length, cancelled: cases.length - live.length };
   }
 
-  root.ccFloorCore = { TARGET: TARGET, STAGES: STAGES, WARDS: WARDS, OR_STEPS: OR_STEPS, building: building, toDoctor: toDoctor, wards: wards, orBoard: orBoard, median: median, iso: iso };
+  /* ── cc14 · who is on: the published doctor schedule at this moment (Daniel, Dec 10: "Who's on now. Doctors on shift from the
+     published schedule, the next shift change, and any open shift tonight"). shifts: the schedule's own rows (date, start, end,
+     hours, type, name, open, relief); have: whether this month was published. Doctors only: no one else is on a schedule in Pravix. ── */
+  var START = { day: '7:00 AM', swing: '12:00 PM', night: '7:00 PM' }, DAY = 24 * 60 * MIN;
+  function clockOf(s) {
+    var m = /^(\d{1,2})(?::(\d{2}))?\s*([AaPp])\.?[Mm]\.?$/.exec(words(s)); if (!m) return null;
+    var h = +m[1] % 12 + (/p/i.test(m[3]) ? 12 : 0), mi = +(m[2] || 0); return h < 24 && mi < 60 ? [h, mi] : null;
+  }
+  function shiftSpan(s) {
+    if (!isMap(s)) return null; var open = !!s.open || !words(s.name), d = String(s.date || ''); if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return null;
+    var y = +d.slice(0, 4), mo = +d.slice(5, 7) - 1, da = +d.slice(8, 10), a = clockOf(s.start) || clockOf(START[s.type]); if (!a) return null;
+    var from = new Date(y, mo, da, a[0], a[1]).getTime(), b = clockOf(s.end), to;
+    if (b) { to = new Date(y, mo, da, b[0], b[1]).getTime(); if (to <= from) to = new Date(y, mo, da + 1, b[0], b[1]).getTime(); }
+    else if (+s.hours > 0) to = from + +s.hours * 60 * MIN; else return null;
+    var n = words(s.name);
+    return { from: from, to: to, open: open, key: n.toLowerCase(), name: open ? '' : /^dr\.?\s/i.test(n) ? n : 'Dr. ' + n, relief: !!s.relief, label: words(s.label), type: words(s.type) };
+  }
+  function staffing(shifts, now, published) {
+    var S = (shifts || []).map(shiftSpan).filter(Boolean), named = S.filter(function (x) { return !x.open; }), by = {};
+    function onAt(t) { var o = {}; named.forEach(function (x) { if (t >= x.from && t < x.to && (!o[x.key] || x.to > o[x.key].to)) o[x.key] = x; }); return o; }
+    var cur = onAt(now);
+    Object.keys(cur).forEach(function (k) {      /* one doctor on back-to-back shifts is on until the last of them ends */
+      var x = cur[k], until = x.to, more = true;
+      while (more) { more = false; named.forEach(function (y) { if (y.key === k && y.from <= until && y.to > until) { until = y.to; more = true; } }); }
+      by[k] = { name: x.name, from: x.from, until: until, relief: x.relief, label: x.label, type: x.type };
+    });
+    var on = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return a.until - b.until || (a.name < b.name ? -1 : 1); });
+    /* the next change: the first moment in the next day when someone starts or leaves */
+    var times = {}; named.forEach(function (x) { [x.from, x.to].forEach(function (t) { if (t > now && t <= now + DAY) times[t] = 1; }); });
+    var next = null;
+    Object.keys(times).map(Number).sort(function (a, b) { return a - b; }).some(function (t) {
+      var before = onAt(t - 1), after = onAt(t);
+      var starts = Object.keys(after).filter(function (k) { return !before[k]; }).map(function (k) { return after[k].name; }).sort();
+      var leaves = Object.keys(before).filter(function (k) { return !after[k]; }).map(function (k) { return before[k].name; }).sort();
+      if (!starts.length && !leaves.length) return false;
+      next = { at: t, starts: starts, leaves: leaves, then: Object.keys(after).length }; return true;
+    });
+    var opens = S.filter(function (x) { return x.open && x.to > now && x.from <= now + DAY; }).sort(function (a, b) { return a.from - b.from; })
+      .map(function (x) { return { from: x.from, to: x.to, now: x.from <= now, label: x.label, type: x.type }; });
+    return { published: !!published, on: on, next: next, open: opens, openNow: opens.filter(function (x) { return x.now; }).length };
+  }
+
+  /* ── cc14 · now against usual (Daniel: "Each tile compared with a normal day at this hour and weekday, from the last 8 weeks").
+     For each of the last eight weeks, the same weekday at the same time on the clock: who was in the building then (arrived, and
+     not yet closed in Flow), who was still waiting (arrived, not yet moved to Exam), and the exam waits of everyone who had arrived
+     by then that day. A week counts only if Flow already had visits by then. Inpatients have no usual here: that needs every closed
+     treatment sheet of eight weeks, and isn't read. ── */
+  var WEEKS = 8;
+  function usual(visits, now) {
+    var V = [], first = Infinity, seenIds = {};
+    (visits || []).forEach(function (v) {
+      if (!v) return; var id = v._id || v.id; if (id != null) { if (seenIds[id]) return; seenIds[id] = 1; }
+      var a = time(v.arrival_time); if (!a) return; if (a < first) first = a;
+      var w = typeof v.exam_wait_min === 'number' && v.exam_wait_min >= 0 && v.exam_wait_min < 24 * 60 ? v.exam_wait_min : null;
+      V.push({ a: a, seen: time(v.exam_started_at) || (w != null ? a + w * MIN : null), out: time(v.discharged_at), wait: w });
+    });
+    var d = new Date(now), weeks = 0, b = 0, wt = 0, pool = [];
+    for (var k = 1; k <= WEEKS; k++) {
+      var t = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 7 * k, d.getHours(), d.getMinutes()).getTime();      /* on the wall clock, so a change of clocks doesn't move it */
+      var day0 = new Date(d.getFullYear(), d.getMonth(), d.getDate() - 7 * k).getTime();
+      if (first > t) continue;
+      weeks++;
+      V.forEach(function (x) {
+        if (x.a > t) return;
+        if (x.out != null && x.out > t) b++;
+        if (x.seen != null ? x.seen > t : x.out != null && x.out > t) wt++;
+        if (x.a >= day0 && x.wait != null && (x.seen == null || x.seen <= t)) pool.push(Math.round(x.wait));
+      });
+    }
+    return { weeks: weeks, weekday: d.getDay(), building: weeks ? b / weeks : null, waiting: weeks ? wt / weeks : null, toDoctor: median(pool), seen: pool.length };
+  }
+
+  /* ── cc14 · his alerts for the hospital, and what the page already marks. A rule against the figures: a list of what meets it ── */
+  var HOSPITAL_KINDS = ['wait', 'room', 'orlate', 'docs'];
+  function hm(m) { m = Math.round(m); var h = Math.floor(m / 60); return h ? h + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : '') : m + ' min'; }
+  function tm(t) { return new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+  function notStarted(c) { return ['scheduled', 'preop', 'ready'].indexOf(c.stage) > -1 && c.sched != null; }
+  /* f: { b: building, o: orBoard, s: staffing }. Each hit: { id, who (a patient's name, or ''), since, detail, go: [kind, id] } */
+  function meets(x, f, now) {
+    var out = [];
+    if (x.kind === 'wait') f.b.waiting.forEach(function (w) {
+      if (w.prio <= x.prio && now - w.at >= x.mins * MIN) out.push({ id: 'v:' + w.id, who: w.name.full, since: w.at + x.mins * MIN, go: ['visit', w.id],
+        detail: 'P' + w.prio + ', waiting since ' + tm(w.at) + ' · ' + w.room + ' · ' + (w.doctor ? 'doctor assigned' : 'no doctor yet') });
+    });
+    else if (x.kind === 'room') { if (f.b.waiting.length > x.count) out.push({ id: 'room', who: '', since: null, go: ['card', 'ccFloorWaiting'], detail: f.b.waiting.length + ' waiting now' + (f.b.longest ? ', the longest since ' + tm(f.b.longest.at) : '') }); }
+    else if (x.kind === 'orlate') f.o.cases.forEach(function (c) {
+      if (notStarted(c) && now - c.sched >= x.mins * MIN) out.push({ id: 'c:' + c.id, who: c.name.full, since: c.sched + x.mins * MIN, go: ['case', c.id],
+        detail: c.proc + ' · booked ' + tm(c.sched) + ' in ' + c.room + ' · ' + c.surgeon + ' · ' + c.label.toLowerCase() });
+    });
+    else if (x.kind === 'docs') { if (f.s && f.s.published && f.s.on.length < x.count) out.push({ id: 'docs', who: '', since: null, go: ['card', 'ccFloorWho'],
+      detail: f.s.on.length ? f.s.on.length + (f.s.on.length === 1 ? ' doctor is on: ' : ' doctors are on: ') + f.s.on.map(function (d) { return d.name; }).join(', ') : 'No doctor is on the schedule right now' }); }
+    return out;
+  }
+  /* what the page already marks, with no rule of his: Flow's own two-hour line, a case past its booking, an open shift running now */
+  function marked(f, now) {
+    var out = [];
+    f.b.waiting.forEach(function (w) { if (w.over) out.push({ key: 'm:wait:' + w.id, kind: 'wait', subject: 'v:' + w.id, who: w.name.full, text: 'Over Flow’s 2 h target', since: w.at + TARGET * MIN, go: ['visit', w.id],
+      detail: 'Waiting since ' + tm(w.at) + ' · P' + w.prio + ' · ' + w.room + ' · ' + (w.doctor ? 'doctor assigned' : 'no doctor yet') }); });
+    f.o.cases.forEach(function (c) { if (notStarted(c) && now > c.sched + 5 * MIN) out.push({ key: 'm:or:' + c.id, kind: 'orlate', subject: 'c:' + c.id, who: c.name.full, text: 'Past its booked time in ' + c.room, since: c.sched, go: ['case', c.id],
+      detail: c.proc + ' · booked ' + tm(c.sched) + ' · ' + c.surgeon + ' · ' + c.label.toLowerCase() }); });
+    if (f.s && f.s.published) {
+      f.s.open.forEach(function (o) { if (o.now) out.push({ key: 'm:open:' + o.from, kind: 'docs', subject: 'docs', who: '', text: 'An open shift is running with no doctor on it', since: o.from, go: ['card', 'ccFloorWho'], detail: tm(o.from) + ' to ' + tm(o.to) + ({ day: ' · day shift', swing: ' · swing shift', night: ' · overnight' }[o.type] || '') }); });
+      if (!f.s.on.length) out.push({ key: 'm:nodoc', kind: 'docs', subject: 'docs', who: '', text: 'No doctor is on the schedule right now', since: null, go: ['card', 'ccFloorWho'], detail: f.s.next && f.s.next.starts.length ? f.s.next.starts.join(' and ') + (f.s.next.starts.length > 1 ? ' start' : ' starts') + ' at ' + tm(f.s.next.at) : 'From the published doctor schedule' });
+    }
+    return out;
+  }
+
+  root.ccFloorCore = { TARGET: TARGET, STAGES: STAGES, WARDS: WARDS, OR_STEPS: OR_STEPS, building: building, toDoctor: toDoctor, wards: wards, orBoard: orBoard, median: median, iso: iso,
+    WEEKS: WEEKS, HOSPITAL_KINDS: HOSPITAL_KINDS, shiftSpan: shiftSpan, staffing: staffing, usual: usual, meets: meets, marked: marked, hm: hm };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -28,7 +28,7 @@
   var A = window.Anesia, K = null, NS = 'http://www.w3.org/2000/svg', MIN = 60000, LATE = 10;      /* LATE: minutes without vitals before the line says so */
   var st = blank();
   function blank() { return { recs: null, off: null, tick: 0, fail: '', at: null, was: {}, flash: {}, gone: {}, signed: {}, signedNote: '',
-    rules: null, training: false, rulesOff: null, rulesErr: '', saving: '', seen: {}, alerts: [], keys: null, evalAt: 0 }; }
+    rules: null, training: false, rulesOff: null, rulesErr: '', saving: '', seen: {}, alerts: [], keys: null, evalAt: 0, attn: [], attnSig: '' }; }
   function stop() { if (window.ccFloor) window.ccFloor.stop(); shut(true); closeEditor(true); if (st.off) { try { st.off(); } catch (e) {} } if (st.rulesOff) { try { st.rulesOff(); } catch (e) {} }
     clearInterval(st.tick); clearTimeout(saveT); st = blank(); badge(0); }
 
@@ -37,7 +37,8 @@
     st.off = K.db.collection('anesia_records').where('tenant_id', '==', K.hospital.id).where('status', 'in', ['planned', 'active', 'ended']).onSnapshot(got, lost);
     clearInterval(st.tick); st.tick = setInterval(function () { clock(Date.now()); }, 1000);
     signedToday(); listenRules();
-    if (window.ccFloor) window.ccFloor.start(kit, redraw);      /* cc13: the rest of the hospital, from the same moment */
+    if (window.ccFloor) window.ccFloor.start(kit, function () { if (st.recs) judge(Date.now()); redraw(); });      /* cc14: his alerts and the attention list look again whenever the hospital changes */
+         /* cc13: the rest of the hospital, from the same moment */
   }
   /* the board: records signed earlier today, once (the listener above never sees a signed record) */
   function signedToday() {
@@ -239,13 +240,19 @@
   var KINDS = {
     vital: { add: 'A vital past a number', mins: [0, 120] }, novitals: { add: 'No vitals written down', mins: [1, 120] },
     redose: { add: 'Antibiotic redose overdue', mins: [0, 120] }, long: { add: 'Anesthesia running long', mins: [10, 1440] },
-    recovery: { add: 'Recovery running long', mins: [10, 1440] }, checks: { add: 'Incision before the checks' }
+    recovery: { add: 'Recovery running long', mins: [10, 1440] }, checks: { add: 'Incision before the checks' },
+    /* cc14 · the hospital: Flow's waiting room, Pravix OR's bookings, the published doctor schedule */
+    wait: { add: 'A patient waiting too long', mins: [1, 720], hospital: true }, room: { add: 'A full waiting room', count: [1, 60], hospital: true },
+    orlate: { add: 'An OR case not started on time', mins: [5, 480], hospital: true }, docs: { add: 'Too few doctors on', count: [1, 12], hospital: true }
   };
+  var WAIT_PRIO = [[1, 'P1'], [2, 'P1–2'], [3, 'P1–3'], [5, 'Anyone']];
   var RULE_VITALS = ['map', 'sap', 'hr', 'rr', 'spo2', 'etco2', 'temp'];
   function ruleOk(x) {
     if (!x || typeof x !== 'object' || !KINDS[x.kind] || typeof x.id !== 'string') return false;
     var K2 = KINDS[x.kind];
     if (K2.mins && !(typeof x.mins === 'number' && x.mins >= K2.mins[0] && x.mins <= K2.mins[1])) return false;
+    if (K2.count && !(typeof x.count === 'number' && x.count >= K2.count[0] && x.count <= K2.count[1])) return false;
+    if (x.kind === 'wait' && !WAIT_PRIO.some(function (p) { return p[0] === x.prio; })) return false;
     if (x.kind === 'vital') { var V = A.VITALS[x.key]; if (RULE_VITALS.indexOf(x.key) < 0 || (x.op !== 'below' && x.op !== 'above') || typeof x.value !== 'number' || x.value < V.min || x.value > V.max) return false; }
     return true;
   }
@@ -256,6 +263,10 @@
     if (x.kind === 'redose') return x.mins ? 'Redose overdue by ' + x.mins + ' min' : 'Redose overdue';
     if (x.kind === 'long') return 'Anesthesia over ' + hm(x.mins);
     if (x.kind === 'recovery') return 'Recovery over ' + hm(x.mins);
+    if (x.kind === 'wait') return WAIT_PRIO.filter(function (p) { return p[0] === x.prio; })[0][1] + ' waiting over ' + hm(x.mins);
+    if (x.kind === 'room') return 'More than ' + x.count + ' in the waiting room';
+    if (x.kind === 'orlate') return 'OR case not started ' + hm(x.mins) + ' after its booked time';
+    if (x.kind === 'docs') return x.count === 1 ? 'No doctor on' : 'Fewer than ' + x.count + ' doctors on';
     return 'Incision before the checks';
   }
   /* a rule against one record: null, or { since, detail } */
@@ -283,37 +294,65 @@
     }
     return null;
   }
+  function whoOf(a) { return a.rec ? name(a.rec) : a.who ? floorKit().who(a.who) : ''; }
   function judge(now) {
     st.evalAt = now;
-    var out = [], keys = {}, recs = (st.recs || []).filter(function (r) { return st.training || r.kind !== 'training'; });
+    var out = [], keys = {}, recs = (st.recs || []).filter(function (r) { return st.training || r.kind !== 'training'; }), FL = window.ccFloor;
     (st.rules || []).filter(function (x) { return x.on !== false; }).forEach(function (x) {
+      if (KINDS[x.kind].hospital) { (FL ? FL.hits(x, now) : []).forEach(function (m) { var k = x.id + ':' + m.id; keys[k] = 1; out.push({ key: k, rule: x, rec: null, who: m.who, subject: m.id, since: m.since, detail: m.detail, go: m.go }); }); return; }
       recs.forEach(function (r) { var m = meets(x, r, now); if (m) { var k = x.id + ':' + r.id; keys[k] = 1; out.push({ key: k, rule: x, rec: r, since: m.since, detail: m.detail }); } });
     });
+    /* cc14 · what the page already marks, with no rule of his: Flow's two-hour line, an OR case past its booking, an open shift, and
+       on an anesthesia case no vitals for LATE minutes or a redose due. One of his alerts on the same thing stands in for it. */
+    var marks = FL ? FL.marked(now).filter(function (m) { return !out.some(function (a) { return !a.rec && a.rule.kind === m.kind && (m.kind === 'docs' ? m.key === 'm:nodoc' : a.subject === m.subject); }); }) : [];
+    recs.filter(function (r) { return r.status === 'active'; }).forEach(function (r) {
+      var v = lastOf(r.vitals), ref = v ? v.at : r.start, mine = function (kind) { return out.some(function (a) { return a.rec && a.rec.id === r.id && a.rule.kind === kind; }); };
+      if (ref && now - ref > LATE * MIN && !mine('novitals')) marks.push({ key: 'm:vit:' + r.id, rec: r, text: 'No vitals written down for ' + LATE + ' min', detail: v ? 'last written down ' + clockTime(v.at) : 'none since anesthesia began at ' + clockTime(r.start), since: ref + LATE * MIN, from: 'Anesia' });
+      var due = A.abxStatus(r, now).filter(function (a) { return a.minsLeft !== null && a.minsLeft <= 0; })[0];
+      if (due && !mine('redose')) marks.push({ key: 'm:abx:' + r.id, rec: r, text: 'Antibiotic redose due', detail: due.name + (due.dueAt ? ' was due ' + clockTime(due.dueAt) : ' is due now'), since: due.dueAt || now, from: 'Anesia' });
+    });
+    marks.forEach(function (m) { keys[m.key] = 1; });
     Object.keys(st.seen).forEach(function (k) { if (!keys[k]) delete st.seen[k]; });      /* once it clears, it can be raised again */
     out = out.filter(function (a) { return !st.seen[a.key]; }).sort(function (a, b) { return a.since - b.since; });
+    marks = marks.filter(function (m) { return !st.seen[m.key]; }).sort(function (a, b) { return a.since - b.since; });
     var was = st.keys, fresh = was ? out.filter(function (a) { return !was[a.key]; }) : [];
-    var changed = !was || out.length !== st.alerts.length || fresh.length || st.alerts.some(function (a) { return !keys[a.key] || st.seen[a.key]; });
-    st.alerts = out; st.keys = keys;
-    if (fresh.length) K.toast(fresh.length > 1 ? fresh.length + ' alerts in Pulse.' : 'Alert: ' + name(fresh[0].rec) + ' · ' + ruleText(fresh[0].rule) + '.');      /* not on the first look: that is what the strip is for */
+    var sig = marks.map(function (m) { return m.key + '|' + m.text + '|' + m.detail; }).join('\n');
+    var changed = !was || out.length !== st.alerts.length || fresh.length || st.alerts.some(function (a) { return !keys[a.key] || st.seen[a.key]; }) || sig !== st.attnSig
+      || out.some(function (a, i) { return st.alerts[i] && st.alerts[i].detail !== a.detail; });
+    st.alerts = out; st.keys = keys; st.attn = marks; st.attnSig = sig;
+    if (fresh.length) K.toast(fresh.length > 1 ? fresh.length + ' alerts in Pulse.' : 'Alert: ' + [whoOf(fresh[0]), ruleText(fresh[0].rule)].filter(Boolean).join(' · ') + '.');      /* not on the first look: that is what the list is for */
     if (changed) { badge((st.recs || []).filter(function (r) { return r.status === 'active'; }).length); return true; }
     return false;
   }
-  function alertsStrip(now) {
-    var h = K.h; if (!st.alerts.length) return null;
-    return h('section', { class: 'cc-alerts', id: 'ccPulseAlerts', 'aria-labelledby': 'ccPulseAlertsH' }, [
-      h('h2', { id: 'ccPulseAlertsH', class: 'cc-sr', text: 'Your alerts' }),
-      h('ul', {}, st.alerts.map(function (a) {
-        var card = a.rec.status === 'active' || A.inRecovery(a.rec);
-        return h('li', { class: 'cc-alert', 'data-key': a.key }, [
-          warnIco(),
-          h('div', { class: 'cc-alert-text' }, [h('b', {}, [name(a.rec), a.rec.kind === 'training' ? h('span', { class: 'cc-tag', text: 'Training' }) : null, h('span', { class: 'cc-sr', text: ': ' }), h('span', { class: 'cc-alert-rule', text: ruleText(a.rule) })]), h('small', { text: a.detail })]),
+  /* cc14 · the attention list (Daniel, Dec 10: "One short list at the top that pulls together everything already on the page that's
+     off: a wait past 2 hours, an OR case past its booked time, vitals not written down, an alert you set"). His alerts first, then
+     what the page marks anyway; each says where it comes from, goes to the thing itself, and can be put away until it clears. */
+  var FROM = { wait: 'Flow', room: 'Flow', orlate: 'Pravix OR', docs: 'Schedule' };
+  function attnList() {
+    var h = K.h, wall = K.wall ? K.wall() : null, FL = window.ccFloor;
+    var items = st.alerts.map(function (a) { return { key: a.key, rule: true, who: whoOf(a), training: !!(a.rec && a.rec.kind === 'training'), text: ruleText(a.rule), detail: a.detail, from: 'Your alert',
+        go: a.rec ? (a.rec.status === 'active' || A.inRecovery(a.rec) ? function () { toCase(a.rec.id); } : null) : a.go && FL ? function () { FL.go(a.go); } : null, goText: a.rec ? 'Go to case' : 'Show' }; })
+      .concat(st.attn.map(function (m) { return { key: m.key, rule: false, who: m.rec ? name(m.rec) : m.who ? floorKit().who(m.who) : '', training: !!(m.rec && m.rec.kind === 'training'), text: m.text, detail: m.detail, from: m.from || FROM[m.kind] || 'Pulse',
+        go: m.rec ? function () { toCase(m.rec.id); } : m.go && FL ? function () { FL.go(m.go); } : null, goText: m.rec ? 'Go to case' : 'Show' }; }));
+    var MAX = 4, more = items.length - MAX, shown = more > 0 && (wall || !st.attnAll) ? items.slice(0, MAX) : items;      /* a short list: the oldest four, the rest a press away */
+    if (!items.length) return st.recs && (!FL || FL.ready()) ? h('p', { class: 'cc-attn-none', id: 'ccPulseAttnNone' }, [tick(), 'Nothing is marked for attention right now.']) : null;
+    return h('section', { class: 'cc-alerts cc-attn', id: 'ccPulseAttn', 'aria-labelledby': 'ccPulseAttnH' }, [
+      h('header', { class: 'cc-attn-head' }, [h('h2', { id: 'ccPulseAttnH', text: 'Needs attention' }), h('span', { class: 'cc-attn-n', id: 'ccPulseAttnN', 'aria-label': items.length + (items.length === 1 ? ' item' : ' items'), text: String(items.length) })]),
+      h('ul', {}, shown.map(function (it) {
+        return h('li', { class: 'cc-alert ' + (it.rule ? 'is-rule' : 'is-mark'), 'data-key': it.key }, [
+          it.rule ? warnIco() : ring(),
+          h('div', { class: 'cc-alert-text' }, [h('b', {}, it.who ? [it.who, it.training ? h('span', { class: 'cc-tag', text: 'Training' }) : null, h('span', { class: 'cc-sr', text: ': ' }), h('span', { class: 'cc-alert-rule', text: it.text })] : [h('span', { class: 'cc-alert-rule is-alone', text: it.text })]), h('small', { text: it.detail })]),
           h('div', { class: 'cc-alert-acts' }, [
-            card ? h('button', { type: 'button', class: 'cc-btn is-quiet', onclick: function () { toCase(a.rec.id); }, text: 'Go to case' }) : null,
-            h('button', { type: 'button', class: 'cc-btn', 'data-seen': a.key, 'aria-label': 'Seen: ' + name(a.rec) + ', ' + ruleText(a.rule), onclick: function () {
-              st.seen[a.key] = 1; judge(Date.now()); K.say('Hidden until it clears.'); redraw(); var n2 = document.querySelector('[data-seen]') || document.getElementById('ccPulseRules'); if (n2) n2.focus(); }, text: 'Seen' })
+            h('span', { class: 'cc-attn-from' + (it.rule ? ' is-rule' : ''), text: it.from }),
+            it.go && !wall ? h('button', { type: 'button', class: 'cc-btn is-quiet', 'aria-label': it.goText + ': ' + [it.who, it.text].filter(Boolean).join(', '), onclick: it.go, text: it.goText }) : null,
+            wall ? null : h('button', { type: 'button', class: 'cc-btn', id: 'ccSeen-' + it.key.replace(/[^\w-]/g, '_'), 'data-seen': it.key, 'aria-label': 'Seen: ' + [it.who, it.text].filter(Boolean).join(', '), onclick: function (e) {
+              var all = [].slice.call(document.querySelectorAll('#ccPulseAttn [data-seen]')), i = all.indexOf(e.currentTarget), n2 = all[i + 1] || all[i - 1] || document.getElementById('ccPulseRules');      /* the next one keeps the focus through the redraw */
+              st.seen[it.key] = 1; judge(Date.now()); K.say('Hidden until it clears.'); if (n2) n2.focus(); redraw(); }, text: 'Seen' })
           ])
         ]);
-      }))
+      })),
+      more > 0 ? (wall ? h('p', { class: 'cc-note cc-attn-more', id: 'ccPulseAttnMore', text: 'and ' + more + ' more' })
+        : h('button', { type: 'button', class: 'cc-btn is-quiet cc-attn-more', id: 'ccPulseAttnMore', 'aria-expanded': st.attnAll ? 'true' : 'false', onclick: function () { st.attnAll = !st.attnAll; redraw(); }, text: st.attnAll ? 'Show fewer' : 'Show ' + more + ' more' })) : null
     ]);
   }
   function warnIco() { return svg(['M12 3.5l9.2 16H2.8z', 'M12 9.6v4.6', 'M12 17.2v.1'], 2); }
@@ -326,8 +365,10 @@
     st.rulesOff = rulesRef().onSnapshot(function (d) {
       if (saveT) return;      /* his own edit is on its way; it wins */
       var x = d.exists ? d.data() : null;
-      st.rules = x && Array.isArray(x.rules) ? x.rules.filter(ruleOk).slice(0, 20) : [];
-      st.training = !!(x && x.training); st.rulesErr = ''; st.keys = null;      /* a new set of rules: what is met now is shown, not announced */
+      var next = x && Array.isArray(x.rules) ? x.rules.filter(ruleOk).slice(0, 20) : [], same = st.rules !== null && JSON.stringify(next) === JSON.stringify(st.rules) && !!(x && x.training) === !!st.training;
+      st.rulesErr = '';
+      if (same) { if (ed) ed.status(); return; }      /* his own save coming back: nothing to redraw, and the field he is in keeps the focus */
+      st.rules = next; st.training = !!(x && x.training); st.keys = null;      /* a new set of rules: what is met now is shown, not announced */
       judge(Date.now()); redraw();
       if (ed) ed.paint();
     }, function (e) {
@@ -359,7 +400,11 @@
     redose: function () { return { id: rid(), kind: 'redose', mins: 0, on: true }; },
     long: function () { return { id: rid(), kind: 'long', mins: 180, on: true }; },
     recovery: function () { return { id: rid(), kind: 'recovery', mins: 120, on: true }; },
-    checks: function () { return { id: rid(), kind: 'checks', on: true }; }
+    checks: function () { return { id: rid(), kind: 'checks', on: true }; },
+    wait: function () { return { id: rid(), kind: 'wait', prio: 1, mins: 10, on: true }; },
+    room: function () { return { id: rid(), kind: 'room', count: 8, on: true }; },
+    orlate: function () { return { id: rid(), kind: 'orlate', mins: 30, on: true }; },
+    docs: function () { return { id: rid(), kind: 'docs', count: 1, on: true }; }
   };
   function num(x, field, lo, hi, label, unit) {
     var h = K.h, id = 'ccAl-' + x.id + '-' + field;
@@ -387,12 +432,18 @@
     else if (x.kind === 'redose') kids = [h('span', { class: 'cc-al-w', text: 'Antibiotic redose overdue by' }), num(x, 'mins', 0, 120, 'Minutes'), h('span', { class: 'cc-al-w', text: 'min' })];
     else if (x.kind === 'long') kids = [h('span', { class: 'cc-al-w', text: 'Anesthesia running over' }), num(x, 'mins', 10, 1440, 'Minutes'), h('span', { class: 'cc-al-w', text: 'min' })];
     else if (x.kind === 'recovery') kids = [h('span', { class: 'cc-al-w', text: 'Recovery running over' }), num(x, 'mins', 10, 1440, 'Minutes'), h('span', { class: 'cc-al-w', text: 'min' })];
+    else if (x.kind === 'wait') kids = [h('select', { class: 'cc-input cc-select', 'aria-label': 'Priority', onchange: function (e) { x.prio = +e.target.value; ed.sentence(x); changed(); } },
+        WAIT_PRIO.map(function (p) { return h('option', { value: String(p[0]), selected: p[0] === x.prio, text: p[1] }); })),
+      h('span', { class: 'cc-al-w', text: 'in the waiting room for over' }), num(x, 'mins', 1, 720, 'Minutes'), h('span', { class: 'cc-al-w', text: 'min' })];
+    else if (x.kind === 'room') kids = [h('span', { class: 'cc-al-w', text: 'More than' }), num(x, 'count', 1, 60, 'Patients'), h('span', { class: 'cc-al-w', text: 'patients in the waiting room' })];
+    else if (x.kind === 'orlate') kids = [h('span', { class: 'cc-al-w', text: 'An OR case not in the room' }), num(x, 'mins', 5, 480, 'Minutes'), h('span', { class: 'cc-al-w', text: 'min after its booked time' })];
+    else if (x.kind === 'docs') kids = [h('span', { class: 'cc-al-w', text: 'Fewer than' }), num(x, 'count', 1, 12, 'Doctors'), h('span', { class: 'cc-al-w', text: 'doctors on the published schedule' })];
     else kids = [h('span', { class: 'cc-al-w', text: 'Incision written down before the patient is confirmed or the time-out is done' })];
     var onId = 'ccAl-' + x.id + '-on';
     return h('li', { class: 'cc-al-rule' + (x.on === false ? ' is-off' : ''), 'data-rule': x.id }, [
       h('label', { class: 'cc-check', title: 'On' }, [h('input', { type: 'checkbox', id: onId, checked: x.on !== false, 'aria-label': 'On: ' + ruleText(x), onchange: function (e) { x.on = e.target.checked; e.target.closest('li').classList.toggle('is-off', !x.on); changed(); } }), h('span', { class: 'cc-tick' })]),
       h('div', { class: 'cc-al-body' }, [h('div', { class: 'cc-al-line' }, kids),
-        h('p', { class: 'cc-al-err', role: 'status' }, ['value', 'mins'].map(function (f) { return h('span', { id: 'ccAl-' + x.id + '-' + f + 'E' }); }))]),
+        h('p', { class: 'cc-al-err', role: 'status' }, ['value', 'mins', 'count'].map(function (f) { return h('span', { id: 'ccAl-' + x.id + '-' + f + 'E' }); }))]),
       h('button', { type: 'button', class: 'cc-icon cc-al-del', 'aria-label': 'Remove: ' + ruleText(x), title: 'Remove', onclick: function () {
         st.rules = st.rules.filter(function (y) { return y !== x; }); ed.paint(); changed(); var f = document.querySelector('#ccAlertsAdd button'); if (f) f.focus(); } }, [cross()])
     ]);
@@ -401,19 +452,23 @@
     if (ed || !K) return;
     var h = K.h, list = h('ul', { class: 'cc-al-list', id: 'ccAlertsList' }), state = h('p', { class: 'cc-note cc-al-state', id: 'ccAlertsState', role: 'status' });
     var x = h('button', { type: 'button', class: 'cc-btn cc-mirror-x', id: 'ccAlertsClose', 'aria-label': 'Close', title: 'Close (Esc)', onclick: function () { closeEditor(); } }, [cross()]);
-    var adds = h('div', { class: 'cc-al-add', id: 'ccAlertsAdd', role: 'group', 'aria-labelledby': 'ccAlertsAddH' }, Object.keys(KINDS).map(function (k) {
+    function addBtn(k) {
       return h('button', { type: 'button', class: 'cc-btn', 'data-add': k, onclick: function () {
         if (st.rules.length >= 20) { K.say('Twenty alerts at most.'); return; }
         var r = TEMPLATE[k](); st.rules.push(r); ed.paint(); changed();
         var f = document.querySelector('[data-rule="' + r.id + '"] input:not([type=checkbox]), [data-rule="' + r.id + '"] select, [data-rule="' + r.id + '"] input'); if (f) f.focus(); }, text: KINDS[k].add });
-    }));
-    var train = h('label', { class: 'cc-check cc-al-train' }, [h('input', { type: 'checkbox', id: 'ccAlertsTraining', checked: !!st.training, onchange: function (e) { st.training = e.target.checked; changed(); } }), h('span', { class: 'cc-tick' }), 'Training records too']);
+    }
+    var kinds = Object.keys(KINDS), adds = h('div', { id: 'ccAlertsAdd' }, [
+      h('p', { class: 'cc-al-grp', id: 'ccAlertsAddA', text: 'Anesthesia' }), h('div', { class: 'cc-al-add', role: 'group', 'aria-labelledby': 'ccAlertsAddH ccAlertsAddA' }, kinds.filter(function (k) { return !KINDS[k].hospital; }).map(addBtn)),
+      h('p', { class: 'cc-al-grp', id: 'ccAlertsAddB', text: 'The hospital' }), h('div', { class: 'cc-al-add', role: 'group', 'aria-labelledby': 'ccAlertsAddH ccAlertsAddB' }, kinds.filter(function (k) { return KINDS[k].hospital; }).map(addBtn))
+    ]);
+    var train = h('label', { class: 'cc-check cc-al-train' }, [h('input', { type: 'checkbox', id: 'ccAlertsTraining', checked: !!st.training, onchange: function (e) { st.training = e.target.checked; changed(); } }), h('span', { class: 'cc-tick' }), 'Anesthesia training records too']);
     var win = h('div', { class: 'cc-mirror-win is-form', id: 'ccAlertsWin', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ccAlertsH', 'aria-describedby': 'ccAlertsSub' }, [
       h('header', { class: 'cc-mirror-bar' }, [h('div', { class: 'cc-mirror-who' }, [h('h2', { id: 'ccAlertsH', text: 'Your alerts' }),
-        h('p', { class: 'cc-note', id: 'ccAlertsSub', text: 'Pulse stays quiet until one of these is met. They’re yours: nobody else sees them, and they change nothing in Anesia.' })]), x]),
+        h('p', { class: 'cc-note', id: 'ccAlertsSub', text: 'Pulse stays quiet until one of these is met. They’re yours: nobody else sees them, and they change nothing in any app.' })]), x]),
       h('div', { class: 'cc-al-body-scroll' }, [list,
         h('h3', { id: 'ccAlertsAddH', class: 'cc-al-h', text: 'Add an alert' }), adds, train,
-        h('p', { class: 'cc-note', text: 'A vital is judged on the readings written down: “for 5 min” means every reading has been past the number for at least 5 minutes. A redose is due when Anesia says so.' }), state])
+        h('p', { class: 'cc-note', text: 'A vital is judged on the readings written down: “for 5 min” means every reading has been past the number for at least 5 minutes. A redose is due when Anesia says so. A wait is counted from arrival in Flow; an OR case is late against the time booked in Pravix OR; doctors on are those on the published schedule.' }), state])
     ]);
     var root = h('div', { class: 'cc-mirror is-form', id: 'ccAlerts', onclick: function (e) { if (e.target === root) closeEditor(); } }, [win]);
     ed = { root: root, back: back || null,
@@ -434,13 +489,15 @@
       if (!f.length) return; var i = f.indexOf(document.activeElement);
       if (e.shiftKey && (i <= 0)) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
     });
+    ed.onDocKey = function (e) { if (e.key === 'Escape' && !root.contains(e.target)) { e.preventDefault(); closeEditor(); } };      /* Escape closes it even when the focus has fallen to the page */
+    document.addEventListener('keydown', ed.onDocKey);
     document.body.appendChild(root); document.documentElement.classList.add('cc-mirror-on');
     ed.under = ['ccBar', 'ccTabs', 'ccMain', 'ccFoot'].map(function (i) { return document.getElementById(i); }).filter(Boolean);
     ed.under.forEach(function (el) { el.inert = true; });
     ed.paint(); x.focus();
   }
   function closeEditor(quiet) {
-    if (!ed) return; var m = ed; ed = null;
+    if (!ed) return; var m = ed; ed = null; document.removeEventListener('keydown', m.onDocKey);
     (m.under || []).forEach(function (el) { el.inert = false; }); m.root.remove(); document.documentElement.classList.remove('cc-mirror-on');
     redraw();
     if (quiet) return; var b = document.getElementById('ccPulseRules'); try { (b || m.back).focus({ preventScroll: true }); } catch (e) {}
@@ -448,7 +505,7 @@
   function caseCard(r, now) {
     var h = K.h, v = lastOf(r.vitals), from = r.start || now, ev = lastOf((r.events || []).filter(function (e) { return e.kind !== 'note'; })), who = team(r, now), run = running(r, now);
     var abx = A.abxStatus(r, now).filter(function (a) { return a.minsLeft !== null; }), fresh = st.flash[r.id] && now - st.flash[r.id] < 2600;
-    var mine = st.alerts.filter(function (a) { return a.rec.id === r.id; });
+    var mine = st.alerts.filter(function (a) { return a.rec && a.rec.id === r.id; });
     return h('article', { class: 'cc-card cc-case' + (fresh ? ' is-new' : '') + (mine.length ? ' is-alert' : ''), id: 'ccCase-' + r.id, 'aria-labelledby': 'ccCase-' + r.id + 'H' }, [
       h('header', { class: 'cc-case-head' }, [
         h('div', { class: 'cc-case-who' }, [
@@ -490,7 +547,7 @@
   function agoText(ms) { var m = Math.floor(ms / MIN); return m < 1 ? 'just now' : m + ' min ago'; }
   function recoveryCard(r, now) {
     var h = K.h, rc = r.recovery, chk = lastOf(rc.checks), marks = rc.marks || {};
-    return h('article', { class: 'cc-card cc-case is-recovery' + (st.alerts.some(function (a) { return a.rec.id === r.id; }) ? ' is-alert' : ''), id: 'ccCase-' + r.id, 'aria-labelledby': 'ccCase-' + r.id + 'H' }, [
+    return h('article', { class: 'cc-card cc-case is-recovery' + (st.alerts.some(function (a) { return a.rec && a.rec.id === r.id; }) ? ' is-alert' : ''), id: 'ccCase-' + r.id, 'aria-labelledby': 'ccCase-' + r.id + 'H' }, [
       h('header', { class: 'cc-case-head' }, [
         h('div', { class: 'cc-case-who' }, [h('h3', { id: 'ccCase-' + r.id + 'H' }, [name(r), r.kind === 'training' ? h('span', { class: 'cc-tag', text: 'Training' }) : null]), h('p', { class: 'cc-note', text: about(r, now) }), r.procedure ? h('p', { class: 'cc-case-proc', text: r.procedure }) : null]),
         h('div', { class: 'cc-case-time' }, [h('span', { class: 'cc-live is-calm' }, [h('i', { 'aria-hidden': 'true' }), 'In recovery']), h('b', { 'data-since': String(rc.start), text: span(now - rc.start) }), h('span', { class: 'cc-note', text: 'anesthesia ' + span((r.end || rc.start) - (r.start || rc.start)) })])
@@ -622,7 +679,7 @@
   }
   /* the minutes move without a redraw: how long each case has run, and how long since its last vitals */
   function clock(now) {
-    if (st.recs && now - st.evalAt >= 5000 && judge(now)) { redraw(); return; }      /* his alerts, every five seconds, on any tab */
+    if (st.recs && now - st.evalAt >= 5000 && judge(now)) redraw();      /* his alerts and the attention list, every five seconds, on any tab; the minutes below move meanwhile */
     var root = document.getElementById('ccPulse'); if (!root) return;
     [].forEach.call(root.querySelectorAll('[data-since]'), function (e) { var t = span(now - +e.getAttribute('data-since')); if (e.textContent !== t) e.textContent = t; });
     [].forEach.call(root.querySelectorAll('[data-ago]'), function (e) {
@@ -675,7 +732,7 @@
     }
     var FL = window.ccFloor, FK = FL ? floorKit() : null;
     if (wall) return page([      /* the first: what is happening now */
-      alertsStrip(now),
+      attnList(),
       FL ? FL.tiles(FK, now) : null,
       h('div', { class: 'cc-ins-tiles is-four', id: 'ccPulseTiles' }, [
         tile('ccPulseNow', 'Under anesthesia now', String(active.length), active.length ? 'Longest running ' + longest : 'No one right now', true),
@@ -687,7 +744,7 @@
         : h('div', { class: 'cc-card cc-empty', id: 'ccPulseNone', text: 'No one is under anesthesia right now.' })
     ]);      /* recovery is on the Today turn */
     return page([
-      alertsStrip(now),
+      attnList(),
       FL ? FL.tiles(FK, now) : null
     ].concat(FL ? FL.body(FK, now) : [], [
       FL ? h('h2', { class: 'cc-pulse-h', id: 'ccPulseAnesH', text: 'Anesthesia' }) : null,

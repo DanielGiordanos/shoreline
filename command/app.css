@@ -1056,3 +1056,37 @@ html.cc-wall-idle .cc-wall-bar { opacity: 0; pointer-events: none; transform: tr
 .cc-or .cc-or-case.is-cancelled .cc-tb-name { text-decoration: line-through; color: var(--ink2); }
 @media (max-width: 720px) { .cc-fl-area { grid-template-columns: 40px minmax(0, 1fr); } .cc-fl-x { margin-left: 50px; } .cc-fl-wait { grid-template-columns: 34px minmax(0, 1fr); } .cc-fl-when { grid-column: 2; align-items: flex-start; text-align: left; } }
 @media (forced-colors: active) { .cc-fl-dot, .cc-fl-sw { background: CanvasText; forced-color-adjust: none; } }
+
+/* cc14 (Dec 10 2026) · Pulse: the attention list, who's on now, and what is usual on the tiles */
+.cc-attn-head { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; }
+.cc-attn-head h2 { margin: 0; font-size: 1.0625rem; line-height: 1.3; font-weight: 700; letter-spacing: -0.01em; }
+.cc-attn-n { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 7px; box-sizing: border-box; border-radius: 999px; background: var(--warn); color: #1A1300; font-size: 0.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+:root[data-theme="light"] .cc-attn-n { color: #FFFFFF; }
+.cc-alert.is-mark { border-left-color: var(--ink3); }
+.cc-alert.is-mark > .cc-ico { color: var(--ink2); }
+.cc-alert-rule.is-alone { font-weight: 700; }
+.cc-alert-rule.is-alone::before { content: none; }
+.cc-alert-acts { align-items: center; }
+.cc-attn-from { padding: 3px 10px; border-radius: 999px; background: var(--raised); color: var(--ink2); font-size: 0.75rem; font-weight: 600; white-space: nowrap; }
+.cc-attn-from.is-rule { background: transparent; box-shadow: inset 0 0 0 1px var(--warn); color: var(--ink); }
+.cc-attn-none { display: flex; align-items: center; gap: 8px; margin: 0; color: var(--ink2); font-size: 0.875rem; font-weight: 600; }
+.cc-attn-none .cc-ico { width: 18px; height: 18px; color: var(--ok); }
+.is-found { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 10px; }
+.cc-al-grp { margin: 12px 0 6px; color: var(--ink2); font-size: 0.75rem; font-weight: 700; }
+.cc-stat-usual { display: block; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); color: var(--ink2); font-size: 0.75rem; font-weight: 600; }
+.cc-tile.is-lead .cc-stat-usual { border-top-color: var(--inv-track); color: var(--inv-ink2); }
+.cc-fl-row2 { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+@media (max-width: 1100px) { .cc-fl-row2 { grid-template-columns: minmax(0, 1fr); } }
+.cc-fl-docs { list-style: none; margin: 0; padding: 0; }
+.cc-fl-docs li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.cc-fl-docs li:first-child { border-top: 0; padding-top: 2px; }
+.cc-fl-docs .cc-fl-who b { display: flex; align-items: center; gap: 8px; overflow: visible; }
+.cc-fl-ini { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--raised); color: var(--ink); font-size: 0.8125rem; font-weight: 700; }
+.cc-fl-open { margin: 0; }
+#ccFloorWho { display: flex; flex-direction: column; gap: 12px; }
+#ccFloorWho > .cc-note, #ccFloorWho > .cc-ins-note, #ccFloorWho > .cc-empty { margin: 0; }
+html.cc-wall .cc-attn-from { display: none; }
+.cc-attn ul { gap: 8px; margin-bottom: 8px; }
+.cc-attn .cc-alert { padding: 8px 12px 8px 14px; }
+.cc-attn { margin-bottom: 8px; }
+.cc-attn-more { margin: 0 0 8px; }
