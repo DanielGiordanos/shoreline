@@ -399,7 +399,79 @@
     return o;
   }
 
+  /* ── cc18 · the ultrasound queue, as Pravix Ultrasound keeps it on Flow's visit (visit.ultrasound): a case is open until it
+     is completed or the patient leaves (on Rounds, while the admission is open; admitted and not on Rounds, 48 hours). Waiting
+     is ready, next or accepted, in the queue's own order; scanning is in progress; a request still being filled in while the
+     patient sits in Flow's Ultrasound column needs information. Past 45 minutes a wait is marked, as Ultrasound marks it. ── */
+  var US_WAIT = 45;
+  function usEff(u) { return u.requestStatus || (u.status === 'requested' ? 'ready' : 'incomplete'); }
+  function usOpen(v, now) {
+    if (v.is_active === true) return true;
+    if (v.status !== 'Admitted' && v.status !== 'Hospitalized') return false;
+    if (isMap(v.rounds)) return !v.rounds.outcome;
+    var t = time(v.discharged_at || v.completed_at); return !!t && now - t < 48 * HR;
+  }
+  function ultrasound(visits, now) {
+    var seen = {}, wait = [], scan = [], info = [], done = [], crit = [];
+    (visits || []).forEach(function (v) {
+      if (!v || !isMap(v.ultrasound)) return;
+      var id = v._id || v.id; if (seen[id]) return; seen[id] = 1;
+      var u = v.ultrasound, e = usEff(u), req = time(u.requestedAt) || time(u.createdAt), row = { id: id, name: patientOf(v), prio: prio(v), at: req };
+      var fin = time(u.completedAt);
+      if (fin && iso(fin) === iso(now)) { done.push(row); row.fin = fin; row.waited = req && time(u.startedAt) ? Math.max(0, Math.round((time(u.startedAt) - req) / MIN)) : null; }
+      if (u.criticalFinding && !u.critSeenAt && fin && now - fin < 24 * HR) { row.by = words(u.performingDoctor); crit.push(row); }
+      if (e === 'completed' || !usOpen(v, now)) return;
+      if (['ready', 'next', 'accepted'].indexOf(e) > -1 && req) {
+        row.pos = typeof u.queuePosition === 'number' ? u.queuePosition : null; row.mins = Math.max(0, Math.floor((now - req) / MIN));
+        row.accepted = e === 'accepted' ? drName(u.acceptedBy) || 'a doctor' : ''; row.over = row.mins >= US_WAIT; wait.push(row);
+      } else if (e === 'in_progress') { row.start = time(u.startedAt) || req || now; row.by = drName(u.performingDoctor); scan.push(row); }
+      else if (e === 'incomplete' && v.status === 'Ultrasound') info.push(row);
+    });
+    wait.sort(function (a, b) { var na = a.pos != null, nb = b.pos != null; return na && nb ? a.pos - b.pos : na ? -1 : nb ? 1 : a.at - b.at; });
+    var w = done.map(function (r) { return r.waited; }).filter(function (m) { return m != null; });
+    return { wait: wait, scan: scan, info: info, done: done.length, median: median(w), crit: crit, over: wait.filter(function (r) { return r.over; }).length, longest: wait.reduce(function (a, r) { return Math.max(a, r.mins); }, 0) };
+  }
+
+  /* ── cc18 · Rounds, as Pravix Rounds keeps it on the visit (visit.rounds): the census is every open admission of clinical
+     kind (boarding, shelter and other holds are counted apart); a patient is rounded on when Rounds holds a review for this
+     shift. The rounds day starts at 5 AM; morning is 5 AM to 1 PM, evening 1 PM to 9 PM, overnight 9 PM to 5 AM. ── */
+  var ACUITY = ['critical', 'attention', 'stable', 'discharge'];
+  function roundsShift(now) { var h = new Date(now).getHours(); return h >= 5 && h < 13 ? 'morning' : h >= 13 && h < 21 ? 'evening' : 'overnight'; }
+  function roundsKey(now) { return iso(now - 5 * HR) + ':' + roundsShift(now); }
+  function shiftStart(now) { var d = new Date(now), h = d.getHours(); d.setMinutes(0, 0, 0); d.setHours(h >= 5 && h < 13 ? 5 : h >= 13 && h < 21 ? 13 : 21); if (h < 5) d.setDate(d.getDate() - 1); return d.getTime(); }
+  function rounds(visits, now) {
+    var key = roundsKey(now), rows = [], holds = 0;
+    (visits || []).forEach(function (v) {
+      if (!v || !isMap(v.rounds) || v.rounds.outcome || (v.status !== 'Admitted' && v.status !== 'Hospitalized')) return;
+      var r = v.rounds; if ((r.admitType || 'clinical') !== 'clinical') { holds++; return; }
+      var rev = isMap(r.review) ? r.review : {}, mine = isMap(rev[key]) ? rev[key] : null, last = null;
+      Object.keys(rev).forEach(function (k) { var x = rev[k], t = isMap(x) ? time(x.at) : null; if (t && (!last || t > last.at)) last = { at: t, by: words(x.by) }; });
+      var care = Array.isArray(r.care) ? r.care.filter(function (c) { return c && words(c.name); }) : [];
+      rows.push({ id: v._id || v.id, name: patientOf(v), loc: words(r.location) || words(v.room_id) || 'Not set', acuity: ACUITY.indexOf(r.acuity) > -1 ? r.acuity : 'stable',
+        newAdmit: !!r.newAdmit, doctor: drName(visitDoctor(v) || (care.length ? care[care.length - 1].name : '')), done: mine ? { at: time(mine.at), by: words(mine.by) } : null, last: last });
+    });
+    var todo = rows.filter(function (r) { return !r.done; }).sort(function (a, b) { return ACUITY.indexOf(a.acuity) - ACUITY.indexOf(b.acuity) || (b.newAdmit - a.newAdmit) || ((a.last ? a.last.at : 0) - (b.last ? b.last.at : 0)); });
+    return { shift: roundsShift(now), since: shiftStart(now), total: rows.length, done: rows.length - todo.length, todo: todo, holds: holds,
+      critical: todo.filter(function (r) { return r.acuity === 'critical'; }).length };
+  }
+
+  /* ── cc18 · client check-in: what clients sent from the check-in tablet or their phone (client_intakes) that the front desk
+     hasn't taken onto Flow's board or dismissed yet; flagged for urgent review, or a possible toxin, first, then the oldest. ── */
+  function checkins(docs, now) {
+    var rows = [], today = 0;
+    (docs || []).forEach(function (d) {
+      var r = d && isMap(d.record) ? d.record : d; if (!isMap(r)) return;
+      var at = time(r.submittedAt || d.submittedAt); if (at && iso(at) === iso(now)) today++;
+      if (r.status === 'completed' || r.status === 'dismissed') return;
+      var p = isMap(r.patient) ? r.patient : {}, c = isMap(r.client) ? r.client : {}, flag = !!(isMap(r.urgentReview) && r.urgentReview.flagged), tox = !!r.toxinWorkflow;
+      rows.push({ id: r.id || d._id, pet: words(p.name) || 'Unnamed', species: words(p.speciesDisplay || p.species), owner: words(c.last), at: at || now,
+        mins: at ? Math.max(0, Math.floor((now - at) / MIN)) : 0, flag: flag || tox, why: tox ? 'Possible toxin' : flag ? 'Flagged for urgent review' : '' });
+    });
+    rows.sort(function (a, b) { return (b.flag - a.flag) || a.at - b.at; });
+    return { rows: rows, today: today, flagged: rows.filter(function (r) { return r.flag; }).length };
+  }
+
   root.ccFloorCore = { TARGET: TARGET, STAGES: STAGES, WARDS: WARDS, OR_STEPS: OR_STEPS, building: building, toDoctor: toDoctor, wards: wards, orBoard: orBoard, median: median, iso: iso,
     WEEKS: WEEKS, HOSPITAL_KINDS: HOSPITAL_KINDS, shiftSpan: shiftSpan, staffing: staffing, usual: usual, meets: meets, marked: marked, hm: hm,
-    stageSince: stageSince, stuck: stuck, load: load, codes: codes, dayFlow: dayFlow, asOf: asOf, sheetsAsOf: sheetsAsOf, lastKey: lastKey, overdue: overdue };
+    stageSince: stageSince, stuck: stuck, load: load, codes: codes, dayFlow: dayFlow, asOf: asOf, sheetsAsOf: sheetsAsOf, lastKey: lastKey, overdue: overdue, ultrasound: ultrasound, rounds: rounds, roundsKey: roundsKey, checkins: checkins };
 })(typeof window !== 'undefined' ? window : globalThis);

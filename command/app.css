@@ -1168,6 +1168,18 @@ html.cc-wall .cc-attn-from { display: none; }
 .cc-fl-loadbar .is-i, .cc-fl-sw.is-i { background: #8670E8; }
 :root[data-theme="light"] .cc-fl-loadbar .is-i, :root[data-theme="light"] .cc-fl-sw.is-i { background: #6A4CE2; }
 .cc-fl-loadn { color: var(--ink); font-size: 0.9375rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+/* cc18: ultrasound, Rounds, client check-in */
+#ccFloorUsStats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 720px) { #ccFloorUsStats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.cc-fl-wait.is-two { grid-template-columns: minmax(0, 1fr) auto; }
+.cc-fl-wait.is-acu { grid-template-columns: 104px minmax(0, 1fr) auto; }
+@media (max-width: 720px) { .cc-fl-wait.is-acu { grid-template-columns: 84px minmax(0, 1fr) auto; } }
+.cc-fl-rdbar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.cc-fl-rdbar > span { display: block; height: 100%; border-radius: 4px; background: var(--fl-dot); }
+.cc-fl-acu { justify-self: start; font-size: 0.75rem; font-weight: 700; padding: 3px 8px; border-radius: 7px; border: 1.5px solid var(--line2, var(--line)); color: var(--ink2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.cc-fl-acu.is-critical { background: var(--bad-fill); border-color: transparent; color: var(--on-bad); }
+.cc-fl-acu.is-attention { border-color: var(--warn); color: var(--ink); }
+#ccFloorUsList .cc-fl-who small, #ccFloorRoundsList .cc-fl-who small, #ccFloorCheckinList .cc-fl-who small { white-space: normal; }
 /* cc17: overdue treatments */
 .cc-fl-duen { font-variant-numeric: tabular-nums; }
 #ccFloorDueWards { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }

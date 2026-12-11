@@ -23,13 +23,14 @@
   'use strict';
   var F = window.ccFloorCore, K = null, MIN = 60000, HR = 60 * MIN;
   var st = blank();
-  function blank() { return { open: null, today: null, sheets: null, offs: [], fail: {}, note: '', day: '', changed: null, at: null,
+  function blank() { return { open: null, today: null, sheets: null, census: null, intakes: null, offs: [], fail: {}, note: '', day: '', changed: null, at: null,
     sched: {}, schedKeys: '', schedOffs: [], hist: null, histDay: '', histBusy: false, histFail: '', met: {}, five: 0, rw: null }; }
   function code(e) { return String((e && e.code) || ''); }
   function rows(q) { var out = []; q.forEach(function (d) { var x = d.data() || {}; x._id = d.id; out.push(x); }); return out; }
   function changed() { st.at = new Date(); if (st.changed) st.changed(); }
   function refused(part) { return function (e) {
     if (part === 'today' && /failed-precondition/.test(code(e))) { st.today = []; st.note = 'index'; changed(); return; }
+    if (part === 'census' && /failed-precondition/.test(code(e))) { st.census = []; st.fail.census = 'index'; changed(); return; }
     st.fail[part] = /permission-denied/.test(code(e)) ? 'refused' : 'offline'; if (st[part] === null) st[part] = []; changed();
   }; }
   function startOfToday() { var d = new Date(); d.setHours(0, 0, 0, 0); return d; }
@@ -43,6 +44,9 @@
     var T = K.hospital.id, db = K.db;
     st.offs.push(db.collection('visits').where('tenant_id', '==', T).where('is_active', '==', true).onSnapshot(function (q) { st.open = rows(q); delete st.fail.open; changed(); }, refused('open')));
     st.offs.push(db.collection('sheets').where('tenant_id', '==', T).where('status', '==', 'active').onSnapshot(function (q) { st.sheets = rows(q); delete st.fail.sheets; changed(); }, refused('sheets')));
+    /* cc18: Rounds' census (every admission still open on Rounds) and what clients sent from check-in */
+    st.offs.push(db.collection('visits').where('tenant_id', '==', T).where('rounds.outcome', '==', null).onSnapshot(function (q) { st.census = rows(q); delete st.fail.census; changed(); }, refused('census')));
+    st.offs.push(db.collection('client_intakes').where('tenant_id', '==', T).onSnapshot(function (q) { st.intakes = rows(q); delete st.fail.intakes; changed(); }, refused('intakes')));
     st.todayOff = listenToday();
     listenSchedule();
   }
@@ -95,7 +99,8 @@
     var s = staff(now);
     return { now: now, rw: !!rw, b: F.building(open, now), d: F.toDoctor(visits, now), w: F.wards(st.sheets), o: F.orBoard(sheets, now), partial: st.note === 'index' || st.today === null,
       s: s, u: st.hist ? F.usual(st.hist, now) : null,
-      k: F.stuck(open, now), l: rw ? null : F.load(open, st.sheets, s), c: rw ? null : F.codes(open, st.sheets), t: F.dayFlow(visits, now), x: rw ? null : F.overdue(st.sheets, now) };
+      k: F.stuck(open, now), l: rw ? null : F.load(open, st.sheets, s), c: rw ? null : F.codes(open, st.sheets), t: F.dayFlow(visits, now), x: rw ? null : F.overdue(st.sheets, now),
+      us: rw ? null : F.ultrasound((st.open || []).concat(st.census || [], st.today || []), now), rd: rw || st.census === null ? null : F.rounds(st.census, now), ci: rw || st.intakes === null ? null : F.checkins(st.intakes, now) };
   }
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   /* one more line on a tile: what the same figure usually is at this time on this weekday */
@@ -306,6 +311,75 @@
     ]);
   }
 
+  /* ── cc18 · client check-in: sent from the tablet or a phone, not yet taken onto Flow's board ── */
+  function failLine(part, what) {
+    var x = st.fail[part]; if (!x) return null;
+    return K.h('p', { class: 'cc-empty', role: 'status', text: x === 'refused' ? 'Pravix refused to show ' + what + '.' : x === 'index' ? 'Firestore needs an index before it can show ' + what + '.' : 'The live connection dropped for ' + what + '.' });
+  }
+  function checkinCard(f, P, now) {
+    var h = K.h, C = f.ci, shown = C ? C.rows.slice(0, 6) : [];
+    return h('section', { class: 'cc-card cc-pad cc-fl', id: 'ccFloorCheckin', 'aria-labelledby': 'ccFloorCheckinH' }, [
+      h('header', { class: 'cc-fl-head' }, [h('h3', { id: 'ccFloorCheckinH', tabindex: '-1', text: 'Client check-in' }),
+        h('p', { class: 'cc-note', id: 'ccFloorCheckinSum', text: !C ? 'From the check-in tablet or a phone' : C.rows.length ? plural(C.rows.length, 'waits', 'wait') + ' for the front desk' + (C.flagged ? ', ' + C.flagged + ' flagged' : '') : plural(C.today, 'check-in', 'check-ins') + ' today, none waiting' })]),
+      failLine('intakes', 'the client check-ins') || (!C ? h('p', { class: 'cc-empty', role: 'status', text: 'Reading check-ins…' })
+        : C.rows.length ? h('ol', { class: 'cc-fl-list', id: 'ccFloorCheckinList' }, shown.map(function (r) {
+          return h('li', { class: 'cc-fl-wait is-two' + (r.flag ? ' is-over' : ''), 'data-intake': r.id }, [
+            h('span', { class: 'cc-fl-who' }, [h('b', { text: P.who(r.pet + (r.owner ? ' ' + r.owner : '')) }), h('small', { text: [r.species, r.why].filter(Boolean).join(' · ') || 'Checked in' })]),
+            h('span', { class: 'cc-fl-when' }, [h('b', { 'data-since': String(r.at), text: P.span(now - r.at) }), h('small', { text: 'sent ' + P.clockTime(r.at) })])
+          ]);
+        })) : h('p', { class: 'cc-empty', id: 'ccFloorCheckinNone', text: 'No one is waiting to be taken onto the board.' })),
+      C && C.rows.length > shown.length ? P.note(plural(C.rows.length - shown.length, 'more check-in waits', 'more check-ins wait') + ' in Flow.') : null,
+      P.note('What clients sent that the front desk hasn’t taken onto Flow’s board or dismissed yet. What they wrote stays in Flow.')
+    ]);
+  }
+
+  /* ── cc18 · the ultrasound queue: Internal Medicine's, in its own order ── */
+  function usCard(f, P, now) {
+    var h = K.h, U = f.us, shown = U.wait.slice(0, 6);
+    var stats = h('dl', { class: 'cc-fl-stages', id: 'ccFloorUsStats' }, [
+      ['Waiting', String(U.wait.length), U.wait.length ? 'longest ' + mins(U.longest) : 'no one'],
+      ['Scanning', String(U.scan.length), U.scan.length ? U.scan.map(function (r) { return r.by || 'a doctor'; }).join(', ') : 'no one'],
+      ['Done today', String(U.done), U.median != null ? 'median wait ' + mins(U.median) : 'no waits yet'],
+      ['Needs information', String(U.info.length), U.info.length ? 'request not finished' : 'none']
+    ].map(function (x) { return h('div', { 'data-us': x[0] }, [h('dt', { text: x[0] }), h('dd', {}, [h('b', { text: x[1] }), h('small', { text: x[2] })])]); }));
+    return h('section', { class: 'cc-card cc-pad cc-fl', id: 'ccFloorUs', 'aria-labelledby': 'ccFloorUsH' }, [
+      h('header', { class: 'cc-fl-head' }, [h('h3', { id: 'ccFloorUsH', tabindex: '-1', text: 'Ultrasound queue' }), h('p', { class: 'cc-note', text: 'Internal Medicine, in the queue’s own order' })]),
+      U.crit.length ? h('p', { class: 'cc-note cc-fl-over', id: 'ccFloorUsCrit', role: 'status', text: plural(U.crit.length, 'critical finding hasn’t', 'critical findings haven’t') + ' been marked seen by the requesting doctor: ' + U.crit.map(function (r) { return P.who(r.name.full); }).join(', ') + '.' }) : null,
+      stats,
+      U.wait.length ? h('ol', { class: 'cc-fl-list', id: 'ccFloorUsList' }, shown.map(function (r, i) {
+        return h('li', { class: 'cc-fl-wait' + (r.over ? ' is-over' : ''), 'data-visit': r.id }, [
+          h('span', { class: 'cc-fl-prio is-p' + r.prio, title: 'Priority ' + r.prio, text: 'P' + r.prio }),
+          h('span', { class: 'cc-fl-who' }, [h('b', { text: P.who(r.name.full) }), h('small', { text: (i ? 'Number ' + (i + 1) + ' in the queue' : 'Next') + (r.accepted ? ' · accepted by ' + r.accepted : '') })]),
+          h('span', { class: 'cc-fl-when' }, [h('b', { 'data-since': String(r.at), text: P.span(now - r.at) }), h('small', { text: 'requested ' + P.clockTime(r.at) + (r.over ? ' · over 45 min' : '') })])
+        ]);
+      })) : h('p', { class: 'cc-empty', id: 'ccFloorUsNone', text: 'No one is waiting for a scan.' }),
+      U.wait.length > shown.length ? P.note(plural(U.wait.length - shown.length, 'more patient waits', 'more patients wait') + ' in Pravix Ultrasound.') : null,
+      P.note('From Pravix Ultrasound. A wait is marked past 45 minutes, as Ultrasound marks it.')
+    ]);
+  }
+
+  /* ── cc18 · Rounds this shift: who on the census hasn't been rounded on yet ── */
+  var RSHIFT = { morning: 'Morning', evening: 'Evening', overnight: 'Overnight' }, ACU = { critical: 'Critical', attention: 'Attention', stable: 'Stable', discharge: 'Discharge ready' };
+  function roundsCard(f, P, now) {
+    var h = K.h, R = f.rd, shown = R ? R.todo.slice(0, 8) : [];
+    return h('section', { class: 'cc-card cc-pad cc-fl', id: 'ccFloorRounds', 'aria-labelledby': 'ccFloorRoundsH' }, [
+      h('header', { class: 'cc-fl-head' }, [h('h3', { id: 'ccFloorRoundsH', tabindex: '-1', text: 'Rounds this shift' }),
+        h('p', { class: 'cc-note', id: 'ccFloorRoundsSum', text: !R ? 'Pravix Rounds' : R.total ? RSHIFT[R.shift] + ' shift, since ' + P.clockTime(R.since) + ': ' + R.done + ' of ' + R.total + ' rounded on' : RSHIFT[R.shift] + ' shift: no one on the census' })]),
+      failLine('census', 'the Rounds census') || (!R ? h('p', { class: 'cc-empty', role: 'status', text: 'Reading the Rounds census…' })
+        : R.total ? h('div', { class: 'cc-fl-rdbar', role: 'img', 'aria-label': R.done + ' of ' + R.total + ' rounded on this shift' }, [h('span', { style: 'width:' + Math.round(100 * R.done / R.total) + '%' })]) : null),
+      R && R.todo.length ? h('ol', { class: 'cc-fl-list', id: 'ccFloorRoundsList' }, shown.map(function (r) {
+        return h('li', { class: 'cc-fl-wait is-acu' + (r.acuity === 'critical' ? ' is-over' : ''), 'data-visit': r.id }, [
+          h('span', { class: 'cc-fl-acu is-' + r.acuity, text: ACU[r.acuity] }),
+          h('span', { class: 'cc-fl-who' }, [h('b', { text: P.who(r.name.full) }), h('small', { text: [r.loc, r.doctor, r.newAdmit ? 'New admission' : ''].filter(Boolean).join(' · ') })]),
+          h('span', { class: 'cc-fl-when' }, r.last ? [h('b', { 'data-since': String(r.last.at), text: P.span(now - r.last.at) }), h('small', { text: 'since last rounded' + (r.last.by ? ', by ' + r.last.by : '') })]
+            : [h('b', { text: 'Not yet' }), h('small', { text: 'never rounded on' })])
+        ]);
+      })) : R && R.total ? h('p', { class: 'cc-empty', id: 'ccFloorRoundsNone', text: 'Everyone on the census has been rounded on this shift.' }) : null,
+      R && R.todo.length > shown.length ? P.note(plural(R.todo.length - shown.length, 'more patient', 'more patients') + ' not rounded on yet, in Pravix Rounds.') : null,
+      P.note('From Pravix Rounds: a patient counts once a doctor marks them reviewed for this shift. Shifts start at 5 AM, 1 PM and 9 PM.' + (R && R.holds ? ' ' + plural(R.holds, 'patient boarding or on hold isn’t', 'patients boarding or on hold aren’t') + ' counted.' : ''))
+    ]);
+  }
+
   /* ── cc17 · overdue treatments: what the Treatment Sheets board counts as past due, by ward, the oldest first ── */
   function dueCard(f, P, now) {
     var h = K.h, X = f.x, shown = X.rows.slice(0, 8);
@@ -451,12 +525,12 @@
   function body(P, now) {
     var h = K.h, f = figures(now); if (!f) return [];
     now = f.now;
-    var fails = Object.keys(st.fail).filter(function (k) { return k !== 'sched'; });
+    var fails = Object.keys(st.fail).filter(function (k) { return k !== 'sched' && k !== 'census' && k !== 'intakes'; });      /* cc18: those two say so on their own cards */
     var banner = fails.length ? h('div', { class: 'cc-banner', id: 'ccFloorFail', role: 'alert' }, [h('div', { text: (fails.some(function (k) { return st.fail[k] === 'refused'; }) ? 'Pravix refused to show ' : 'The live connection dropped for ') +
         fails.map(function (k) { return { open: 'the patients in the building', today: 'today’s visits', sheets: 'the treatment sheets' }[k]; }).join(' and ') + '.' })]) : null;
     if (f.rw) return [      /* the day rewound: what Flow, Pravix OR and the schedule wrote down by then */
       banner,
-      h('p', { class: 'cc-ins-note is-warn', id: 'ccFloorRwNote', role: 'status', text: 'The hospital as it stood at ' + stamp(now) + ', from what Flow, Pravix OR and the schedule wrote down. Priorities and doctors are as they are now. The wards, overdue treatments, code status, charges and anesthesia aren’t rewound; each anesthesia case has its own Rewind.' + (new Date(now).toDateString() === new Date().toDateString() ? '' : ' For yesterday, the OR board has only the cases whose treatment sheets are still open.') }),
+      h('p', { class: 'cc-ins-note is-warn', id: 'ccFloorRwNote', role: 'status', text: 'The hospital as it stood at ' + stamp(now) + ', from what Flow, Pravix OR and the schedule wrote down. Priorities and doctors are as they are now. The wards, overdue treatments, the ultrasound queue, Rounds, client check-in, code status, charges and anesthesia aren’t rewound; each anesthesia case has its own Rewind.' + (new Date(now).toDateString() === new Date().toDateString() ? '' : ' For yesterday, the OR board has only the cases whose treatment sheets are still open.') }),
       h('div', { class: 'cc-ins-row is-2', id: 'ccFloorRow' }, [waitingCard(f, P, now), doctorCard(f, P, now)]),
       h('div', { class: 'cc-ins-row cc-fl-row2', id: 'ccFloorRow2' }, [whoCard(f, P, now), stuckCard(f, P, now)]),
       dayCard(f, P),
@@ -465,7 +539,9 @@
     return [
       banner,
       h('div', { class: 'cc-ins-row is-2', id: 'ccFloorRow' }, [waitingCard(f, P, now), doctorCard(f, P, now)]),
+      h('div', { class: 'cc-ins-row is-2', id: 'ccFloorRow5' }, [checkinCard(f, P, now), usCard(f, P, now)]),
       h('div', { class: 'cc-ins-row cc-fl-row2', id: 'ccFloorRow2' }, [whoCard(f, P, now), wardsCard(f, P)]),
+      roundsCard(f, P, now),
       dueCard(f, P, now),
       h('div', { class: 'cc-ins-row is-2', id: 'ccFloorRow3' }, [stuckCard(f, P, now), loadCard(f, P)]),
       h('div', { class: 'cc-ins-row cc-fl-row4', id: 'ccFloorRow4' }, [dayCard(f, P), codesCard(f, P)]),
