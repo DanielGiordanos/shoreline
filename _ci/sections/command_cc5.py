@@ -87,8 +87,8 @@ async def s_cc5(br):
        and tb['said'][4].startswith('Practice Cat, Spay, training: under anesthesia since 2:30 PM'), tb['said'])
     lead = await p.evaluate("(()=>{const l=document.getElementById('ccPulseNow');return [getComputedStyle(l).backgroundColor, !!l.querySelector('.cc-tb, .cc-tl')]})()")
     ok('The lead tile stays navy and holds only its count', lead == ['rgb(16, 34, 74)', False], lead)
-    await p.evaluate("ccPulse.tick(Date.now()+10*60000)")
-    moved = await p.evaluate("[document.querySelector('.cc-tb-now').style.left, document.querySelector('.cc-tb-nowlbl').style.left, document.querySelector('[data-rec=a1] .is-surg').style.width]")
+    # the tick and the reading in one step: a repaint in between (a listener answering, the history arriving) draws the page's own time again
+    moved = await p.evaluate("(()=>{ccPulse.tick(Date.now()+10*60000);return [document.querySelector('.cc-tb-now').style.left, document.querySelector('.cc-tb-nowlbl').style.left, document.querySelector('[data-rec=a1] .is-surg').style.width]})()")
     await p.evaluate("ccPulse.tick(Date.now())")      # back to the page's own time
     ok('On the clock, now and the live bars move on by themselves', moved[0].startswith('77.0') and moved[1] == moved[0] and moved[2].endswith('%'), moved)
     await p.click('[data-rec=a1] button.cc-tb-who')
