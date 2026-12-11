@@ -247,7 +247,68 @@
   }
   function pctChange(a, b) { return b > 0 ? Math.round((a - b) / b * 100) : null; }
 
+  /* ── cc21 · what a doctor's shifts bring in against what they cost, and relief month by month (Dec 11, Daniel: "Add 5 and 6").
+     Pravix doesn't keep the hour a charge was made: charges are a sheet's total when it closes, with the doctor on the case. So
+     a shift's worth is counted by doctor, not by clock: the charges on the sheets a doctor was on, set against the hours the
+     published schedule gave them, and for a relief doctor against what those shifts cost. Staff doctors' pay isn't in Pravix.
+     Doctors are matched by last name (the schedule says "Provost", the sheet "Dr. Provost"). ── */
+  function lastKey(name) { return words(name).toLowerCase().replace(/^dr\.?\s+/, '').replace(/-/g, ' ').split(' ').pop() || ''; }
+  function drName(name) { var l = words(name).replace(/^dr\.?\s+/i, '').split(' ').pop(); return l ? 'Dr. ' + l.charAt(0).toUpperCase() + l.slice(1) : ''; }
+  function shiftWorth(sheets, shifts, fins, from, to, now) {
+    now = now || new Date();
+    var end = to < now ? to : new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), P = per(from, end), by = {}, none = { charges: 0, sheets: 0 };
+    function row(name) { var k = lastKey(name); return k ? (by[k] || (by[k] = { key: k, name: drName(name), shifts: 0, hours: 0, reliefShifts: 0, cost: 0, charges: 0, sheets: 0 })) : null; }
+    (shifts || []).forEach(function (s) {
+      if (!s || s.open || !words(s.name) || P.days.indexOf(s.date) < 0) return;
+      var r = row(s.name); r.shifts++; r.hours += num(s.hours); if (s.relief) r.reliefShifts++;
+    });
+    var rel = I.relief(shifts, fins, P);
+    Object.keys(rel.doctors).forEach(function (k) { var d = rel.doctors[k], r = row(d.name); if (r) r.cost += num(d.cost); });
+    (sheets || []).forEach(function (s) {
+      if (!s || s.status !== 'closed' || !isMap(s.charge_check)) return;
+      var at = I.toDate(s.closed_at); if (!at || at < from || at >= end) return;
+      var t = num(s.charge_check.total), r = row(doctor(s.patient));
+      if (r) { r.charges += t; r.sheets++; } else { none.charges += t; none.sheets++; }
+    });
+    var rows = Object.keys(by).map(function (k) {
+      var r = by[k]; r.relief = r.reliefShifts > 0; r.hours = cents(r.hours); r.cost = cents(r.cost); r.charges = cents(r.charges);
+      r.perHour = r.hours > 0 ? cents(r.charges / r.hours) : null; r.perDollar = r.cost > 0 ? cents(r.charges / r.cost) : null; return r;
+    }).sort(function (a, b) { return b.charges - a.charges || b.hours - a.hours || (a.name < b.name ? -1 : 1); });
+    function sum(list, f) { return cents(list.reduce(function (n, r) { return n + r[f]; }, 0)); }
+    var R = rows.filter(function (r) { return r.relief; }), S = rows.filter(function (r) { return !r.relief && r.hours > 0; });
+    function group(list) { var h = sum(list, 'hours'), c = sum(list, 'charges'), cost = sum(list, 'cost'); return { n: list.length, shifts: list.reduce(function (n, r) { return n + r.shifts; }, 0), hours: h, charges: c, cost: cost, perHour: h > 0 ? cents(c / h) : null, perDollar: cost > 0 ? cents(c / cost) : null }; }
+    return { rows: rows, relief: group(R), staff: group(S), none: { charges: cents(none.charges), sheets: none.sheets }, unpriced: rel.unpriced, days: P.days.length };
+  }
+  /* relief month by month: every month from `from` to two months past this one. A month's cost is what its published schedule
+     prices (worked so far, and still booked); its charges are those on the cases of that month's relief doctors, for the months
+     whose closed sheets were read (sheetsFrom on). */
+  function reliefMonths(sheets, shifts, fins, published, from, sheetsFrom, now) {
+    now = now || new Date();
+    var out = [], todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1), curKey = monthKeyOf(now);
+    for (var d = new Date(from.getFullYear(), from.getMonth(), 1), stop = new Date(now.getFullYear(), now.getMonth() + 3, 1); d < stop; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+      var mo = monthOf(d), pub = !published || published.indexOf(mo.key) > -1, o = { key: mo.key, label: monthLabel(mo.key), short: monthLabel(mo.key, true), when: mo.key < curKey ? 'past' : mo.key === curKey ? 'now' : 'ahead', published: pub,
+        cost: null, spent: null, booked: null, shifts: 0, hours: 0, budget: null, charges: null, perDollar: null, unpriced: 0 };
+      if (pub) {
+        var whole = I.relief(shifts, fins, per(mo.start, mo.end)), worked = o.when === 'ahead' ? null : I.relief(shifts, fins, per(mo.start, o.when === 'now' ? todayEnd : mo.end));
+        o.cost = whole.total; o.shifts = whole.shifts; o.hours = whole.hours; o.budget = whole.budget; o.unpriced = whole.unpriced;
+        o.spent = worked ? worked.total : 0; o.booked = cents(whole.total - o.spent);
+        if (o.when !== 'ahead' && sheetsFrom && mo.start >= sheetsFrom) {
+          var keys = {}; Object.keys((worked || whole).doctors).forEach(function (k) { keys[lastKey((worked || whole).doctors[k].name)] = 1; });
+          var c = 0; (sheets || []).forEach(function (s) {
+            if (!s || s.status !== 'closed' || !isMap(s.charge_check)) return; var at = I.toDate(s.closed_at); if (!at || at < mo.start || at >= mo.end || at >= todayEnd) return;
+            if (keys[lastKey(doctor(s.patient))]) c += num(s.charge_check.total);
+          });
+          o.charges = cents(c); o.perDollar = o.spent > 0 ? cents(c / o.spent) : null;
+        }
+      }
+      out.push(o);
+    }
+    var ahead = out.filter(function (m) { return m.published && m.when !== 'past'; });
+    return { months: out, booked: cents(ahead.reduce(function (n, m) { return n + m.booked; }, 0)), bookedShifts: null,
+      max: out.reduce(function (n, m) { return Math.max(n, m.cost || 0); }, 0) };      /* the bars are on the scale of the costliest month; a budget far above it is in the table */
+  }
+
   root.ccMoneyCore = { DISCOUNT: DISCOUNT, CORRECTIONS: CORRECTIONS, WINDOWS: WINDOWS, MIN_DAYS: MIN_DAYS,
     weeks: weeks, leaks: leaks, giveaways: giveaways, reasons: reasons, forecast: forecast, target: target, monthOf: monthOf, monthName: monthName, reach: reach, service: service, doctor: doctor,
-    monthLabel: monthLabel, monthKeyOf: monthKeyOf, cutOf: cutOf, monthFigs: monthFigs, movers: movers, pctChange: pctChange, FLOOR: FLOOR };
+    monthLabel: monthLabel, monthKeyOf: monthKeyOf, cutOf: cutOf, monthFigs: monthFigs, movers: movers, pctChange: pctChange, FLOOR: FLOOR, shiftWorth: shiftWorth, reliefMonths: reliefMonths };
 })(typeof window !== 'undefined' ? window : globalThis);

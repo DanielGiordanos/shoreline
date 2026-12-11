@@ -39,13 +39,15 @@
   function load(id, again) {
     if (st.busy || (st.got[id] && !again)) return;
     var mine = st.turn, now = new Date(), win = C.weeks(id, now), span = C.reach(win, now), db = K.db, T = K.hospital.id;
-    var R = { win: win, at: now, reads: 0, notes: {}, sheets: [], shifts: [], fins: {}, published: [] };
+    var R = { win: win, at: now, reads: 0, notes: {}, sheets: [], shifts: [], fins: {}, published: [], span: span };
     st.busy = id; st.fail = '';
     var days = []; for (var d = span.from; d < span.to; d = I.addDays(d, 1)) days.push(I.dayKey(d));
     var pSheets = byValues(K.db.collection('sheets').where('tenant_id', '==', T).where('status', '==', 'closed'), 'closed_on', days, R).then(function (L) {
       var seen = {}; L.forEach(function (s) { if (!seen[s._id]) { seen[s._id] = 1; R.sheets.push(s); } });
     });
-    var ms = [C.monthOf(now, 1), C.monthOf(now)], years = {};
+    /* cc21: the schedule of every month the weeks touch, and of the two months ahead (relief already booked): one small record each */
+    var ms = [], years = {};
+    for (var m0 = new Date(span.from.getFullYear(), span.from.getMonth(), 1), m1 = new Date(now.getFullYear(), now.getMonth() + 3, 1); m0 < m1; m0 = new Date(m0.getFullYear(), m0.getMonth() + 1, 1)) ms.push(C.monthOf(m0));
     ms.forEach(function (m) { years[m.y] = 1; });
     var pPub = Promise.all(ms.map(function (m) {
       return db.collection('dsched_pub').doc(m.key).get().then(function (s) {
@@ -79,6 +81,7 @@
   }
   function figures(R) {
     return { leak: C.leaks(R.sheets, R.win), give: C.giveaways(R.sheets, R.win),
+             worth: C.shiftWorth(R.sheets, R.shifts, R.fins, R.win.start, R.win.end, R.at), relm: C.reliefMonths(R.sheets, R.shifts, R.fins, R.published, R.span.from, R.span.from, R.at),
              fc: C.forecast(R.sheets, R.shifts, R.fins, R.at, st.targets || {}, R.published) };
   }
 
@@ -198,6 +201,58 @@
     ];
   }
   function nowSigOf() { var FL = window.ccFloor, m = FL && FL.money ? FL.money(Date.now()) : null; return m ? JSON.stringify([m.over.map(function (r) { return [r.id, r.tone, r.est.cur]; }), m.exposure, m.charges, m.deposits, m.auth.map(function (r) { return [r.id, r.auth.status]; }), m.census, m.noEst, m.authN]) : ''; }
+
+  /* ── cc21 · what each doctor's shifts bring in, and relief month by month ── */
+  function worthCard(F, R) {
+    var h = K.h, W = F.worth, rows = W.rows.filter(function (r) { return r.hours > 0 || r.charges > 0; }), rl = W.relief, sf = W.staff;
+    var say = rl.cost > 0 ? 'Relief doctors cost ' + M(rl.cost) + ' and their cases brought in ' + M(rl.charges) + ': ' + (rl.perDollar != null ? '$' + rl.perDollar.toFixed(2) + ' for each $1.' : '') : rl.n ? 'Relief shifts in these weeks have no price on the schedule.' : 'No relief doctor worked in these weeks.';
+    var body = !rows.length ? [U.empty('No published shifts or closed sheets with a doctor in these weeks.')] : [
+      h('p', { class: 'cc-mo-say', id: 'ccMoWorthSay', text: say }),
+      h('dl', { class: 'cc-ledger', id: 'ccMoWorthVs' }, [
+        h('div', {}, [h('dt', { text: 'Relief doctors, charges per scheduled hour' }), h('dd', { text: rl.perHour != null ? M(rl.perHour) : '—' })]),
+        h('div', {}, [h('dt', { text: 'Staff doctors, charges per scheduled hour' }), h('dd', { text: sf.perHour != null ? M(sf.perHour) : '—' })])]),
+      h('div', { class: 'cc-mo-scroll' }, [h('table', { class: 'cc-ins-table cc-mo-worth', id: 'ccMoWorthTable' }, [
+        h('thead', {}, [h('tr', {}, ['Doctor', 'Shifts', 'Hours', 'Charges on their cases', 'Per hour', 'Cost', 'For each $1'].map(function (t) { return h('th', { scope: 'col', text: t }); }))]),
+        h('tbody', {}, rows.slice(0, 14).map(function (r) {
+          return h('tr', { 'data-doc': r.key }, [h('th', { scope: 'row' }, [r.name, r.relief ? h('span', { class: 'cc-mo-tag', text: 'Relief' }) : null]),
+            h('td', { text: r.shifts ? U.nf(r.shifts) : '—' }), h('td', { text: r.hours ? U.nf(r.hours) : '—' }), h('td', { text: M(r.charges) }), h('td', { text: r.perHour != null ? M(r.perHour) : '—' }),
+            h('td', { text: r.relief ? (r.cost > 0 ? M(r.cost) : 'No price') : 'Not in Pravix' }), h('td', { text: r.perDollar != null ? '$' + r.perDollar.toFixed(2) : '—' })]);
+        }))])]),
+      rows.length > 14 ? U.note(U.plural(rows.length - 14, 'more doctor', 'more doctors') + '.') : null,
+      W.none.sheets ? U.note(M(W.none.charges) + ' on ' + U.plural(W.none.sheets, 'sheet', 'sheets') + ' with no doctor on it isn’t in the table.') : null
+    ];
+    return h('section', { class: 'cc-card cc-pad', id: 'ccMoWorth', 'aria-labelledby': 'ccMoWorthH' }, [
+      h('h3', { id: 'ccMoWorthH', text: 'What each doctor’s shifts bring in' }),
+      h('p', { class: 'cc-note', text: 'Charges on the sheets a doctor was on, against their hours on the published schedule, ' + R.win.label.replace(/^The /, 'the ') + '.' })
+    ].concat(body, [U.note('Pravix doesn’t keep the hour a charge was made, so this is by doctor, not by shift on the clock. A sheet’s charges count when it closes, for the doctor on the case. Staff doctors’ pay isn’t in Pravix.')]));
+  }
+  function reliefCard(F) {
+    var h = K.h, X = F.relm, ms = X.months, any = ms.some(function (m) { return m.published && m.shifts; });
+    var body = !any ? [U.empty('No relief shift on a published schedule in these months.')] : [
+      h('div', { class: 'cc-mo-lead' }, [h('span', { class: 'cc-stat-label', text: 'Relief already booked, from tomorrow on' }), h('b', { class: 'cc-mo-big', id: 'ccMoRelmBooked', text: M(X.booked) }),
+        h('span', { class: 'cc-stat-sub', id: 'ccMoRelmSub', text: ms.filter(function (m) { return m.when !== 'past' && m.published && m.booked > 0; }).map(function (m) { return m.short + ' ' + M(m.booked); }).join(' · ') || 'Nothing is booked on a published schedule yet.' })]),
+      h('ul', { class: 'cc-mo-months', id: 'ccMoRelmBars', 'aria-hidden': 'true' }, ms.map(function (m) {
+        var w = function (v) { return (X.max > 0 ? Math.max(0, Math.min(100, v / X.max * 100)) : 0).toFixed(1) + '%'; };
+        return h('li', { class: 'is-' + m.when }, [h('span', { class: 'cc-mo-mname', text: m.short }),
+          h('span', { class: 'cc-mo-mtrack' }, m.published ? [h('i', { class: 'is-spent', style: 'width:' + w(m.spent) }), h('i', { class: 'is-booked', style: 'width:' + w(m.booked) }), m.budget && m.budget <= X.max ? h('u', { style: 'left:' + w(m.budget) }) : null] : []),
+          h('span', { class: 'cc-mo-mval', text: m.published ? M(m.cost) : 'Not published' })]);
+      })),
+      h('p', { class: 'cc-mo-key', 'aria-hidden': 'true' }, [h('span', { class: 'is-spent', text: 'Worked' }), h('span', { class: 'is-booked', text: 'Booked' }), ms.some(function (m) { return m.budget && m.budget <= X.max; }) ? h('span', { class: 'is-budget', text: 'The schedule’s monthly budget' }) : null]),
+      h('div', { class: 'cc-mo-scroll' }, [h('table', { class: 'cc-ins-table', id: 'ccMoRelmTable' }, [
+        h('thead', {}, [h('tr', {}, ['Month', 'Relief shifts', 'Worked', 'Still booked', 'Budget', 'Charges on relief doctors’ cases', 'For each $1'].map(function (t) { return h('th', { scope: 'col', text: t }); }))]),
+        h('tbody', {}, ms.map(function (m) {
+          return h('tr', { 'data-month': m.key }, [h('th', { scope: 'row', text: m.label + (m.when === 'now' ? ' (so far)' : '') })].concat(!m.published ? [h('td', { colspan: '6', text: 'Schedule not published' })] : [
+            h('td', { text: U.nf(m.shifts) }), h('td', { text: m.when === 'ahead' ? '—' : M(m.spent) }), h('td', { text: m.when === 'past' ? '—' : M(m.booked) }),
+            h('td', { text: m.budget ? M(m.budget) + (m.cost > m.budget ? ', over by ' + M(m.cost - m.budget) : '') : '—' }),
+            h('td', { text: m.charges != null ? M(m.charges) : '—' }), h('td', { text: m.perDollar != null ? '$' + m.perDollar.toFixed(2) : '—' })]));
+        }))])]),
+      ms.some(function (m) { return m.unpriced; }) ? U.note('Some relief shifts have no rate on the schedule, so they cost nothing here.') : null
+    ];
+    return h('section', { class: 'cc-card cc-pad', id: 'ccMoRelm', 'aria-labelledby': 'ccMoRelmH' }, [
+      h('h3', { id: 'ccMoRelmH', text: 'Relief, month by month' }),
+      h('p', { class: 'cc-note', text: 'Each published schedule’s relief shifts at the schedule’s rates, with approved bonuses; and what is already booked ahead.' })
+    ].concat(body, [U.note('Charges are those on the cases of that month’s relief doctors. The months shown follow the weeks picked above.')]));
+  }
 
   function forecastCard(F, R) {
     var h = K.h, fc = F.fc, ch = fc.charges, rl = fc.relief, now = R.at, mo = C.monthName(fc.month, now), lm = C.monthName(ch.last.month, now);
@@ -637,7 +692,7 @@
     return page([
       st.fail ? h('div', { class: 'cc-banner', id: 'ccMoFail', role: 'alert' }, [h('div', { text: st.fail + ' These are the figures from ' + K.when(R.at) + '.' })]) : null,
     ].concat(nowCards(), [
-      forecastCard(F, R), compareCard(), leakCard(F, R), giveCard(F),
+      forecastCard(F, R), worthCard(F, R), reliefCard(F), compareCard(), leakCard(F, R), giveCard(F),
       h('section', { class: 'cc-card cc-pad cc-ins-how', id: 'ccMoHow', 'aria-labelledby': 'ccMoHowH' }, [
         h('h3', { id: 'ccMoHowH', text: 'What these figures are' }),
         h('ul', { class: 'cc-plain-list' }, [
