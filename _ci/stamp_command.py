@@ -1,0 +1,38 @@
+"""Writes the ?v= of the Command Center's files (cc1, Dec 8 2026).
+
+  python3 _ci/stamp_command.py .           after a change to command/*.js, command/app.css or assets/pvx-config.js
+  python3 _ci/stamp_command.py . --check   says whether every address is current (the suite runs this: command_cc1)
+
+A file's address carries the start of its SHA-256, as Flow's do (n383), so a changed file is a new address and no
+browser or service worker keeps serving the old one. Two files name the others:
+  command/index.html         names command/boot.js, app.css, settings.js, app.js and assets/pvx-config.js
+  assets/pvx-appearance.js   names assets/pvx-config.js (it loads it on every staff page)
+"""
+import sys, os, re, hashlib
+
+NAMES = {'command/index.html': ['command/boot.js', 'command/app.css', 'command/settings.js', 'command/app.js', 'assets/pvx-config.js'],
+         'assets/pvx-appearance.js': ['assets/pvx-config.js']}
+
+
+def stamp(site, write=True):
+    """returns the list of addresses that were stale"""
+    stale = []
+    for holder, files in NAMES.items():
+        p = os.path.join(site, holder); t = open(p, encoding='utf-8').read(); new = t
+        for f in files:
+            v = hashlib.sha256(open(os.path.join(site, f), 'rb').read()).hexdigest()[:10]
+            found = re.findall(r'/' + re.escape(f) + r'\?v=([0-9a-f]{10})', new)
+            if not found: stale.append(f'{holder}: {f} is not named with a ?v='); continue
+            if any(x != v for x in found): stale.append(f'{holder}: {f} should be ?v={v}, is ?v={found[0]}')
+            new = re.sub(r'(/' + re.escape(f) + r'\?v=)[0-9a-f]{10}', r'\g<1>' + v, new)
+        if write and new != t: open(p, 'w', encoding='utf-8').write(new)
+    return stale
+
+
+if __name__ == '__main__':
+    site = sys.argv[1] if len(sys.argv) > 1 else '.'
+    check = '--check' in sys.argv
+    stale = stamp(site, write=not check)
+    if check:
+        print('\n'.join(stale) if stale else 'Command Center: every ?v= is current.'); sys.exit(1 if stale else 0)
+    print(f'Command Center: {len(stale)} address(es) updated.' if stale else 'Command Center: nothing to update.')

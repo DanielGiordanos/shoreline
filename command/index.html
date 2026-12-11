@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<!-- Pravix Command Center (cc1, Dec 8 2026): the owner's page. No inline script runs here, nothing loads from another
+     site, and the page talks only to Pravix's own sign-in and database. The page itself holds no data: what it shows
+     comes from Firestore, whose rules give it to the owner alone.
+     The one address at google.com is the Firestore library's own check of the connection (a 1-pixel image it asks for
+     when its channel to the database fails); without it the library can't tell "no network" from "no database".
+     In Safari the sign-in library also asks for Google's script for pop-up sign-ins (apis.google.com). Pravix signs in
+     with a password, so the policy refuses that script on purpose; Safari notes the refusal in its console. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://www.google.com/images/cleardot.gif; connect-src https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0D1730">
+<title>Command Center · Pravix</title>
+<link rel="icon" href="/assets/img/favicon.png">
+<script src="/assets/pvx-appearance.js?v=110011ea35"></script>
+<script src="/command/boot.js?v=b5c0041dae"></script>
+<link rel="stylesheet" href="/command/app.css?v=91f660a792">
+</head>
+<body>
+<a class="cc-skip" href="#ccMain">Skip to content</a>
+<header class="cc-bar" id="ccBar">
+  <a class="cc-brand" href="/command/" aria-label="Pravix Command Center">
+    <img class="cc-brand-icon" src="/assets/img/pvx-icon-dark.png" alt="" width="26" height="25">
+    <img class="cc-brand-word" src="/assets/img/pvx-mark-dark.png" alt="" width="87" height="22">
+  </a>
+  <span class="cc-bar-sep" aria-hidden="true"></span>
+  <span class="cc-bar-title">Command Center</span>
+  <span class="cc-hospital" id="ccHospital" hidden></span>
+  <span class="cc-grow"></span>
+  <span class="cc-owner-only" id="ccOwnerOnly" hidden>
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="10" height="6.5" rx="1.6"/><path d="M5.3 7V5.2a2.7 2.7 0 0 1 5.4 0V7"/></svg>
+    <span>Owner only</span>
+  </span>
+  <button type="button" class="cc-icon-btn theme-toggle" id="ccTheme" aria-label="Switch to light appearance">
+    <svg class="cc-theme-sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.6v1.6M8 12.8v1.6M1.6 8h1.6M12.8 8h1.6M3.5 3.5l1.1 1.1M11.4 11.4l1.1 1.1M3.5 12.5l1.1-1.1M11.4 4.6l1.1-1.1"/></svg>
+    <svg class="cc-theme-moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13.2 9.7A5.6 5.6 0 0 1 6.3 2.8a5.6 5.6 0 1 0 6.9 6.9z"/></svg>
+  </button>
+  <span class="cc-me" id="ccMe" hidden>
+    <span class="cc-avatar" id="ccAvatar" aria-hidden="true"></span>
+    <span class="cc-me-name" id="ccMeName"></span>
+  </span>
+  <button type="button" class="cc-logout" id="ccLogout" hidden aria-label="Log out">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.2 5.3H7.1A2.1 2.1 0 0 0 5 7.4v9.2a2.1 2.1 0 0 0 2.1 2.1h3.1"/><path d="M12.6 8.7 16 12l-3.4 3.3"/><path d="M8.9 12H16"/></svg>
+    <span>Log out</span>
+  </button>
+</header>
+<nav class="cc-tabs" id="ccTabs" aria-label="Command Center sections" hidden>
+  <a href="#home" data-view="home">Home</a>
+  <a href="#settings" data-view="settings">Settings<span class="cc-count" id="ccStagedCount" hidden></span></a>
+  <a href="#activity" data-view="activity">Activity</a>
+</nav>
+<main id="ccMain" tabindex="-1">
+  <section class="cc-gate" id="ccGate" aria-labelledby="ccGateTitle">
+    <div class="cc-card cc-gate-card">
+      <h1 id="ccGateTitle">Command Center</h1>
+      <p class="cc-note" id="ccGateText">Opening…</p>
+      <span class="cc-spin" id="ccGateSpin" role="status" aria-label="Opening"></span>
+      <form id="ccSignIn" hidden novalidate>
+        <div class="cc-field"><label for="ccEmail">Email</label><input class="cc-input" id="ccEmail" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+        <div class="cc-field"><label for="ccPassword">Password</label><input class="cc-input" id="ccPassword" type="password" autocomplete="current-password" required></div>
+        <p class="cc-err" id="ccSignInErr" role="alert"></p>
+        <div class="cc-actions"><button type="submit" class="cc-btn is-primary" id="ccSignInGo">Sign in</button></div>
+      </form>
+      <div class="cc-actions" id="ccGateRetry" hidden>
+        <button type="button" class="cc-btn is-primary" id="ccGateTry">Try again</button>
+        <button type="button" class="cc-btn" id="ccGateRetryOut">Log out</button>
+      </div>
+      <div class="cc-actions" id="ccGateOut" hidden>
+        <a class="cc-btn" href="/">Open Flow</a>
+        <button type="button" class="cc-btn" id="ccGateLogout">Sign in with another account</button>
+      </div>
+    </div>
+  </section>
+  <div class="cc-view" id="ccView" hidden></div>
+</main>
+<p class="cc-foot" id="ccFoot" hidden>Pravix Command Center · Foundation</p>
+<div class="cc-sr" id="ccLive" aria-live="polite"></div>
+
+<dialog class="cc-sheet" id="ccConfirm" aria-labelledby="ccConfirmTitle">
+  <form method="dialog" id="ccConfirmForm">
+    <h2 id="ccConfirmTitle"></h2>
+    <p class="cc-note" id="ccConfirmText"></p>
+    <ul class="cc-sheet-list" id="ccConfirmList"></ul>
+    <p class="cc-err" id="ccConfirmErr" role="alert"></p>
+    <div class="cc-actions is-end">
+      <button type="button" class="cc-btn" id="ccConfirmCancel">Cancel</button>
+      <button type="submit" class="cc-btn is-primary" id="ccConfirmGo"></button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="cc-sheet" id="ccPass" aria-labelledby="ccPassTitle">
+  <form method="dialog" id="ccPassForm" novalidate>
+    <h2 id="ccPassTitle"></h2>
+    <p class="cc-note" id="ccPassText"></p>
+    <div class="cc-field"><label for="ccPassInput">Password</label><input class="cc-input" id="ccPassInput" type="password" autocomplete="current-password" required></div>
+    <p class="cc-err" id="ccPassErr" role="alert"></p>
+    <div class="cc-actions is-end">
+      <button type="button" class="cc-btn" id="ccPassCancel"></button>
+      <button type="submit" class="cc-btn is-primary" id="ccPassGo">Continue</button>
+    </div>
+  </form>
+</dialog>
+
+<noscript><p class="cc-empty">The Command Center needs JavaScript.</p></noscript>
+<script src="/assets/vendor/firebase-10.12.5/firebase-app-compat.js"></script>
+<script src="/assets/vendor/firebase-10.12.5/firebase-firestore-compat.js"></script>
+<script src="/assets/vendor/firebase-10.12.5/firebase-auth-compat.js"></script>
+<script src="/assets/pvx-config.js?v=f842a9323b"></script>
+<script src="/command/settings.js?v=07aad13520"></script>
+<script src="/command/app.js?v=5e10ecdea9"></script>
+</body>
+</html>

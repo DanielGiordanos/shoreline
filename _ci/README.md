@@ -16,7 +16,7 @@ python3 tests/run.py SITE --list                 # what there is, with its tags
 - Screenshots go to `--shots`.
 - A section that fails is run once more on its own. If it passes then, it's reported as **flaky** (a warning), not as a failure.
 
-**Apps:** anesia, treatment, flow, or, sgvp, kura, checkin, directory, scheduling, forms, grid, yakuri, topbar.
+**Apps:** anesia, treatment, flow, or, sgvp, kura, checkin, directory, scheduling, forms, grid, yakuri, topbar, command.
 
 **Topics:** layout, typography, motion, color, accessibility, dark-mode, icons, materials, branding, menus, toolbars, sheets-alerts, search, drag-drop, writing, charts, sharing, feedback, notifications, data-entry, calendar, drugs, offline, sign-in, printing, behaviour.
 
@@ -95,6 +95,19 @@ python3 _ci/seal_csp.py . --check    # says whether the page is sealed
 - An inline `on…=` handler can't be sealed and won't run: add a listener in a script instead.
 - Only Flow's page has the policy. Rounds, Treatment and the other apps are unchanged.
 - **A check that reads Flow's source** uses `core.flow_code()`: the page and its five files as one text. `core.flow_style('pvx-n184-css')` gives one style block by the id it had.
+
+## After changing the Command Center (cc1)
+**Where it is.** `/command/` is the owner's page: `index.html` (markup only: its content policy allows no inline script), `boot.js`, `app.css`, `settings.js` (the list of settings it can change) and `app.js`. The settings reader every staff page loads is `assets/pvx-config.js`; `assets/pvx-appearance.js` loads it, as it loads the account card and the reviewer guard.
+
+```
+python3 _ci/stamp_command.py .            # after a change to any of those files: writes their ?v=
+python3 _ci/stamp_command.py . --check    # says whether every ?v= is current
+python3 _ci/run.py . --app command        # its checks (cc1, cc1-reader), Chromium; add --engine webkit
+```
+- **The `?v=`.** Each file's address carries the start of its SHA-256, in `command/index.html` and, for the reader, in `assets/pvx-appearance.js`. `cc1` fails first if a stamp was missed, and names this tool.
+- **Waiting in a check.** The page's policy has no `'unsafe-eval'`, which Playwright's `wait_for_function` (and so `until`) needs to poll inside the page. On this page use the `wait(pg, js)` in `sections/command_cc1.py`, which asks from outside.
+- **A new setting** is one entry in `command/settings.js`, plus `pvxConfig.get('its.id', builtInValue)` where an app uses it. The built-in value is the fallback, so a setting nobody has published changes nothing.
+- **The rules** for `pvx_config/{hospital}` (live settings, change log, draft) are checked in the emulator: `security/command-center.test.cjs`, in the same run as the other rule tests. Publishing them is the manual "Publish Firestore rules" action, as for every rules change; until then the page says "The Command Center can't save yet" and staff pages keep their built-in values.
 
 ## What never leaves the build machine
 - **`local_licensed.py`** needs the licensed Yakuri library. It runs when `YK_SEED` points at the licensed test release.
