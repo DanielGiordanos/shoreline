@@ -184,11 +184,12 @@
     var max = days.reduce(function (a, d) { return Math.max(a, v.byDay[d]); }, 0), top = days.filter(function (d) { return v.byDay[d] === max; })[0];
     var rest = max ? 'Most in a day: ' + nf(max) + ', on ' + dayLabel(top, true) + '.' : 'No arrivals in this period.';
     var live = h('p', { class: 'cc-sr', id: 'ccInsDay', 'aria-live': 'polite', text: rest });
-    var chip = h('span', { class: 'cc-chip', id: 'ccInsChip', 'aria-hidden': 'true' }, [h('b'), h('small')]), on = null, said = false, topCol = null;
+    var chip = h('span', { class: 'cc-chip', id: 'ccInsChip', 'aria-hidden': 'true' }, [h('b'), h('small')]), on = null, said = false, topCol = null, noted = [];
     var cols = days.map(function (d, i) {
       var c = v.byDay[d], col = h('span', { class: 'cc-day', 'data-day': d, 'data-n': String(c), 'data-i': String(i) }, [
         h('i', { style: 'height:' + (max ? Math.max(c ? 3 : 0, Math.round(c / max * 100)) : 0) + '%' + (rise ? ';animation-delay:' + Math.min(i * (dense ? 5 : 14), 420) + 'ms' : '') })]);
       if (max && d === top) topCol = col;
+      var nts = window.ccMore ? window.ccMore.notesIn(d, d) : []; if (nts.length) { col.appendChild(window.ccMore.mark(nts)); noted = noted.concat(nts); }      /* cc15: his notes on that day */
       return col;
     });
     function light(col, named) {
@@ -219,7 +220,8 @@
           return h('span', { text: text });
         }))
       ]),
-      live
+      live,
+      window.ccMore ? window.ccMore.legend(noted, 'ccInsDaysNotes') : null
     ];
   }
   function dayTable(v, per) {
@@ -308,7 +310,7 @@
   }
 
   function view(kit) {
-    K = kit;
+    K = kit; if (window.ccMore) window.ccMore.use(K);      /* cc15: his notes, the scorecards switch, the beds he counts */
     var h = K.h, id = st.per, R = st.got[id], busy = st.busy === id, per = R ? R.per : C.period(id, new Date());
     if (!R && !st.busy && !st.fail) { load(id); busy = st.busy === id; }
     var key = K.peopleKey();
@@ -323,6 +325,7 @@
             h('select', { id: 'ccInsPer', disabled: !!st.busy, onchange: function (e) { st.per = e.target.value; st.fail = ''; K.draw(); } },
               C.PERIODS.map(function (p) { return h('option', { value: p[0], selected: p[0] === id, text: p[1] }); })), icon('chevron')]),
           h('button', { type: 'button', class: 'cc-pill', id: 'ccInsAgain', disabled: !!st.busy, onclick: function () { load(st.per, true); } }, [icon('again'), h('span', { text: busy ? 'Counting…' : 'Count again' })]),
+          window.ccMore ? window.ccMore.button('ccInsNotes') : null,
           h('button', { type: 'button', class: 'cc-pill', id: 'ccInsExport', disabled: !F, onclick: function () { if (st.got[st.per]) exportCsv(st.got[st.per]); } }, [icon('share'), h('span', { text: 'Export CSV' })])
         ])
       ]),
@@ -359,6 +362,7 @@
              or.total ? or.done / or.total : null)
       ]),
       window.ccNow ? window.ccNow.checks(K) : null,      /* cc10: the safety checks, week by week */
+      window.ccMore ? window.ccMore.ahead() : null,      /* cc15: the next 14 days of staffing */
 
       h('div', { class: 'cc-ins-row is-wide' }, [
         card('ccInsArrivals', 'Through the door', 'From Flow, by arrival time', [h('div', { class: 'cc-ins-body' }, dayChart(v, per, rise).concat([
@@ -421,6 +425,8 @@
         ])])
       ]),
 
+      window.ccMore ? window.ccMore.stays(R) : null,      /* cc15: length of stay and census */
+      window.ccMore ? window.ccMore.score(R) : null,      /* cc15: doctor scorecards, off until he turns them on */
       h('section', { class: 'cc-card cc-pad cc-ins-how', id: 'ccInsHow', 'aria-labelledby': 'ccInsHowH' }, [
         h('h3', { id: 'ccInsHowH', text: 'What these figures are' }),
         h('ul', { class: 'cc-plain-list' }, [
@@ -437,7 +443,7 @@
   window.ccInsightsUI = function (kit) { if (!K) K = kit; return { tile: tile, card: card, bars: bars, note: note, empty: empty, icon: icon, nf: nf, plural: plural, pct: pct, still: still }; };
 
   window.ccViews = window.ccViews || {};
-  window.ccViews.insights = { label: 'Insights', view: view, reset: function () { fresh(); if (window.ccNow) window.ccNow.reset(); } };
+  window.ccViews.insights = { label: 'Insights', view: view, reset: function () { fresh(); if (window.ccNow) window.ccNow.reset(); if (window.ccMore) window.ccMore.reset(); }, lock: function () { if (window.ccMore) window.ccMore.closeEditor(true); } };
   window.ccInsights = {
     state: function () { var R = st.got[st.per]; return JSON.parse(JSON.stringify({ per: st.per, busy: st.busy, fail: st.fail, loaded: Object.keys(st.got), reads: R ? R.reads : 0, notes: R ? R.notes : {}, fig: R && R.fig ? R.fig : null })); },
     csv: function () { var R = st.got[st.per]; return R && R.fig ? C.csv(sheetRows(R)) : ''; }

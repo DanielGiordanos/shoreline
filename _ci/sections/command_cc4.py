@@ -263,7 +263,7 @@ async def s_cc4(br):
             ok(f'{name}: at a desk the hours run across, and the five tiles are one row', across == [True, 0, True, 1], across)
         if touch:
             pills = await p.evaluate("[...document.querySelectorAll('#ccIns .cc-pill, #ccIns .cc-tile, #ccIns .cc-more > summary')].map(l=>{const r=l.getBoundingClientRect();return [Math.round(r.width),Math.round(r.height)]}).filter(x=>x[0]<44||x[1]<44)")
-            ok(f'{name}: everything pressed is finger-sized', taps == [] and pills == [] and await p.evaluate("document.querySelectorAll('#ccIns .cc-pill, #ccIns .cc-tile').length") == 8, [taps, pills])
+            ok(f'{name}: everything pressed is finger-sized', taps == [] and pills == [] and await p.evaluate("document.querySelectorAll('#ccIns .cc-pill, #ccIns .cc-tile').length") == 9, [taps, pills])      # cc15: the Notes button is the ninth
             turned = await p.evaluate("(()=>{const c=[...document.querySelectorAll('#ccInsHeat .cc-heat-grid i')],r=x=>x.getBoundingClientRect();return [Math.round(r(c[1]).left-r(c[0]).left),r(c[1]).top>r(c[0]).top,r(c[24]).left>r(c[0]).left,Math.round(r(c[24]).top-r(c[0]).top)]})()")
             ok(f'{name}: on a phone the week runs across and the day runs down', turned == [0, True, True, 0], turned)
             await go(p, 'activity'); await p.wait_for_timeout(250)

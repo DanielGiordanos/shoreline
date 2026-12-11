@@ -292,6 +292,20 @@ python3 _ci/stamp_command.py .
 python3 _ci/run.py . --id cc7,cc13,cc14,cc14-layout
 ```
 
+## After changing stays, staffing ahead, scorecards or notes on charts (cc15)
+**Four more for Insights (Dec 10).** Daniel: "Length of stay and census", "Staffing ahead", "Doctor scorecards, turned on by you […] off by default", "Notes on charts". `command/more-core.js` (the figures) and `command/more.js` (his preferences, the cards, the notes window, the marks).
+- **His preferences** are one more owner-only document, `pvx_config/{hospital}/owner/insights`: `notes` (≤ 200, `{id, date, text}`), `scorecards` (bool), `beds` (0 to 500, 0 = not set). Rules and 3 emulator tests added. Listened to from the first look at Insights or Money.
+- **Stays and census** use the period's sheets Insights already read; inpatient = off the outpatient board. The usual stay is the 75th percentile of a service's stays (four or more), else the hospital's. No patient is named.
+- **Staffing ahead** (`ahead`): the next 14 nights as Tonight works one out, from `ccNow.history` plus the published months and rates the 14 days touch, once a day.
+- **Scorecards** (`scorecards`): by the doctor on the sheet; anesthesia records reach a doctor through `sheet_id`. Not built at all on the wall or in the CSV.
+- **Notes** are marked by `ccMore.mark` / `marksFor` on the arrivals, census, safety-check, pace and weekly charts, each with a list in words (`legend`).
+
+```
+python3 _ci/stamp_command.py .
+python3 _ci/run.py . --id cc15,cc15-layout
+cd security && npx --yes firebase-tools@13.29.1 emulators:exec --only firestore --project demo-pravix-security "node command-center.test.cjs"
+```
+
 
 ## What never leaves the build machine
 - **`local_licensed.py`** needs the licensed Yakuri library. It runs when `YK_SEED` points at the licensed test release.

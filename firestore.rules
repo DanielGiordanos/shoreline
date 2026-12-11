@@ -958,7 +958,10 @@ match /client_intakes/{docId} {
       match /owner/{doc} {
         // Money (cc11, Dec 9 2026): his monthly charges target, {targets: {'yyyy-mm': dollars}}, at most three years of
         // months. The same kind of thing: his alone, a preference, never deleted.
-        allow read: if ccOwner(hospital) && doc in ['alerts', 'money'];
+        // Insights (cc15, Dec 10 2026): his notes on the charts ("price change", "new hire": a date and a line each, at most
+        // 200), whether the doctor scorecards are shown (off until he turns them on), and the number of inpatient beds he
+        // counts the hospital as having (0: not set). The same kind of thing again: his alone, a preference, never deleted.
+        allow read: if ccOwner(hospital) && doc in ['alerts', 'money', 'insights'];
         allow create, update: if ccOwner(hospital) && doc == 'alerts'
           && request.resource.data.keys().hasOnly(['rules', 'training', 'updated_at', 'updated_by_uid'])
           && request.resource.data.rules is list
@@ -970,6 +973,15 @@ match /client_intakes/{docId} {
           && request.resource.data.keys().hasOnly(['targets', 'updated_at', 'updated_by_uid'])
           && request.resource.data.targets is map
           && request.resource.data.targets.size() <= 36
+          && request.resource.data.updated_at == request.time
+          && request.resource.data.updated_by_uid == request.auth.uid;
+        allow create, update: if ccOwner(hospital) && doc == 'insights'
+          && request.resource.data.keys().hasOnly(['notes', 'scorecards', 'beds', 'updated_at', 'updated_by_uid'])
+          && request.resource.data.notes is list
+          && request.resource.data.notes.size() <= 200
+          && request.resource.data.scorecards is bool
+          && request.resource.data.beds is int
+          && request.resource.data.beds >= 0 && request.resource.data.beds <= 500
           && request.resource.data.updated_at == request.time
           && request.resource.data.updated_by_uid == request.auth.uid;
         allow delete: if false;
