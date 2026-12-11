@@ -78,7 +78,7 @@ async def s_cc9(br):
     lbl = await p.evaluate("document.querySelector('#ccTonight .cc-tn-plot').getAttribute('aria-label')")
     ok('The chart says itself in words', lbl.startswith('Tonight, hour by hour. 5 PM: 0 pets, 1 doctor; ') and '8 PM: 2 pets, 1 doctor, busier than usual for each doctor' in lbl, lbl[:160])
     st = await p.evaluate("ccNow.state().fc.read")
-    ok("It read the visits of eight weeks once and three months of schedule", st == 72 + 3, st)
+    ok("It read the visits of eight weeks (and, since cc14, the day before them) once and three months of schedule", st == 73 + 3, st)
     ok('No script failed, and the content policy refused nothing', e == [] and await p.evaluate("window.__csp") == [], e)
     await p.click('#ccWallBtn'); await p.click('[data-wall="2"]'); await p.wait_for_timeout(500)
     w = await p.evaluate("(()=>{const n=document.getElementById('ccNow'),t=document.getElementById('ccInsTiles');return [!!n&&!!n.getClientRects().length,!!t&&!!t.getClientRects().length,!document.querySelector('#ccNow details').getClientRects().length]})()")

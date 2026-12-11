@@ -97,7 +97,7 @@ async def s_cc4(br):
 
     # 2 · the page opens on this month and counts it
     ok('Insights follows Home and Pulse, and opens counting this month', await wait(p, READY, 8000)
-       and await p.evaluate("[...document.querySelectorAll('#ccTabs a')].map(a=>a.textContent.trim()).join()") == 'Home,Pulse,Insights,People,Roles,Settings,Activity'
+       and await p.evaluate("[...document.querySelectorAll('#ccTabs a')].map(a=>a.textContent.trim()).join()") == 'Home,Pulse,Insights,Money,People,Roles,Settings,Activity'
        and await p.evaluate("document.querySelector('#ccTabs [aria-current=page]').textContent") == 'Insights'
        and await p.evaluate("document.title") == 'Insights · Command Center · Pravix'
        and await p.evaluate(TXT, 'ccInsSub') == 'VCA Shoreline · December 2026, so far' and await p.evaluate("document.getElementById('ccInsPer').value") == 'month', await p.evaluate(TXT, 'ccInsSub'))

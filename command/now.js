@@ -34,14 +34,17 @@
   function stopLive() { if (st.off) { try { st.off(); } catch (e) {} } st.off = null; }
   function redraw() { if (K && K.view() === 'insights') K.draw(); }
 
-  /* ── tonight: reading, once a day ── */
-  function loadForecast(again) {
-    var now = new Date(), day = C.dayKey(new Date(C.night(now.getTime()).from));
-    if (st.busy || (st.fcDay === day && !again)) return;
-    st.busy = true; st.fcFail = '';
+  /* ── the last eight weeks: Flow's visits and the published schedule of their months, read once a day and shared.
+     Tonight's forecast reads it; so does Pulse, for what is usual at this hour (cc14). One read serves both. ── */
+  var hist = { day: '', p: null };
+  function history(kit, again) {
+    if (kit) K = kit;
+    var now = new Date(), day = C.dayKey(now);
+    if (hist.p && hist.day === day && !again) return hist.p;
     var db = K.db, T = K.hospital.id, ms = C.months(now.getTime()), have = [], shifts = [], vis = [];
+    var from = new Date(Math.min(C.since(now.getTime()).getTime(), new Date(now.getFullYear(), now.getMonth(), now.getDate() - 57).getTime()));      /* the same weekday eight weeks ago, and the day before it */
     var vBase = db.collection('visits').where('tenant_id', '==', T);
-    var pV = vBase.where('last_at', '>=', C.since(now.getTime()).toISOString()).get().catch(function (e) {
+    var pV = vBase.where('last_at', '>=', from.toISOString()).get().catch(function (e) {
       if (!/failed-precondition/.test(code(e))) throw e;
       return vBase.get();                                   /* without Flow's index, the whole list once, as Insights does */
     }).then(function (q) { vis = rows(q); });
@@ -52,8 +55,19 @@
         have.push(m); list.forEach(function (x) { if (x && typeof x === 'object') shifts.push(x); });
       });
     }));
-    Promise.all([pV, pS]).then(function () {
-      st.fc = C.forecast(vis, shifts, Date.now(), have); st.fc.read = vis.length + ms.length; st.fcDay = day; st.busy = false; redraw();
+    var p = Promise.all([pV, pS]).then(function () { return { visits: vis, shifts: shifts, have: have, months: ms, day: day, at: Date.now() }; });
+    hist = { day: day, p: p };
+    p.catch(function () { if (hist.p === p) hist = { day: '', p: null }; });      /* a failed read is asked again next time */
+    return p;
+  }
+
+  /* ── tonight: worked out once a day ── */
+  function loadForecast(again) {
+    var now = new Date(), day = C.dayKey(new Date(C.night(now.getTime()).from));
+    if (st.busy || (st.fcDay === day && !again)) return;
+    st.busy = true; st.fcFail = '';
+    history(null, again).then(function (H) {
+      st.fc = C.forecast(H.visits, H.shifts, Date.now(), H.have); st.fc.read = H.visits.length + H.months.length; st.fcDay = day; st.busy = false; redraw();
     }).catch(function (e) {
       st.busy = false; st.fcDay = day;
       st.fcFail = /permission-denied/.test(code(e)) ? 'Pravix refused to show the visits or the schedule to this account.' : 'Couldn’t reach Pravix for tonight’s forecast.';
@@ -252,9 +266,9 @@
     if (!st.tick) st.tick = setInterval(tick, 30000);
     return K.h('div', { class: 'cc-ins-row is-2 cc-now-row', id: 'ccNow' }, [liveCard(), tonightCard()]);
   }
-  function reset() { ck = { recs: null, day: '', busy: false, fail: '', index: '', open: false }; stopLive(); clearInterval(st.tick); st = { dk: '', off: null, docs: [], live: false, fail: '', fc: null, fcDay: '', busy: false, fcFail: '', tick: 0 }; }
+  function reset() { ck = { recs: null, day: '', busy: false, fail: '', index: '', open: false }; stopLive(); hist = { day: '', p: null }; clearInterval(st.tick); st = { dk: '', off: null, docs: [], live: false, fail: '', fc: null, fcDay: '', busy: false, fcFail: '', tick: 0 }; }
 
-  window.ccNow = { row: row, checks: checksCard, reset: reset, tick: tick, checksState: function () { return ck.recs ? C.compliance(ck.recs, Date.now(), 12) : null; },
+  window.ccNow = { row: row, checks: checksCard, reset: reset, tick: tick, history: history, checksState: function () { return ck.recs ? C.compliance(ck.recs, Date.now(), 12) : null; },
     state: function () { return JSON.parse(JSON.stringify({ dk: st.dk, live: st.live, fail: st.fail, docs: st.docs.length, today: C.today(st.docs, st.dk), fc: st.fc, fcFail: st.fcFail })); },
     again: function () { loadForecast(true); } };
 })();

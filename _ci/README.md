@@ -255,6 +255,43 @@ python3 _ci/run.py . --id cc9,cc9-ts                 # the row in Insights; Trea
 python3 _ci/run.py . --id cc10
 ```
 
+## After changing Money (cc11)
+**Money (Dec 9).** Daniel asked for three finance views from data Pravix already keeps: charges left off the invoice, discounts and waivers, and a month-end forecast. A tab of its own after Insights (`command/money.js`, arithmetic `command/money-core.js`). **Forecast:** this month's charges (closed sheets' charge checks, by the day each closed) carried to the last day at the pace of the month's full days, from the 4th on; against last month whole and by the same day, and the owner's monthly target (`pvx_config/{hospital}/owner/money`, `{targets: {'yyyy-mm': dollars}}`, carried forward until changed). Relief is the published schedule priced with Insights' arithmetic: worked through today and still scheduled, against the schedule's budget and last month. **Left off the invoice:** each charge check's open lines, Monday-to-Sunday weeks (4, 12 or 26), by service (Treatment Sheets' names), by doctor on the case (of their checked sheets), codes most often forgotten. **Discounts and waivers:** lines waived as "Doctor waived" and care levels billed lower are given away; the other three reasons are corrections and kept apart. Who pressed it is as the sheet recorded it (`charges_waived.{line}.by`; for a lower level, the names that set it). Each doctor's share of sheets beside the hospital's. One rule changed: the owner's money document (owner only, any sign-in age, its three fields, at most 36 months, never deleted; 3 emulator tests).
+
+```
+python3 _ci/stamp_command.py .
+python3 _ci/run.py . --id cc11,cc11-early,cc11-compare
+```
+**Compare months (Dec 9).** Daniel: "compare December '27 to December '26 and '25 […] it opens a calendar […] select three dates […] tell me what is losing money or what is making money […] 'Surgery −$3,500' compared to X date". A card under the forecast: one month to compare from (this month by default) and up to three to compare with (last month and the same month last year by default), each chosen in a calendar of a year's months. When one of them is this month, every month is cut to the same days. Each month's closed sheets (`closed_on`), published schedule and year's rates are read once. What moved against each month: each service's charges and three costs (relief, given away, left off the invoice), signed by what they did to the money, largest first, under $50 left out; a month with no closed sheets is named and not compared; relief is left out where a month's schedule wasn't published. `monthFigs` and `movers` in `command/money-core.js`.
+
+## After changing how figures move (cc12)
+**Figures (Dec 10).** Daniel: "Is there a way to make the numbers motion look more premium?", then "Across the command center". `command/numbers.js`, called by `app.js` after every drawing (`ccNum.scan`) and for the two tab badges (`ccNum.one`). A changed figure rolls only its changed characters, aligned from the right, up for a rise and down for a fall, the rightmost first; a large figure (`.cc-stat-value`, `.cc-now-big`, `.cc-mo-big`) counts up once a sign-in, when 60% of it is in view, and a section drawing itself again mid-count hands the count to its new figure. The element's text is always the final figure: the count (`data-num-show`) and the old characters (`data-o`) are drawn by the stylesheet, so checks read real values. Vitals never count. Off with Reduce motion, and in an automated browser unless `window.ccNumMotion = true` (cc12-num sets it); so no other section sees any motion.
+
+```
+python3 _ci/stamp_command.py .
+python3 _ci/run.py . --id cc12-num
+```
+
+## After changing Pulse's hospital view (cc13)
+**The hospital now (Dec 10).** Daniel: "The rest of Pulse (the hospital live). Who's in the waiting room and for how long, time from arrival to a doctor, patients in hospital by ward, and the OR board." `command/floor-core.js` (the figures) and `command/floor.js` (listeners and drawing), called from `pulse.js`. Three listeners from sign-in, the same queries the apps use: Flow's open visits (`is_active == true`), Flow's visits since midnight (`last_at >=`, the index Flow already has; without it the time to a doctor counts only the patients still in the building and says so), and the open treatment sheets (`status == 'active'`), which carry Pravix OR's cases. The waiting room is in Flow's order (priority, then arrival), with Flow's 2-hour line; arrival to a doctor is Flow's own `exam_wait_min`; wards are the sheet's `patient.location` (ICU, Wards, Isolation always shown; no place is Treatment Area; outpatient sheets counted apart); the OR board is today's `surgery` by room, from its events. Anesthesia keeps its section under its own heading. On the wall, the four new tiles show with initials. No rule changed.
+
+```
+python3 _ci/stamp_command.py .
+python3 _ci/run.py . --id cc13,cc13-index
+```
+
+## After changing Pulse's attention list, hospital alerts, who's on or what is usual (cc14)
+**Four more for Pulse (Dec 10).** Daniel: "Add the first four" of ten suggestions.
+- **Attention list** (`attnList` in `command/pulse.js`, worked out in `judge` every 5 seconds and whenever the hospital changes): his met alerts first, then what the page already marks with no rule of his: a wait over Flow's 2 hours, an OR case past its booking, an open shift running now or no doctor on (`marked` in `floor-core.js`), and on an anesthesia case no vitals for 10 minutes or a redose due. An alert of his on the same thing stands in for the mark. Each says where it comes from, has Show or Go to case, and Seen until it clears; four shown, the rest behind Show more. Only his alerts turn the tab's badge amber or raise a toast.
+- **Hospital alerts**: four more kinds in `KINDS` (`wait`, `room`, `orlate`, `docs`), judged by `ccFloor.hits` → `meets` in `floor-core.js`. Saved in the same owner document; no rule changed.
+- **Who's on now** (`staffing` in `floor-core.js`): the months of yesterday, today and tomorrow of `dsched_pub`, each listened to from sign-in. Doctors only.
+- **Now against usual** (`usual` in `floor-core.js`): the last eight weeks of visits, read once a day by `ccNow.history` in `command/now.js` and shared with Insights' Tonight; the first look at Pulse asks for it. In the building and waiting are the average at this time on the last eight of this weekday; the wait is the median of those seen by this time. Inpatients aren't compared.
+
+```
+python3 _ci/stamp_command.py .
+python3 _ci/run.py . --id cc7,cc13,cc14,cc14-layout
+```
+
 
 ## What never leaves the build machine
 - **`local_licensed.py`** needs the licensed Yakuri library. It runs when `YK_SEED` points at the licensed test release.

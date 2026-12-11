@@ -276,6 +276,6 @@
 
   root.ccInsightsCore = { PERIODS: PERIODS, period: period, months: months, dayISO: dayISO, dayKey: dayKey, addDays: addDays, toDate: toDate, inPeriod: inPeriod,
     visits: visits, cases: cases, onSheetIn: onSheetIn, charges: charges, relief: relief, rateFor: rateFor, bonusFor: bonusFor, surgeries: surgeries, marks: marks, technicians: technicians,
-    ranked: ranked, money: money, primary: primary, wasAdmitted: wasAdmitted,
+    ranked: ranked, money: money, primary: primary, wasAdmitted: wasAdmitted, doctorNames: doctorNames,
     WEEK: WEEK, rhythm: rhythm, level: level, hourName: hourName, csv: csv };
 })(typeof window !== 'undefined' ? window : globalThis);

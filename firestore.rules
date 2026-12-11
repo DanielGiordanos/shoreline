@@ -956,12 +956,20 @@ match /client_intakes/{docId} {
       // "no vitals for 10 min", "redose overdue"…). His alone: nobody else reads them, and nothing in any app acts on
       // them but his Command Center. Saved as he edits (no fresh sign-in, no version): a preference, not a setting.
       match /owner/{doc} {
-        allow read: if ccOwner(hospital) && doc == 'alerts';
+        // Money (cc11, Dec 9 2026): his monthly charges target, {targets: {'yyyy-mm': dollars}}, at most three years of
+        // months. The same kind of thing: his alone, a preference, never deleted.
+        allow read: if ccOwner(hospital) && doc in ['alerts', 'money'];
         allow create, update: if ccOwner(hospital) && doc == 'alerts'
           && request.resource.data.keys().hasOnly(['rules', 'training', 'updated_at', 'updated_by_uid'])
           && request.resource.data.rules is list
           && request.resource.data.rules.size() <= 20
           && request.resource.data.training is bool
+          && request.resource.data.updated_at == request.time
+          && request.resource.data.updated_by_uid == request.auth.uid;
+        allow create, update: if ccOwner(hospital) && doc == 'money'
+          && request.resource.data.keys().hasOnly(['targets', 'updated_at', 'updated_by_uid'])
+          && request.resource.data.targets is map
+          && request.resource.data.targets.size() <= 36
           && request.resource.data.updated_at == request.time
           && request.resource.data.updated_by_uid == request.auth.uid;
         allow delete: if false;

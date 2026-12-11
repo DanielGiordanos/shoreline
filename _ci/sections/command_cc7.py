@@ -16,7 +16,7 @@ from command_cc4 import CLOCK
 from command_cc5 import SEED5, SAVE, READY5
 
 DOC = 'pvx_config/shoreline/owner/alerts'
-STRIP = "[...document.querySelectorAll('#ccPulseAlerts .cc-alert')].map(a=>a.querySelector('b').textContent+'|'+a.querySelector('small').textContent)"
+STRIP = "[...document.querySelectorAll('#ccPulseAttn .cc-alert.is-rule')].map(a=>a.querySelector('b').textContent+'|'+a.querySelector('small').textContent)"
 RULES = "[...document.querySelectorAll('#ccAlertsList .cc-al-rule')].map(r=>r.dataset.rule)"
 SET = "(rules)=>firebase.firestore().collection('pvx_config').doc('shoreline').collection('owner').doc('alerts').set({rules,training:false,updated_at:Date.now(),updated_by_uid:'u-owner'})"
 EDITOR = "!!document.getElementById('ccAlertsWin')"
@@ -39,7 +39,7 @@ async def s_cc7(br):
     await opened(p); await wait(p, READY5, 8000)
     await wait(p, "!!document.getElementById('ccPulseRules') && document.getElementById('ccPulseRules').textContent==='Set your alerts'", 4000)
     ok('With no rules Pulse raises nothing: no strip, the tab counts cases only, and the button offers to set alerts',
-       await p.evaluate("!document.getElementById('ccPulseAlerts') && !document.querySelector('.cc-case.is-alert')") and await p.evaluate("document.getElementById('ccPulseRules').textContent") == 'Set your alerts'
+       await p.evaluate("!document.querySelector('#ccPulseAttn .cc-alert.is-rule') && !document.querySelector('.cc-case.is-alert')") and await p.evaluate("document.getElementById('ccPulseRules').textContent") == 'Set your alerts'
        and await p.evaluate("(()=>{const b=document.getElementById('ccPulseCount');return b.textContent+'|'+b.className+'|'+b.getAttribute('aria-label')})()") == '2|cc-count|2 under anesthesia')
 
     await p.click('#ccPulseRules')
@@ -47,9 +47,10 @@ async def s_cc7(br):
     ed = await p.evaluate("""(()=>{const w=document.getElementById('ccAlertsWin');return {role:w.getAttribute('role'),modal:w.getAttribute('aria-modal'),h:document.getElementById('ccAlertsH').textContent,
       focus:document.activeElement.id,none:(document.querySelector('.cc-al-none')||{}).textContent,adds:[...document.querySelectorAll('#ccAlertsAdd button')].map(b=>b.textContent),
       inert:document.getElementById('ccMain').inert,training:document.getElementById('ccAlertsTraining').checked}})()""")
-    ok('Your alerts opens as a window over the blurred page: none yet, the six kinds to add, training records off, focus on Close',
+    ok('Your alerts opens as a window over the blurred page: none yet, the six anesthesia kinds and the four for the hospital to add, training records off, focus on Close',
        opened_ and ed == {'role': 'dialog', 'modal': 'true', 'h': 'Your alerts', 'focus': 'ccAlertsClose', 'none': 'No alerts yet. Pulse raises nothing until you add one.',
-                          'adds': ['A vital past a number', 'No vitals written down', 'Antibiotic redose overdue', 'Anesthesia running long', 'Recovery running long', 'Incision before the checks'],
+                          'adds': ['A vital past a number', 'No vitals written down', 'Antibiotic redose overdue', 'Anesthesia running long', 'Recovery running long', 'Incision before the checks',
+                                   'A patient waiting too long', 'A full waiting room', 'An OR case not started on time', 'Too few doctors on'],
                           'inert': True, 'training': False}, ed)
 
     log0 = await p.evaluate("window.__fsLog.length")
@@ -65,7 +66,7 @@ async def s_cc7(br):
     met = await wait(p, "ccPulse.alerts().length===1", 3000)
     toasted = await wait(p, "[...document.querySelectorAll('.cc-toast')].some(t=>t.textContent==='Alert: Biscuit · MAP under 75 mmHg for 5 min.')", 3000)
     await p.keyboard.press('Escape'); await wait(p, "!" + EDITOR, 2000)
-    await wait(p, "document.querySelectorAll('#ccPulseAlerts .cc-alert').length===1", 3000)
+    await wait(p, "document.querySelectorAll('#ccPulseAttn .cc-alert.is-rule').length===1", 3000)
     strip = await p.evaluate(STRIP)
     ok('MAP under 75 for 5 min: every reading has been under 75 since 2:40 PM, so it is met and surfaces at the top, with what it saw',
        met and strip == ['Biscuit: MAP under 75 mmHg for 5 min|now 74 mmHg, since 2:40 PM'], strip)
@@ -76,10 +77,10 @@ async def s_cc7(br):
        and toasted, [badge, toasted])
     ok('Escape closed the editor and focus went back to its button', await p.evaluate("document.activeElement.id") == 'ccPulseRules' and not await p.evaluate("document.getElementById('ccMain').inert"))
 
-    await p.click('#ccPulseAlerts .cc-alert button.is-quiet')
+    await p.click('#ccPulseAttn .cc-alert.is-rule button.is-quiet')
     ok('Go to case takes him to Biscuit', await wait(p, "document.activeElement && document.activeElement.id==='ccCase-a1H'", 3000))
-    await p.click('#ccPulseAlerts [data-seen]')
-    ok('Seen hides it while it stays met', await wait(p, "!document.getElementById('ccPulseAlerts')", 2000) and await p.evaluate("ccPulse.alerts().length") == 0
+    await p.click('#ccPulseAttn .cc-alert.is-rule [data-seen]')
+    ok('Seen hides it while it stays met', await wait(p, "!document.querySelector('#ccPulseAttn .cc-alert.is-rule')", 2000) and await p.evaluate("ccPulse.alerts().length") == 0
        and await p.evaluate("document.getElementById('ccPulseRules').textContent") == '1 alert on, all quiet')
     await p.evaluate(SAVE, ['a1', "r.vitals.push(V('v5',14,59,{map:80}));"])
     await wait(p, "document.querySelector('#ccCase-a1 [data-k=map] b').textContent==='80'", 3000)
@@ -121,7 +122,7 @@ async def s_cc7(br):
     writes = await p.evaluate(f"window.__fsLog.slice({log0}).filter(w=>w[1]!=='{DOC}').map(w=>w[0]+' '+w[1])")
     ok('Nothing else was written: only his alerts document (and the test’s own saves of records, as another computer)', all(w.startswith('set anesia_records/a1') or w == 'set ' + DOC for w in writes), writes)
     await p.evaluate("firebase.auth().signOut()")
-    await wait(p, "!document.getElementById('ccPulseAlerts')", 4000)
+    await wait(p, "!document.querySelector('#ccPulseAttn .cc-alert.is-rule')", 4000)
     ok('Signing out clears them', await p.evaluate("ccPulse.alerts().length") == 0 and not await p.evaluate(EDITOR))
     ok('No script error', e == [], e)
     await c.close()
@@ -148,7 +149,7 @@ async def s_cc7(br):
         c, p, e = await cc(br, vp=vp, dark=dark, touch=touch, extra=CLOCK + SEED5, path='#pulse')
         await opened(p); await wait(p, READY5, 8000)
         await p.evaluate(SET, [{'id': 'x1', 'kind': 'long', 'mins': 60, 'on': True}, {'id': 'x2', 'kind': 'recovery', 'mins': 15, 'on': True}])
-        await wait(p, "ccPulse.alerts().length===2 && !!document.getElementById('ccPulseAlerts')", 4000); await p.wait_for_timeout(300)
+        await wait(p, "ccPulse.alerts().length===2 && !!document.querySelector('#ccPulseAttn .cc-alert.is-rule')", 4000); await p.wait_for_timeout(300)
         s1 = await p.evaluate(SCAN); t1 = await p.evaluate(TAPS)
         fit = await p.evaluate("document.documentElement.scrollWidth <= innerWidth + 1")
         await p.screenshot(path=os.path.join(os.environ['PVX_SHOTS'], f'cc7-strip-{name}.png'))

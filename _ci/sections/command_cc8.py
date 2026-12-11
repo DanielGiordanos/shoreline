@@ -142,7 +142,7 @@ async def s_cc8_wall(br):
     ok('Patients are initials by default: Biscuit is B., Practice Cat is P. C.', w['names'] == ['B.', 'P. C.'] and w['flag'] == 'Initials only' and w['sw'] == 'false', w['names'])
     ok('Nothing inside the page can be pressed: no Watch live, Rewind, alerts or links', w['press'] == [], w['press'])
     fit = await p.evaluate("(()=>{const v=document.getElementById('ccView').getBoundingClientRect();return {z:+getComputedStyle(document.getElementById('ccView')).zoom,fits:v.bottom<=innerHeight+1,top:document.getElementById('ccWallTop').getBoundingClientRect().height}})()")
-    ok('On a TV the page grows to fill it, and still fits', fit['z'] > 1.1 and fit['fits'] and fit['top'] > 100, fit)
+    ok('On a TV the page fills it (grown when there is room) and still fits', fit['z'] >= 1 and fit['fits'] and fit['top'] > 100, fit)      # cc14: with the attention list Pulse nearly fills a TV as it is
     await p.evaluate("ccPulse.watch('a1')"); await p.wait_for_timeout(200)
     ok('The mirror doesn’t open on the wall', not await p.evaluate(MIRROR))
     await p.evaluate(SAVE, ['a4', "r.status='active'; r.start=T(15,0);"])

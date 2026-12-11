@@ -433,6 +433,9 @@
     ]);
   }
 
+  /* cc11: the same pieces for another section of Insights' kind (Money), drawn with the same tools */
+  window.ccInsightsUI = function (kit) { if (!K) K = kit; return { tile: tile, card: card, bars: bars, note: note, empty: empty, icon: icon, nf: nf, plural: plural, pct: pct, still: still }; };
+
   window.ccViews = window.ccViews || {};
   window.ccViews.insights = { label: 'Insights', view: view, reset: function () { fresh(); if (window.ccNow) window.ccNow.reset(); } };
   window.ccInsights = {

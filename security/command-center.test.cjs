@@ -358,6 +358,31 @@ async function main() {
       await assertFails(setDoc(lv(dr), lvDoc(null, { at: new Date(0) })));
       await assertFails(deleteDoc(lv(dr)));
     });
+    /* ── Money (cc11, Dec 9): the owner's monthly charges target ── */
+    const mon = (db) => doc(db, 'pvx_config', 'shoreline', 'owner', 'money');
+    const monDoc = (uid, extra) => Object.assign({ targets: { '2026-11': 260000, '2026-12': 275000 }, updated_at: serverTimestamp(), updated_by_uid: uid || 'owner-a' }, extra || {});
+    await check('money: the owner saves and reads his own target, on any sign-in age', async () => {
+      await assertSucceeds(setDoc(mon(owner), monDoc()));
+      await assertSucceeds(setDoc(mon(ownerStale), monDoc(null, { targets: { '2026-12': 280000 } })));
+      await assertSucceeds(getDoc(mon(owner)));
+    });
+    await check('money: nobody else reads or writes it: admin, management, doctor, reviewer, an inactive owner, another hospital\'s owner, unlisted, signed out', async () => {
+      for (const db of [admin, mgmt, dr, rev, ownerOff, ownerOther, unlisted, anon]) {
+        await assertFails(getDoc(mon(db)));
+        await assertFails(setDoc(mon(db), monDoc('owner-a')));
+      }
+    });
+    await check('money: its fields only, targets a map of at most 36 months, stamped truthfully; never deleted', async () => {
+      await assertFails(setDoc(mon(owner), monDoc(null, { extra: 1 })));
+      await assertFails(setDoc(mon(owner), monDoc(null, { targets: 275000 })));
+      const many = {}; for (let i = 0; i < 37; i++) many['m' + i] = 1;
+      await assertFails(setDoc(mon(owner), monDoc(null, { targets: many })));
+      delete many.m36; await assertSucceeds(setDoc(mon(owner), monDoc(null, { targets: many })));
+      await assertFails(setDoc(mon(owner), monDoc('someone-else')));
+      await assertFails(setDoc(mon(owner), monDoc(null, { updated_at: new Date(0) })));
+      await assertFails(setDoc(alerts(owner), monDoc()));      /* the alerts document keeps its own shape */
+      await assertFails(deleteDoc(mon(owner)));
+    });
     process.stdout.write('Passed ' + passed + ' Command Center authorization tests.\n');
   } finally {
     await env.cleanup();
