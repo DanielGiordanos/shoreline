@@ -359,6 +359,19 @@ python3 _ci/run.py . --id cc19,cc19-layout
 ```
 
 
+## After changing Money's "In the building now" (cc20)
+**Three live money cards (Dec 11).** Daniel, shown ten ideas for the financials: "Add the first three". `inHouse` in `command/floor-core.js`; `nowCards` in `command/money.js`; `ccFloor.money` / `ccFloor.onMoney` in `command/floor.js`. No rule changed, nothing new read (the open sheets and the Rounds census Pulse already listens to).
+- **Over the estimate**: `sheet.estimate` (`low`, `high`, `current`, `deposit`), else Rounds' `rounds.auth` (`estimateLow` or 80% of `estimate`, `bill`, `deposited`) when a census visit has no sheet. Against the LOW end (Daniel's rule): close from 80% of it (Rounds' `rdMoneyTone`), past the low end, past the high end. Owner update from `rounds.comms` (overdue past `intervalH`, default 12 h).
+- **Money at risk**: charges minus deposit, never below zero, summed. **"Charges so far" is typed by staff on the estimate**, not added up from the sheet; the card shows when it was entered.
+- **Authorizations running out**: Rounds' authorized hours (`rounds.auth.hours`) from admission; over, or within 12 h (`RD_AUTH_SOON_H`).
+- Patients are named here (Money is the owner's alone; Insights still names none). The cards redraw when their figures change, but never while a target is being typed.
+
+```
+python3 _ci/stamp_command.py .
+python3 _ci/run.py . --id cc20,cc20-layout
+```
+
+
 ## What never leaves the build machine
 - **`local_licensed.py`** needs the licensed Yakuri library. It runs when `YK_SEED` points at the licensed test release.
   - n177: Anesia's emergency drugs.

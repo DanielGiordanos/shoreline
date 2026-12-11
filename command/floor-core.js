@@ -528,7 +528,51 @@
     return { known: true, period: period, holiday: hol ? hol.name : '', rows: rows, on: rows.filter(function (r) { return !r.off; }).length, liu: liu };
   }
 
+  /* ── cc20 · money in the building: each patient's estimate, charges so far and deposit, as Treatment Sheets keeps them on the
+     sheet (sheet.estimate: low, high, current, deposit) and Rounds keeps them on the visit (rounds.auth), which the two apps
+     keep the same; the sheet's is used, Rounds' when there is no sheet. Charges are measured against the LOW end (the hospital's
+     rule: stay near the low end; the owner is responsible up to the high end). Close is 80% of the low end, as Rounds marks it.
+     Authorized hours are Rounds': the hours approved, counted from admission; running out within 12 hours, as Rounds says. ── */
+  var AUTH_SOON = 12;
+  function numOr(v) { return v == null || v === '' || !isFinite(+v) ? null : +v; }
+  function estOfSheet(s) { var e = s.estimate; if (!isMap(e) || !(+e.high > 0)) return null; return { low: +e.low > 0 ? +e.low : Math.round(+e.high * 0.8), high: +e.high, cur: numOr(e.current) || 0, dep: numOr(e.deposit), at: time(e.updated_at) }; }
+  function estOfVisit(v) { var a = isMap(v.rounds) ? v.rounds.auth : null; if (!isMap(a) || !(+a.estimate > 0)) return null; return { low: +a.estimateLow > 0 ? +a.estimateLow : Math.round(+a.estimate * 0.8), high: +a.estimate, cur: numOr(a.bill) || 0, dep: numOr(a.deposited), at: null }; }
+  function inHouse(sheets, census, now) {
+    var by = {}, used = {}, rows = [];
+    (census || []).forEach(function (v) { if (v) by[String(v._id || v.id)] = v; });
+    function row(id, name, ward, doctor, e, v, ip) {
+      var r = { id: id, name: name, ward: ward, doctor: doctor, est: e, tone: '', exposure: 0, owner: null, auth: null, ip: ip };
+      if (e) { r.tone = e.cur > e.high ? 'high' : e.cur >= e.low ? 'low' : e.cur >= e.low * 0.8 ? 'near' : ''; r.exposure = Math.max(0, e.cur - (e.dep || 0)); r.pct = e.low > 0 ? e.cur / e.low : 0; }
+      var rd = v && isMap(v.rounds) && !v.rounds.outcome ? v.rounds : null;
+      if (rd) {
+        var adm = time(rd.admittedAt), c = isMap(rd.comms) ? rd.comms : {}, last = time(c.lastAt), every = typeof c.intervalH === 'number' ? c.intervalH : 12, ref = last || adm;
+        if (ref) r.owner = { last: last, overdue: now - ref > every * HR };
+        var a = isMap(rd.auth) ? rd.auth : null, total = a && Array.isArray(a.hours) ? a.hours.reduce(function (n, x) { return n + (+(x && x.h) || 0); }, 0) : 0;
+        if (total && adm) { var left = total - (now - adm) / HR; r.auth = { total: total, left: left, ends: adm + total * HR, status: left < 0 ? 'over' : left <= AUTH_SOON ? 'soon' : 'ok' }; }
+      }
+      rows.push(r);
+    }
+    (sheets || []).forEach(function (s) {
+      if (!s || s.status !== 'active') return;
+      var p = isMap(s.patient) ? s.patient : {}, vid = String(s.visit_id || String(s._id || '').replace(/^v_/, '')), v = by[vid] || null; if (v) used[vid] = 1;
+      row(s._id, words([p.name, p.last].join(' ')), s.board === 'OP' ? 'Outpatients' : words(p.location) || 'Treatment Area', drName(p.doctor && p.doctor !== '—' ? p.doctor : ''), estOfSheet(s) || (v ? estOfVisit(v) : null), v, s.board !== 'OP');
+    });
+    (census || []).forEach(function (v) {
+      var id = String(v._id || v.id); if (used[id] || !isMap(v.rounds) || v.rounds.outcome || (v.status !== 'Admitted' && v.status !== 'Hospitalized')) return;
+      row(id, patientOf(v).full, words(v.rounds.location) || 'Not set', drName(visitDoctor(v)), estOfVisit(v), v, true);
+    });
+    var est = rows.filter(function (r) { return r.est; }), rank = { high: 0, low: 1, near: 2 };
+    return {
+      n: rows.length, withEst: est.length, noEst: rows.filter(function (r) { return !r.est && r.ip; }).length, noDep: est.filter(function (r) { return r.est.dep == null; }).length,
+      charges: est.reduce(function (n, r) { return n + r.est.cur; }, 0), deposits: est.reduce(function (n, r) { return n + (r.est.dep || 0); }, 0), exposure: est.reduce(function (n, r) { return n + r.exposure; }, 0),
+      over: est.filter(function (r) { return r.tone; }).sort(function (a, b) { return rank[a.tone] - rank[b.tone] || b.pct - a.pct; }),
+      risk: est.filter(function (r) { return r.exposure > 0; }).sort(function (a, b) { return b.exposure - a.exposure; }),
+      auth: rows.filter(function (r) { return r.auth && r.auth.status !== 'ok'; }).sort(function (a, b) { return a.auth.left - b.auth.left; }),
+      authN: rows.filter(function (r) { return r.auth; }).length
+    };
+  }
+
   root.ccFloorCore = { TARGET: TARGET, STAGES: STAGES, WARDS: WARDS, OR_STEPS: OR_STEPS, building: building, toDoctor: toDoctor, wards: wards, orBoard: orBoard, median: median, iso: iso,
     WEEKS: WEEKS, HOSPITAL_KINDS: HOSPITAL_KINDS, shiftSpan: shiftSpan, staffing: staffing, usual: usual, meets: meets, marked: marked, hm: hm,
-    stageSince: stageSince, stuck: stuck, load: load, codes: codes, dayFlow: dayFlow, asOf: asOf, sheetsAsOf: sheetsAsOf, lastKey: lastKey, overdue: overdue, ultrasound: ultrasound, rounds: rounds, roundsKey: roundsKey, checkins: checkins, stock: stock, interns: interns, erShifts: erShifts };
+    stageSince: stageSince, stuck: stuck, load: load, codes: codes, dayFlow: dayFlow, asOf: asOf, sheetsAsOf: sheetsAsOf, lastKey: lastKey, overdue: overdue, ultrasound: ultrasound, rounds: rounds, roundsKey: roundsKey, checkins: checkins, stock: stock, interns: interns, erShifts: erShifts, inHouse: inHouse };
 })(typeof window !== 'undefined' ? window : globalThis);
