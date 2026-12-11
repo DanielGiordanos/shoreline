@@ -32,7 +32,7 @@
     } catch (e) { st.fail = 'net'; }
   }
   function stopLive() { if (st.off) { try { st.off(); } catch (e) {} } st.off = null; }
-  function redraw() { if (K && K.view() === 'insights') K.draw(); }
+  function redraw() { if (K && (K.view() === 'insights' || (st.pulse && K.view() === 'pulse'))) K.draw(); }
 
   /* ── the last eight weeks: Flow's visits and the published schedule of their months, read once a day and shared.
      Tonight's forecast reads it; so does Pulse, for what is usual at this hour (cc14). One read serves both. ── */
@@ -270,7 +270,9 @@
   }
   function reset() { ck = { recs: null, day: '', busy: false, fail: '', index: '', open: false }; stopLive(); hist = { day: '', p: null }; clearInterval(st.tick); st = { dk: '', off: null, docs: [], live: false, fail: '', fc: null, fcDay: '', busy: false, fcFail: '', tick: 0 }; }
 
-  window.ccNow = { row: row, checks: checksCard, reset: reset, tick: tick, history: history, records: function () { return ck.recs; }, checksState: function () { return ck.recs ? C.compliance(ck.recs, Date.now(), 12) : null; },
+  window.ccNow = { row: row, checks: checksCard, reset: reset, tick: tick, history: history, records: function () { return ck.recs; },
+    /* cc16: today's charges for Pulse too; the same listener, started by whichever page asks first */
+    live: function (kit) { K = kit; st.pulse = true; listen(); if (!st.tick) st.tick = setInterval(tick, 30000); return { live: st.live, fail: st.fail, T: C.today(st.docs, st.dk) }; }, checksState: function () { return ck.recs ? C.compliance(ck.recs, Date.now(), 12) : null; },
     state: function () { return JSON.parse(JSON.stringify({ dk: st.dk, live: st.live, fail: st.fail, docs: st.docs.length, today: C.today(st.docs, st.dk), fc: st.fc, fcFail: st.fcFail })); },
     again: function () { loadForecast(true); } };
 })();

@@ -680,14 +680,15 @@
   /* the minutes move without a redraw: how long each case has run, and how long since its last vitals */
   function clock(now) {
     if (st.recs && now - st.evalAt >= 5000 && judge(now)) redraw();      /* his alerts and the attention list, every five seconds, on any tab; the minutes below move meanwhile */
+    if (window.ccFloor) window.ccFloor.tick();
     var root = document.getElementById('ccPulse'); if (!root) return;
+    var rwAt = window.ccFloor && window.ccFloor.at ? window.ccFloor.at() : 0; if (rwAt) now = rwAt;      /* cc16: while the day is rewound, the minutes are counted to that moment */
     [].forEach.call(root.querySelectorAll('[data-since]'), function (e) { var t = span(now - +e.getAttribute('data-since')); if (e.textContent !== t) e.textContent = t; });
     [].forEach.call(root.querySelectorAll('[data-ago]'), function (e) {
       var at = +e.getAttribute('data-ago'); if (!at) return;
       var t = 'Last vitals ' + agoText(now - at); if (e.textContent !== t) e.textContent = t;
       e.classList.toggle('is-late', now - at > LATE * MIN);
     });
-    if (window.ccFloor) window.ccFloor.tick();
     ['ccPulseToday', 'ccFloorOR'].forEach(function (id) {      /* the day's clocks (the Today board, and cc13's OR board): now moves, and so do the live ends */
       var tl = document.getElementById(id); if (!tl) return;
       var from = +tl.getAttribute('data-from'), to = +tl.getAttribute('data-to'), pc = function (t) { return Math.max(0, Math.min(100, (t - from) / (to - from) * 100)); };
@@ -714,6 +715,8 @@
       h('div', {}, [h('h1', { text: 'Pulse' }), h('p', { class: 'cc-sub', id: 'ccPulseSub', text: K.hospName() + ' · the hospital, as it happens' })]),
       h('div', { class: 'cc-pulse-tools' }, [
         st.recs && !st.fail ? h('p', { class: 'cc-live is-pill', id: 'ccPulseLive' }, [h('i', { 'aria-hidden': 'true' }), 'Live', h('small', { text: 'updated ' + st.at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit' }) })]) : null,
+        st.recs && !st.fail && window.ccFloor && window.ccFloor.rewind && !(K.wall && K.wall()) ? h('button', { type: 'button', class: 'cc-btn cc-rules-btn cc-dayrw-btn', id: 'ccPulseDayRw', 'aria-pressed': window.ccFloor.at() ? 'true' : 'false',
+          onclick: function () { window.ccFloor.rewind(!window.ccFloor.at()); } }, [rwIco(), window.ccFloor.at() ? 'Back to live' : 'Rewind the day']) : null,
         A && st.recs ? h('button', { type: 'button', class: 'cc-btn cc-rules-btn' + (st.alerts.length ? ' is-alert' : ''), id: 'ccPulseRules', 'aria-haspopup': 'dialog', onclick: function (e) { openEditor(e.currentTarget); } }, [bell(),
           st.rules === null ? 'Your alerts' : !on ? 'Set your alerts' : st.alerts.length ? st.alerts.length + (st.alerts.length > 1 ? ' alerts' : ' alert') + ' met' : on + ' alert' + (on > 1 ? 's' : '') + ' on, all quiet']) : null
       ])
@@ -743,6 +746,7 @@
       active.length ? h('div', { class: 'cc-ins-row ' + (active.length > 1 ? 'is-2' : 'is-1'), id: 'ccPulseCases' }, active.map(function (r) { return caseCard(r, now); }))
         : h('div', { class: 'cc-card cc-empty', id: 'ccPulseNone', text: 'No one is under anesthesia right now.' })
     ]);      /* recovery is on the Today turn */
+    if (FL && FL.at()) return page([FL.tiles(FK, now)].concat(FL.body(FK, now)));      /* cc16: the day rewound; what needs attention and anesthesia stay live, off the page */
     return page([
       attnList(),
       FL ? FL.tiles(FK, now) : null
@@ -765,12 +769,12 @@
         done.length ? h('section', { class: 'cc-card cc-pad', id: 'ccPulseFinished', 'aria-labelledby': 'ccPulseFinishedH' }, [h('h3', { id: 'ccPulseFinishedH', text: 'Finished today' }),
           h('ul', { class: 'cc-pulse-list' }, done.map(function (r) { return row(r, 'ended ' + clockTime(r.end) + ', ' + span(r.end - (r.start || r.end)) + ', not signed'); }))]) : null
       ]) : null,
-      h('p', { class: 'cc-note', id: 'ccPulseNote', text: 'The anesthesia figures are Anesia’s own records, shown as each entry is saved. Nothing here judges a reading; a card only says when vitals haven’t been written down for ' + LATE + ' minutes. Training records are marked. The waiting room and the wards are Flow’s and Treatment Sheets’ own; the OR board is Pravix OR’s.' })
+      h('p', { class: 'cc-note', id: 'ccPulseNote', text: 'The anesthesia figures are Anesia’s own records, shown as each entry is saved. Nothing here judges a reading; a card only says when vitals haven’t been written down for ' + LATE + ' minutes. Training records are marked. The waiting room, the stages and code status in the building are Flow’s; the wards and their code status are Treatment Sheets’; the OR board is Pravix OR’s; who is on is the published schedule.' })
     ]));
   }
 
   window.ccViews = window.ccViews || {};
-  window.ccViews.pulse = { label: 'Pulse', view: view, open: start, reset: stop, lock: function () { shut(true); closeEditor(true); } };
+  window.ccViews.pulse = { label: 'Pulse', view: view, open: start, reset: stop, lock: function () { shut(true); closeEditor(true); if (window.ccFloor && window.ccFloor.rewind) window.ccFloor.rewind(false); } };
   window.ccPulse = { state: function () { return { on: !!st.off, fail: st.fail, n: st.recs ? st.recs.length : null, watching: mir ? mir.id : null, rewind: mir && mir.rw.on ? mir.rw.at : null }; }, tick: clock, watch: function (id) { watch(id, null); }, shut: shut,
     alerts: function () { return st.alerts.map(function (a) { return a.key; }); }, rules: function () { return st.rules; } };
 })();
