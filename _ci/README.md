@@ -333,6 +333,19 @@ python3 _ci/run.py . --id cc17,cc17-layout
 ```
 
 
+## After changing Pulse's ultrasound queue, Rounds or client check-in (cc18)
+**Three apps Pulse didn't read (Dec 11).** Daniel: "Do the first three" of ultrasound queue, Rounds, client check-in, Kura stock, interns. `ultrasound`, `rounds`, `roundsKey`, `checkins` in `command/floor-core.js`; `usCard`, `roundsCard`, `checkinCard` in `command/floor.js`. No rule changed; two more listeners.
+- **Ultrasound queue**: Pravix Ultrasound's own fields on the visit (`visit.ultrasound`, `usToDb`), counted as `ultrasound/app.js` does (`usEff`, `usOpenCase`, `usQueue`, `US_WAIT_WARN` 45). Also a critical finding not yet marked seen (`critSeenAt`) in the last 24 h.
+- **Rounds this shift**: `visit.rounds.review['<rounds day>:<shift>']` (`rdReviewKey`): the rounds day starts at 5 AM; morning 5–13, evening 13–21, overnight 21–5. Census = Admitted or Hospitalized, `rounds.outcome` null, `admitType` clinical (holds counted apart). Read with `visits where tenant_id ==, rounds.outcome == null`; if Firestore wants an index for it, the card says so.
+- **Client check-in**: `client_intakes` for this hospital (Flow's own question), pending = status not completed or dismissed; flagged (`urgentReview.flagged`, `toxinWorkflow`) first. What the client wrote is never shown.
+- A refused read shows on its own card, never in Pulse's banner. Not rewound, not on the wall, not in "what needs attention". **If Ultrasound or Rounds change how they count, change these with them.**
+
+```
+python3 _ci/stamp_command.py .
+python3 _ci/run.py . --id cc18,cc18-layout
+```
+
+
 ## What never leaves the build machine
 - **`local_licensed.py`** needs the licensed Yakuri library. It runs when `YK_SEED` points at the licensed test release.
   - n177: Anesia's emergency drugs.
