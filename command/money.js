@@ -106,14 +106,16 @@
     function hide() { if (on) on.classList.remove('is-on'); on = null; tip.hidden = true; }
     var top = weeks.reduce(function (a, w, i) { return w.amt > (a < 0 ? -1 : weeks[a].amt) ? i : a; }, -1);
     var said = o.label + ', ' + n + ' weeks. ' + (max ? 'Most in a week: ' + M(max) + ', the week of ' + weekName(weeks[top].from, true) + '. This week so far: ' + M(weeks[n - 1].amt) + '.' : 'None in these weeks.') + ' The same figures are in the table Week by week.';
-    var plot = h('div', { class: 'cc-mo-plot', role: 'img', 'aria-label': said, style: '--mo-cols:' + n, onpointermove: show, onpointerdown: show, onpointerleave: hide }, [h('div', { class: 'cc-mo-cols', 'aria-hidden': 'true' }, cols), tip]);
+    var MK = window.ccMore && window.ccMoreCore ? window.ccMore.marksFor(weeks.map(function (w) { return [window.ccMoreCore.iso(w.from), window.ccMoreCore.iso(w.from + 6 * 86400000 + 3600000)]; })) : { marks: [], notes: [] };      /* cc15: his notes, in the week they fall in */
+    var plot = h('div', { class: 'cc-mo-plot', role: 'img', 'aria-label': said, style: '--mo-cols:' + n, onpointermove: show, onpointerdown: show, onpointerleave: hide }, [h('div', { class: 'cc-mo-cols', 'aria-hidden': 'true' }, cols)].concat(MK.marks, [tip]));
     var every = n > 14 ? 4 : n > 6 ? 3 : 1;
     return h('figure', { class: 'cc-mo-fig', id: id }, [
       h('div', { class: 'cc-mo-area' }, [
         h('div', { class: 'cc-ck-y', 'aria-hidden': 'true' }, [h('span', { style: 'top:0%', text: max ? short(max) : '' }), h('span', { style: 'top:100%', text: '$0' })]),
         plot
       ]),
-      h('div', { class: 'cc-mo-x', style: '--mo-cols:' + n, 'aria-hidden': 'true' }, weeks.map(function (w, i) { return h('span', { text: (n - 1 - i) % every === 0 ? (i === n - 1 ? 'This week' : weekName(w.from)) : '' }); }))
+      h('div', { class: 'cc-mo-x', style: '--mo-cols:' + n, 'aria-hidden': 'true' }, weeks.map(function (w, i) { return h('span', { text: (n - 1 - i) % every === 0 ? (i === n - 1 ? 'This week' : weekName(w.from)) : '' }); })),
+      window.ccMore ? window.ccMore.legend(MK.notes, id + 'Notes') : null
     ]);
   }
   function weekTable(id, weeks, cols) {
@@ -227,7 +229,10 @@
     }
     function hide() { cross.hidden = true; tip.hidden = true; }
     var said = mo + ' so far: ' + M(ch.sofar) + ' by the ' + ordinal(td) + (fc.ready ? '; at this pace ' + M(ch.projected) + ' by the ' + ordinal(D) : '') + (ch.last.sheets ? '. ' + lm + ': ' + M(ch.last.total) + ' for the whole month' : '') + (tg ? '. Target: ' + M(tg.amt) : '') + '.';
-    var plot = h('div', { class: 'cc-ck-plot cc-mo-pace', role: 'img', 'aria-label': said, onpointermove: show, onpointerdown: show, onpointerleave: hide }, [svg, dot, cross, tip]);
+    var pn = window.ccMore ? window.ccMore.notesIn(fc.month + '-01', fc.month + '-' + ('0' + D).slice(-2)) : [], byDay = {};      /* cc15: his notes of this month, each on its day */
+    pn.forEach(function (nt) { (byDay[+nt.date.slice(8, 10)] = byDay[+nt.date.slice(8, 10)] || []).push(nt); });
+    var pmarks = Object.keys(byDay).map(function (d) { return window.ccMore.mark(byDay[d], x(+d)); });
+    var plot = h('div', { class: 'cc-ck-plot cc-mo-pace', role: 'img', 'aria-label': said, onpointermove: show, onpointerdown: show, onpointerleave: hide }, [svg, dot].concat(pmarks, [cross, tip]));
     var key = [h('span', {}, [h('i', { class: 'cc-mo-sw is-now' }), mo + ' so far'])];
     if (fc.ready) key.push(h('span', {}, [h('i', { class: 'cc-mo-sw is-ahead' }), 'Forecast']));
     if (ch.last.sheets) key.push(h('span', {}, [h('i', { class: 'cc-mo-sw is-last' }), lm]));
@@ -240,7 +245,8 @@
         plot,
         h('div', { class: 'cc-ck-ends', 'aria-hidden': 'true' }, ends.map(function (q) { return h('span', { class: q.c, style: 'top:' + q.y + '%' }, [h('b', { text: q.v }), ' ' + q.t]); }))
       ]),
-      h('div', { class: 'cc-mo-px', 'aria-hidden': 'true' }, xs.map(function (d) { return h('span', { style: 'left:' + x(d) + '%', text: d === 1 ? mo.slice(0, 3) + ' 1' : String(d) }); }))
+      h('div', { class: 'cc-mo-px', 'aria-hidden': 'true' }, xs.map(function (d) { return h('span', { style: 'left:' + x(d) + '%', text: d === 1 ? mo.slice(0, 3) + ' 1' : String(d) }); })),
+      window.ccMore ? window.ccMore.legend(pn, 'ccMoChartNotes') : null
     ]);
   }
 
@@ -544,7 +550,7 @@
   }
 
   function view(kit) {
-    K = kit; U = window.ccInsightsUI(kit);
+    K = kit; U = window.ccInsightsUI(kit); if (window.ccMore) window.ccMore.use(K);
     var h = K.h, id = st.win, R = st.got[id], busy = st.busy === id, win = R ? R.win : C.weeks(id, new Date());
     if (!R && !st.busy && !st.fail) { load(id); busy = st.busy === id; }
     if (R && !R.fig) R.fig = figures(R);
@@ -557,6 +563,7 @@
             h('select', { id: 'ccMoWin', disabled: !!st.busy, onchange: function (e) { st.win = e.target.value; st.fail = ''; K.draw(); } },
               C.WINDOWS.map(function (w) { return h('option', { value: w[0], selected: w[0] === id, text: w[1] }); })), U.icon('chevron')]),
           h('button', { type: 'button', class: 'cc-pill', id: 'ccMoAgain', disabled: !!st.busy, onclick: function () { load(st.win, true); cmpMonths().forEach(function (k) { loadMonth(k, true); }); } }, [U.icon('again'), h('span', { text: busy ? 'Counting…' : 'Count again' })]),
+          window.ccMore ? window.ccMore.button('ccMoNotes') : null,
           h('button', { type: 'button', class: 'cc-pill', id: 'ccMoExport', disabled: !F, onclick: function () { if (st.got[st.win]) exportCsv(st.got[st.win]); } }, [U.icon('share'), h('span', { text: 'Export CSV' })])
         ])
       ]),
@@ -582,7 +589,7 @@
   }
 
   window.ccViews = window.ccViews || {};
-  window.ccViews.money = { label: 'Money', view: view, reset: fresh, lock: function () { closeCal(true); } };
+  window.ccViews.money = { label: 'Money', view: view, reset: fresh, lock: function () { closeCal(true); if (window.ccMore) window.ccMore.closeEditor(true); } };
   window.ccMoney = {
     cmp: function () { var keys = cmpMonths(), now = new Date(), cut = C.cutOf(keys, now); return JSON.parse(JSON.stringify({ base: st.cmp.base, with: st.cmp.with, cut: cut, loaded: Object.keys(st.cmp.data), figs: keys.map(function (k) { return figsOf(k, cut, now); }) })); },
     state: function () { var R = st.got[st.win]; return JSON.parse(JSON.stringify({ win: st.win, busy: st.busy, fail: st.fail, loaded: Object.keys(st.got), reads: R ? R.reads : 0, notes: R ? R.notes : {}, targets: st.targets, tErr: st.tErr, saving: st.saving, fig: R && R.fig ? R.fig : null })); },

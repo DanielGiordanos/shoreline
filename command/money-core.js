@@ -248,6 +248,6 @@
   function pctChange(a, b) { return b > 0 ? Math.round((a - b) / b * 100) : null; }
 
   root.ccMoneyCore = { DISCOUNT: DISCOUNT, CORRECTIONS: CORRECTIONS, WINDOWS: WINDOWS, MIN_DAYS: MIN_DAYS,
-    weeks: weeks, leaks: leaks, giveaways: giveaways, reasons: reasons, forecast: forecast, target: target, monthOf: monthOf, monthName: monthName, reach: reach, service: service,
+    weeks: weeks, leaks: leaks, giveaways: giveaways, reasons: reasons, forecast: forecast, target: target, monthOf: monthOf, monthName: monthName, reach: reach, service: service, doctor: doctor,
     monthLabel: monthLabel, monthKeyOf: monthKeyOf, cutOf: cutOf, monthFigs: monthFigs, movers: movers, pctChange: pctChange, FLOOR: FLOOR };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -249,7 +249,8 @@
     }
     function hide() { cross.hidden = true; tip.hidden = true; }
     var said = SERIES.map(function (s) { var e = ends.filter(function (q) { return q.s === s; })[0]; return s[1] + (e ? ' ' + e.v + '% in the latest week' : ''); }).join(', ');
-    var plot = h('div', { class: 'cc-ck-plot', role: 'img', 'aria-label': 'The three checks over 12 weeks: ' + said + '. The same figures are in the table Week by week.', onpointermove: show, onpointerdown: show, onpointerleave: hide }, [svg].concat(dots, [cross, tip]));
+    var MK = window.ccMore && window.ccMoreCore ? window.ccMore.marksFor(W.map(function (w) { return [window.ccMoreCore.iso(w.from), window.ccMoreCore.iso(w.from + 6 * 86400000 + 3600000)]; })) : { marks: [], notes: [] };      /* cc15: his notes, in the week they fall in */
+    var plot = h('div', { class: 'cc-ck-plot', role: 'img', 'aria-label': 'The three checks over 12 weeks: ' + said + '. The same figures are in the table Week by week.', onpointermove: show, onpointerdown: show, onpointerleave: hide }, [svg].concat(dots, MK.marks, [cross, tip]));
     return h('figure', { class: 'cc-ck-fig', id: 'ccChecksChart' }, [
       h('figcaption', { class: 'cc-tn-key cc-ck-key' }, SERIES.map(function (s) { return h('span', {}, [h('i', { class: 'cc-ck-sw ' + s[2] }), s[1]]); })),
       h('div', { class: 'cc-ck-area' }, [
@@ -257,7 +258,8 @@
         plot,
         h('div', { class: 'cc-ck-ends', 'aria-hidden': 'true' }, ends.map(function (q) { return h('span', { class: q.s[2], style: 'top:' + q.y + '%' }, [h('b', { text: q.v + '%' }), ' ' + q.s[1]]); }))
       ]),
-      h('div', { class: 'cc-ck-x', 'aria-hidden': 'true' }, W.map(function (w, i) { return h('span', { text: i % 3 === 2 || i === n - 1 ? weekName(w.from) : '' }); }))
+      h('div', { class: 'cc-ck-x', 'aria-hidden': 'true' }, W.map(function (w, i) { return h('span', { text: i % 3 === 2 || i === n - 1 ? weekName(w.from) : '' }); })),
+      window.ccMore ? window.ccMore.legend(MK.notes, 'ccChecksChartNotes') : null
     ]);
   }
 
@@ -268,7 +270,7 @@
   }
   function reset() { ck = { recs: null, day: '', busy: false, fail: '', index: '', open: false }; stopLive(); hist = { day: '', p: null }; clearInterval(st.tick); st = { dk: '', off: null, docs: [], live: false, fail: '', fc: null, fcDay: '', busy: false, fcFail: '', tick: 0 }; }
 
-  window.ccNow = { row: row, checks: checksCard, reset: reset, tick: tick, history: history, checksState: function () { return ck.recs ? C.compliance(ck.recs, Date.now(), 12) : null; },
+  window.ccNow = { row: row, checks: checksCard, reset: reset, tick: tick, history: history, records: function () { return ck.recs; }, checksState: function () { return ck.recs ? C.compliance(ck.recs, Date.now(), 12) : null; },
     state: function () { return JSON.parse(JSON.stringify({ dk: st.dk, live: st.live, fail: st.fail, docs: st.docs.length, today: C.today(st.docs, st.dk), fc: st.fc, fcFail: st.fcFail })); },
     again: function () { loadForecast(true); } };
 })();

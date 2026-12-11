@@ -383,6 +383,35 @@ async function main() {
       await assertFails(setDoc(alerts(owner), monDoc()));      /* the alerts document keeps its own shape */
       await assertFails(deleteDoc(mon(owner)));
     });
+    /* ── Insights (cc15, Dec 10): his notes on the charts, the scorecards switch, the beds he counts ── */
+    const ins = (db) => doc(db, 'pvx_config', 'shoreline', 'owner', 'insights');
+    const insDoc = (uid, extra) => Object.assign({ notes: [{ id: 'n1', date: '2026-12-01', text: 'Exam fee raised' }], scorecards: false, beds: 24, updated_at: serverTimestamp(), updated_by_uid: uid || 'owner-a' }, extra || {});
+    await check('insights: the owner saves and reads his notes, the scorecards switch and the beds, on any sign-in age', async () => {
+      await assertSucceeds(setDoc(ins(owner), insDoc()));
+      await assertSucceeds(setDoc(ins(ownerStale), insDoc(null, { scorecards: true, beds: 0, notes: [] })));
+      await assertSucceeds(getDoc(ins(owner)));
+    });
+    await check('insights: nobody else reads or writes it: admin, management, doctor, reviewer, an inactive owner, another hospital\'s owner, unlisted, signed out', async () => {
+      for (const db of [admin, mgmt, dr, rev, ownerOff, ownerOther, unlisted, anon]) {
+        await assertFails(getDoc(ins(db)));
+        await assertFails(setDoc(ins(db), insDoc('owner-a')));
+      }
+    });
+    await check('insights: its fields only, at most 200 notes, a true switch, beds a whole number from 0 to 500, stamped truthfully; never deleted', async () => {
+      await assertFails(setDoc(ins(owner), insDoc(null, { extra: 1 })));
+      await assertFails(setDoc(ins(owner), insDoc(null, { notes: 'x' })));
+      const many = []; for (let i = 0; i < 201; i++) many.push({ id: 'n' + i, date: '2026-12-01', text: 'x' });
+      await assertFails(setDoc(ins(owner), insDoc(null, { notes: many })));
+      many.pop(); await assertSucceeds(setDoc(ins(owner), insDoc(null, { notes: many })));
+      await assertFails(setDoc(ins(owner), insDoc(null, { scorecards: 'yes' })));
+      await assertFails(setDoc(ins(owner), insDoc(null, { beds: -1 })));
+      await assertFails(setDoc(ins(owner), insDoc(null, { beds: 501 })));
+      await assertFails(setDoc(ins(owner), insDoc(null, { beds: 12.5 })));
+      await assertFails(setDoc(ins(owner), insDoc('someone-else')));
+      await assertFails(setDoc(ins(owner), insDoc(null, { updated_at: new Date(0) })));
+      await assertFails(setDoc(mon(owner), insDoc()));      /* the money document keeps its own shape */
+      await assertFails(deleteDoc(ins(owner)));
+    });
     process.stdout.write('Passed ' + passed + ' Command Center authorization tests.\n');
   } finally {
     await env.cleanup();
