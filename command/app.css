@@ -996,3 +996,63 @@ html.cc-wall-idle .cc-wall-bar { opacity: 0; pointer-events: none; transform: tr
 @keyframes cc-num-in { from { transform: translateY(var(--num-from, .62em)); opacity: 0; filter: blur(3px); } 60% { opacity: 1; filter: blur(0); } to { transform: none; opacity: 1; filter: none; } }
 @keyframes cc-num-out { from { transform: none; opacity: 1; filter: none; } to { transform: translateY(var(--num-to, -.62em)); opacity: 0; filter: blur(3px); } }
 @media (prefers-reduced-motion: reduce) { .cc-num-n, .cc-num-r[data-o]::before { animation: none; } .cc-num-r[data-o]::before { content: none; } .cc-num-count { color: inherit !important; } .cc-num-count::after { content: none; } }
+
+/* ── cc13 · Pulse: the hospital now (command/floor.js) ── */
+.cc-fl { --fl-dot: #26AEC6; --fl-urgent: #E76624; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+:root[data-theme="light"] .cc-fl { --fl-dot: #0A88AE; --fl-urgent: #E0661F; }
+.cc-fl-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.cc-fl-head h3 { margin: 0; }
+.cc-fl-head .cc-note { margin: 0; }
+.cc-fl-list { list-style: none; margin: 0; padding: 0; }
+.cc-fl-wait { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.cc-fl-wait:first-child { border-top: 0; }
+.cc-fl-wait.is-over { box-shadow: inset 3px 0 0 var(--warn); padding-left: 10px; margin-left: -10px; }
+.cc-fl-prio { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 24px; border-radius: 7px; border: 1.5px solid var(--line2, var(--line)); color: var(--ink2); font-size: 0.75rem; font-weight: 800; font-variant-numeric: tabular-nums; box-sizing: border-box; }
+.cc-fl-prio.is-p1 { background: var(--bad-fill); border-color: transparent; color: var(--on-bad); }
+.cc-fl-prio.is-p2 { border-color: var(--warn); color: var(--ink); }
+.cc-fl-who, .cc-fl-when { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.cc-fl-who b { color: var(--ink); font-size: 0.9375rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-fl-who small, .cc-fl-when small { color: var(--ink2); font-size: 0.75rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cc-fl-when { align-items: flex-end; text-align: right; }
+.cc-fl-when b { color: var(--ink); font-size: 0.9375rem; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cc-fl-wait.is-over .cc-fl-when small { color: var(--ink); }
+.cc-fl-over { margin: 0; padding-left: 12px; border-left: 3px solid var(--warn); }
+.cc-fl-fig { margin: 0; }
+.cc-fl-area { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 0 10px; }
+.cc-fl-plot { position: relative; height: 150px; border-bottom: 1px solid var(--line); touch-action: pan-y; }
+.cc-fl-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--fl-dot); box-shadow: 0 0 0 2px var(--card); transition: transform .12s ease; }
+.cc-fl-dot.is-urgent { background: var(--fl-urgent); }
+.cc-fl-dot.is-on { transform: scale(1.5); z-index: 2; }
+.cc-fl-target, .cc-fl-median { position: absolute; left: 0; right: 0; height: 0; border-top: 1.5px dashed var(--ink3); pointer-events: none; }
+.cc-fl-median { border-top-color: var(--fl-dot); opacity: .8; }
+.cc-fl-target span, .cc-fl-median span { position: absolute; right: 0; bottom: 3px; padding: 0 4px; background: var(--card); color: var(--ink2); font-size: 0.6875rem; font-weight: 700; white-space: nowrap; }
+.cc-fl-target span, .cc-fl-median span { z-index: 2; }
+.cc-fl-median span { bottom: auto; top: 3px; }      /* under its line, on the right: a dot never covers it */
+.cc-fl-area .cc-ck-y span { white-space: nowrap; }
+.cc-fl-tip { min-width: 140px; }
+.cc-fl-x { position: relative; height: 16px; margin: 6px 0 0 62px; }
+.cc-fl-x span { position: absolute; transform: translateX(-50%); color: var(--ink3); font-size: 0.6875rem; font-weight: 600; white-space: nowrap; }
+.cc-fl-x span:first-child { transform: none; }
+.cc-fl-key { margin-top: 6px; }
+.cc-fl-sw { width: 10px !important; height: 10px !important; border-radius: 50% !important; background: var(--fl-dot); }
+.cc-fl-sw.is-urgent { background: var(--fl-urgent); }
+.cc-fl-stats { margin: 0; }
+.cc-fl-wards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.cc-fl-ward { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px; border-radius: 14px; background: var(--raised); }
+.cc-fl-wardtop { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.cc-fl-wardtop h4 { margin: 0; font-size: 0.9375rem; font-weight: 700; color: var(--ink); }
+.cc-fl-wardn { font-size: 1.75rem; line-height: 1; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cc-fl-pts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cc-fl-pts li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
+.cc-fl-pts b { color: var(--ink); font-size: 0.875rem; font-weight: 700; }
+.cc-fl-pts small { color: var(--ink2); font-size: 0.75rem; font-weight: 600; }
+.cc-fl-chip { padding: 1px 8px; border-radius: 10px; background: var(--card); color: var(--ink); font-size: 0.75rem; font-weight: 700; }
+.cc-fl-ward > .cc-note { margin: 0; }
+.cc-or-room { display: flex; align-items: baseline; gap: 10px; padding: 14px 0 6px; border-top: 1px solid var(--line); }
+.cc-or-room:first-child { border-top: 0; padding-top: 4px; }
+.cc-or-room b { color: var(--ink); font-size: 0.875rem; font-weight: 800; }
+.cc-or-room small { color: var(--ink3); font-size: 0.75rem; font-weight: 600; }
+.cc-or .cc-or-case { border-top: 0; min-height: 44px; }
+.cc-or .cc-or-case.is-cancelled .cc-tb-name { text-decoration: line-through; color: var(--ink2); }
+@media (max-width: 720px) { .cc-fl-area { grid-template-columns: 40px minmax(0, 1fr); } .cc-fl-x { margin-left: 50px; } .cc-fl-wait { grid-template-columns: 34px minmax(0, 1fr); } .cc-fl-when { grid-column: 2; align-items: flex-start; text-align: left; } }
+@media (forced-colors: active) { .cc-fl-dot, .cc-fl-sw { background: CanvasText; forced-color-adjust: none; } }

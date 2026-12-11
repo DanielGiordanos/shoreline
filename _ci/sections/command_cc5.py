@@ -59,7 +59,7 @@ async def s_cc5(br):
     await opened(p)
     ok('Pulse is the second section and opens on the live cases', await wait(p, READY5, 8000)
        and await p.evaluate("[...document.querySelectorAll('#ccTabs a')].map(a=>a.dataset.view).join()") == 'home,pulse,insights,money,people,roles,settings,activity'
-       and await p.evaluate("document.title") == 'Pulse · Command Center · Pravix' and await p.evaluate("document.getElementById('ccPulseSub').textContent") == 'VCA Shoreline · anesthesia, as it happens')
+       and await p.evaluate("document.title") == 'Pulse · Command Center · Pravix' and await p.evaluate("document.getElementById('ccPulseSub').textContent") == 'VCA Shoreline · the hospital, as it happens')
     ok('The tab counts who is under anesthesia: this hospital’s two, not another hospital’s', await p.evaluate(BADGE) == '2' and await p.evaluate("document.getElementById('ccPulseCount').getAttribute('aria-label')") == '2 under anesthesia', await p.evaluate(BADGE))
     t = await p.evaluate(TILES5)
     ok('The tiles: under anesthesia now, in recovery, planned today, finished today and not signed', t == {'Now': ['2', 'Longest running 1 h 12 min'], 'Recov': ['1', 'Since anesthesia ended'], 'Plan': ['1', 'Set up in Anesia, not started'], 'Done': ['1', 'Ended, waiting to be signed']}, t)

@@ -272,6 +272,14 @@ python3 _ci/stamp_command.py .
 python3 _ci/run.py . --id cc12-num
 ```
 
+## After changing Pulse's hospital view (cc13)
+**The hospital now (Dec 10).** Daniel: "The rest of Pulse (the hospital live). Who's in the waiting room and for how long, time from arrival to a doctor, patients in hospital by ward, and the OR board." `command/floor-core.js` (the figures) and `command/floor.js` (listeners and drawing), called from `pulse.js`. Three listeners from sign-in, the same queries the apps use: Flow's open visits (`is_active == true`), Flow's visits since midnight (`last_at >=`, the index Flow already has; without it the time to a doctor counts only the patients still in the building and says so), and the open treatment sheets (`status == 'active'`), which carry Pravix OR's cases. The waiting room is in Flow's order (priority, then arrival), with Flow's 2-hour line; arrival to a doctor is Flow's own `exam_wait_min`; wards are the sheet's `patient.location` (ICU, Wards, Isolation always shown; no place is Treatment Area; outpatient sheets counted apart); the OR board is today's `surgery` by room, from its events. Anesthesia keeps its section under its own heading. On the wall, the four new tiles show with initials. No rule changed.
+
+```
+python3 _ci/stamp_command.py .
+python3 _ci/run.py . --id cc13,cc13-index
+```
+
 
 ## What never leaves the build machine
 - **`local_licensed.py`** needs the licensed Yakuri library. It runs when `YK_SEED` points at the licensed test release.

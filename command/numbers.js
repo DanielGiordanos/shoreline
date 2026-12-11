@@ -16,7 +16,7 @@
   'use strict';
   /* which figures: the large ones count up and roll; the rest only roll */
   var BIG = '.cc-stat-value, .cc-now-big, .cc-mo-big';
-  var ROLL = BIG + ', .cc-mo-mvamt, .cc-ledger dd, .cc-vital dd > b, .cc-count';
+  var ROLL = BIG + ', .cc-mo-mvamt, .cc-ledger dd, .cc-fl-wardn, .cc-vital dd > b, .cc-count';
   var NEVER_COUNT = '.cc-vital dd > b';
   var COUNT_MS = 650, ROLL_MS = 460, STEP_MS = 28;
   var shown = {}, counted = {}, io = null, timers = [];
