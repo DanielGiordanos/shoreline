@@ -24,7 +24,7 @@
   var F = window.ccFloorCore, K = null, MIN = 60000, HR = 60 * MIN;
   var st = blank();
   function blank() { return { open: null, today: null, sheets: null, offs: [], fail: {}, note: '', day: '', changed: null, at: null,
-    sched: {}, schedKeys: '', schedOffs: [], hist: null, histDay: '', histBusy: false, histFail: '', met: {}, five: 0 }; }
+    sched: {}, schedKeys: '', schedOffs: [], hist: null, histDay: '', histBusy: false, histFail: '', met: {}, five: 0, rw: null }; }
   function code(e) { return String((e && e.code) || ''); }
   function rows(q) { var out = []; q.forEach(function (d) { var x = d.data() || {}; x._id = d.id; out.push(x); }); return out; }
   function changed() { st.at = new Date(); if (st.changed) st.changed(); }
@@ -46,10 +46,11 @@
     st.todayOff = listenToday();
     listenSchedule();
   }
-  function stop() { st.offs.concat(st.schedOffs).forEach(function (f) { try { f(); } catch (e) {} }); if (st.todayOff) { try { st.todayOff(); } catch (e) {} } st = blank(); }
+  function stop() { endRewind(true); st.offs.concat(st.schedOffs).forEach(function (f) { try { f(); } catch (e) {} }); if (st.todayOff) { try { st.todayOff(); } catch (e) {} } st = blank(); }
   /* a new day: today's question starts again from midnight, and the schedule's months are looked at again */
   function tick() {
     if (!K || !st.todayOff) return;
+    if (st.rw) { if (K.view() !== 'pulse' || (K.wall && K.wall())) endRewind(true); else if (!st.rw.play) st.rw.grow(); }      /* cc16: leaving Pulse ends a rewind */
     if (F.iso(new Date()) !== st.day) { try { st.todayOff(); } catch (e) {} st.today = null; st.todayOff = listenToday(); listenSchedule(); }
     var five = Math.floor(Date.now() / (5 * MIN)); if (st.five && five !== st.five && st.changed) st.changed();      /* what is usual moves with the clock: looked at again every five minutes */
     st.five = five;
@@ -86,11 +87,15 @@
   }
 
   /* ── the figures, worked out once per drawing ── */
-  function figures(now) {
+  function figures(now, live) {
     if (st.open === null || st.sheets === null) return null;
-    var visits = (st.today || []).concat(st.open || []);
-    return { b: F.building(st.open, now), d: F.toDoctor(visits, now), w: F.wards(st.sheets), o: F.orBoard(st.sheets, now), partial: st.note === 'index' || st.today === null,
-      s: staff(now), u: st.hist ? F.usual(st.hist, now) : null };
+    var visits = (st.today || []).concat(st.open || []), open = st.open, sheets = st.sheets, rw = !live && st.rw ? st.rw.at : 0;
+    if (rw) { now = rw; visits = F.asOf(visits.concat(st.hist || []), now);      /* yesterday evening comes from the eight weeks already read */
+      open = visits.filter(function (v) { return v.is_active === true; }); sheets = F.sheetsAsOf(st.sheets, now); }      /* cc16: the day rewound to a moment */
+    var s = staff(now);
+    return { now: now, rw: !!rw, b: F.building(open, now), d: F.toDoctor(visits, now), w: F.wards(st.sheets), o: F.orBoard(sheets, now), partial: st.note === 'index' || st.today === null,
+      s: s, u: st.hist ? F.usual(st.hist, now) : null,
+      k: F.stuck(open, now), l: rw ? null : F.load(open, st.sheets, s), c: rw ? null : F.codes(open, st.sheets), t: F.dayFlow(visits, now) };
   }
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   /* one more line on a tile: what the same figure usually is at this time on this weekday */
@@ -105,7 +110,7 @@
   /* the tiles at the top of Pulse: the building, the waiting room, time to a doctor, the wards */
   function tiles(P, now) {
     var h = K.h, f = figures(now);
-    loadUsual();
+    loadUsual(); if (f) now = f.now;
     if (!f) return h('div', { class: 'cc-card cc-empty', id: 'ccFloorLoading', role: 'status', text: 'Connecting to Flow and Treatment Sheets…' });
     var U = f.u;
     var stages = F.STAGES.filter(function (s) { return s !== 'Waiting' && f.b.stages[s]; }).map(function (s) { return f.b.stages[s] + ' in ' + s.toLowerCase(); });
@@ -114,7 +119,7 @@
       P.tile('ccFloorIn', 'In the building', String(f.b.total), f.b.total ? [f.b.stages.Waiting + ' waiting'].concat(stages).join(' · ') : 'No open visits in Flow', true, usualLine('ccFloorInU', U, U && U.building)),
       P.tile('ccFloorWait', 'Waiting room', String(f.b.waiting.length), f.b.longest ? 'Longest ' + mins(f.b.longest.mins) + ', P' + f.b.longest.prio : 'No one waiting', false, usualLine('ccFloorWaitU', U, U && U.waiting)),
       P.tile('ccFloorDoc', 'Arrival to a doctor', f.d.median == null ? '—' : String(f.d.median), f.d.n ? 'Median minutes, ' + plural(f.d.n, 'patient', 'patients') + ' seen today' : 'No one seen yet today', false, usualLine('ccFloorDocU', U, U && U.toDoctor, true)),
-      P.tile('ccFloorWards', 'In hospital', String(f.w.total), wl.length ? wl.join(' · ') : 'No inpatient sheets open')
+      f.rw ? P.tile('ccFloorWards', 'In hospital', '—', 'The wards aren’t kept by the hour') : P.tile('ccFloorWards', 'In hospital', String(f.w.total), wl.length ? wl.join(' · ') : 'No inpatient sheets open')
     ]);
   }
 
@@ -281,14 +286,165 @@
   }
 
   /* everything under the tiles: the waiting room and time to a doctor side by side, the wards, the OR board */
+  /* ── cc16 · where patients are stuck: past the waiting room, by how long each has been in its stage ── */
+  function stuckCard(f, P, now) {
+    var h = K.h, S = f.k, shown = S.rows.slice(0, 6);
+    return h('section', { class: 'cc-card cc-pad cc-fl', id: 'ccFloorStuck', 'aria-labelledby': 'ccFloorStuckH' }, [
+      h('header', { class: 'cc-fl-head' }, [h('h3', { id: 'ccFloorStuckH', tabindex: '-1', text: 'Where patients are' }), h('p', { class: 'cc-note', text: 'Past the waiting room, longest in a stage first' })]),
+      h('dl', { class: 'cc-fl-stages', id: 'ccFloorStages' }, S.stages.map(function (x) {
+        return h('div', { 'data-stage': x.stage }, [h('dt', { text: x.stage }), h('dd', {}, [h('b', { text: String(x.n) }), h('small', { text: x.n ? 'longest ' + mins(x.longest) : 'no one' })])]);
+      })),
+      S.n ? h('ol', { class: 'cc-fl-list', id: 'ccFloorStuckList' }, shown.map(function (r) {
+        return h('li', { class: 'cc-fl-wait', 'data-visit': r.id }, [
+          h('span', { class: 'cc-fl-prio is-p' + r.prio, title: 'Priority ' + r.prio, text: 'P' + r.prio }),
+          h('span', { class: 'cc-fl-who' }, [h('b', { text: P.who(r.name.full) }), h('small', { text: [r.stage, r.room].filter(Boolean).join(' · ') + (r.waitingOn ? ' · waiting on ' + r.waitingOn.text : '') })]),
+          h('span', { class: 'cc-fl-when' }, [h('b', { 'data-since': String(r.since), text: P.span(now - r.since) }), h('small', { text: 'in ' + r.stage.toLowerCase() + ' since ' + P.clockTime(r.since) })])
+        ]);
+      })) : h('p', { class: 'cc-empty', text: 'No one is past the waiting room right now.' }),
+      S.rows.length > shown.length ? P.note(plural(S.rows.length - shown.length, 'more patient', 'more patients') + ' in Flow.') : null,
+      P.note('From each move Flow writes down. “Waiting on” is the flag staff set in Flow. Nothing here says how long a stage should take.')
+    ]);
+  }
+
+  /* ── cc16 · load per doctor: open visits and inpatients, and whether each is on the schedule now ── */
+  function loadCard(f, P) {
+    var h = K.h, L = f.l, max = L.max || 1;
+    return h('section', { class: 'cc-card cc-pad cc-fl', id: 'ccFloorLoad', 'aria-labelledby': 'ccFloorLoadH' }, [
+      h('header', { class: 'cc-fl-head' }, [h('h3', { id: 'ccFloorLoadH', tabindex: '-1', text: 'Load per doctor' }), h('p', { class: 'cc-note', text: 'Open visits in Flow and inpatients on treatment sheets' })]),
+      L.rows.length ? h('ol', { class: 'cc-fl-load', id: 'ccFloorLoadList' }, L.rows.map(function (r) {
+        var said = r.name + ': ' + plural(r.visits, 'open visit', 'open visits') + ', ' + plural(r.inpatients, 'inpatient', 'inpatients') + (r.on === true ? ', on now' : r.on === false ? ', not on the schedule now' : '');
+        return h('li', { 'data-doctor': r.key }, [
+          h('span', { class: 'cc-sr', text: said }),
+          h('span', { class: 'cc-fl-who', 'aria-hidden': 'true' }, [h('b', {}, [r.name, r.on === false && r.total ? h('span', { class: 'cc-tag', text: 'Not on now' }) : null]),
+            h('small', { text: plural(r.visits, 'visit', 'visits') + ' · ' + plural(r.inpatients, 'inpatient', 'inpatients') + (r.on === true && r.until ? ' · on until ' + P.clockTime(r.until) : '') })]),
+          h('span', { class: 'cc-fl-loadbar', 'aria-hidden': 'true' }, [h('i', { class: 'is-v', style: 'width:' + (r.visits / max * 100).toFixed(1) + '%' }), h('i', { class: 'is-i', style: 'width:' + (r.inpatients / max * 100).toFixed(1) + '%' })]),
+          h('b', { class: 'cc-fl-loadn', 'aria-hidden': 'true', text: String(r.total) })
+        ]);
+      })) : h('p', { class: 'cc-empty', text: 'No open visit or inpatient has a doctor yet.' }),
+      h('p', { class: 'cc-tn-key cc-fl-key', 'aria-hidden': 'true' }, [h('span', {}, [h('i', { class: 'cc-fl-sw is-v' }), 'Open visits']), h('span', {}, [h('i', { class: 'cc-fl-sw is-i' }), 'Inpatients'])]),
+      L.none.visits || L.none.inpatients ? h('p', { class: 'cc-ins-note is-warn', id: 'ccFloorLoadNone', text: [L.none.visits ? plural(L.none.visits, 'open visit has', 'open visits have') + ' no doctor yet' : '', L.none.inpatients ? plural(L.none.inpatients, 'inpatient sheet has', 'inpatient sheets have') + ' no doctor on it' : ''].filter(Boolean).join('; ') + '.' }) : null,
+      P.note('A doctor is matched by last name across Flow, Treatment Sheets and the schedule.' + (L.known ? '' : ' Who is on now isn’t known: this month’s schedule isn’t published.'))
+    ]);
+  }
+
+  /* ── cc16 · today so far: who came in, who was admitted, who went home, hour by hour; and the charges on open sheets ── */
+  function money(n) { return '$' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 0 }); }
+  function hourName(hr) { return (hr % 12 || 12) + (hr < 12 ? ' AM' : ' PM'); }
+  function dayCard(f, P) {
+    var h = K.h, D = f.t, n = D.hours.length, max = D.hours.reduce(function (a, x) { return Math.max(a, x.in); }, 0) || 1, on = null;
+    var live = !f.rw && window.ccNow && window.ccNow.live ? window.ccNow.live(K) : null, tip = h('div', { class: 'cc-ck-tip cc-mo-tip', hidden: true });
+    function stat(id, label, value, sub) { return h('div', { class: 'cc-mx-stat', id: id }, [h('span', { class: 'cc-stat-label', text: label }), h('b', { class: 'cc-mo-big', text: value }), sub ? h('small', { text: sub }) : null]); }
+    var cols = D.hours.map(function (x, i) { return h('span', { class: 'cc-mo-col' + (i === n - 1 ? ' is-now' : ''), 'data-i': String(i) }, [h('i', { style: 'height:' + Math.max(x.in ? 3 : 0, Math.round(x.in / max * 100)) + '%' })]); });
+    function show(e) {
+      var r = plot.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left) / r.width * n))), x = D.hours[i];
+      if (on) on.classList.remove('is-on'); on = cols[i]; on.classList.add('is-on');
+      tip.hidden = false; tip.replaceChildren(h('b', { text: hourName(x.h) + ' to ' + hourName(x.h + 1) + (i === n - 1 ? ', so far' : '') }), h('span', { text: x.in + ' arrived · ' + x.admitted + ' admitted · ' + x.home + ' went home' }));
+      var px = (i + 0.5) / n * 100, right = px < 55; tip.style.left = right ? 'calc(' + px + '% + 10px)' : ''; tip.style.right = right ? '' : 'calc(' + (100 - px) + '% + 10px)';
+    }
+    function hide() { if (on) on.classList.remove('is-on'); on = null; tip.hidden = true; }
+    var said = 'Arrivals each hour today: ' + plural(D.arrived, 'patient', 'patients') + ' so far' + (D.busiest && D.busiest.in ? ', the most ' + D.busiest.in + ' from ' + hourName(D.busiest.h) + ' to ' + hourName(D.busiest.h + 1) : '') + '. The same figures are in the table Hour by hour.';
+    var plot = h('div', { class: 'cc-mo-plot', role: 'img', 'aria-label': said, style: '--mo-cols:' + n, onpointermove: show, onpointerdown: show, onpointerleave: hide }, [h('div', { class: 'cc-mo-cols', 'aria-hidden': 'true' }, cols), tip]);
+    var every = n > 16 ? 4 : n > 8 ? 3 : n > 4 ? 2 : 1;
+    return h('section', { class: 'cc-card cc-pad cc-fl', id: 'ccFloorDay', 'aria-labelledby': 'ccFloorDayH' }, [
+      h('header', { class: 'cc-fl-head' }, [h('h3', { id: 'ccFloorDayH', tabindex: '-1', text: f.rw ? 'The day up to then' : 'Today so far' }), h('p', { class: 'cc-note', text: 'Since midnight, from Flow' + (live ? ' and Treatment Sheets' : '') })]),
+      h('div', { class: 'cc-mx-stats', id: 'ccFloorDayStats' }, [
+        stat('ccFloorDayIn', 'Arrived', String(D.arrived), D.here + ' in the building now'),
+        stat('ccFloorDayAdm', 'Admitted', String(D.admitted), 'Moved into the hospital'),
+        stat('ccFloorDayHome', 'Went home', String(D.home), D.other ? D.other + ' closed another way' : 'Discharged from Flow'),
+        live ? stat('ccFloorDayCharges', 'Charges today', live.fail || !live.live ? '—' : money(live.T.total), live.fail === 'rules' ? 'Needs the database rules published' : live.fail ? 'Couldn’t reach Pravix' : !live.live ? 'Connecting…' : live.T.sheets ? money(live.T.entered) + ' entered on the invoice · ' + plural(live.T.sheets, 'sheet', 'sheets') : 'None on treatment sheets yet') : null
+      ]),
+      h('figure', { class: 'cc-mo-fig cc-mx-fig', id: 'ccFloorDayChart' }, [
+        h('div', { class: 'cc-mo-area' }, [h('div', { class: 'cc-ck-y', 'aria-hidden': 'true' }, [h('span', { style: 'top:0%', text: String(max) }), h('span', { style: 'top:100%', text: '0' })]), plot]),
+        h('div', { class: 'cc-mo-x', style: '--mo-cols:' + n, 'aria-hidden': 'true' }, D.hours.map(function (x, i) { return h('span', { text: i % every === 0 ? hourName(x.h).replace(' ', '') : '' }); }))
+      ]),
+      h('details', { class: 'cc-more', id: 'ccFloorDayTable', open: !!st.dayOpen, ontoggle: function (e) { st.dayOpen = e.target.open; } }, [h('summary', { text: 'Hour by hour' }),
+        h('table', { class: 'cc-ins-table' }, [h('thead', {}, [h('tr', {}, ['Hour', 'Arrived', 'Admitted', 'Went home'].map(function (t) { return h('th', { scope: 'col', text: t }); }))]),
+          h('tbody', {}, D.hours.slice().reverse().map(function (x) { return h('tr', {}, [h('th', { scope: 'row', text: hourName(x.h) }), h('td', { text: String(x.in) }), h('td', { text: String(x.admitted) }), h('td', { text: String(x.home) })]); }))])]),
+      live && !live.fail ? P.note('Charges are today’s lines on treatment sheets, priced by their codes; a sheet’s figure moves whenever it is open on a screen. The same figure is on Insights.') : null
+    ]);
+  }
+
+  /* ── cc16 · code status: Flow's CPR or DNR for the patients in the building, the sheet's code for the inpatients, and who has none ── */
+  function codesCard(f, P) {
+    var h = K.h, C2 = f.c, B = C2.building, H2 = C2.hospital;
+    function line(label, n, cls) { return h('div', { class: cls || null }, [h('dt', { text: label }), h('dd', { text: String(n) })]); }
+    function missing(id, list, what) {
+      if (!list.length) return null;
+      return h('div', { id: id }, [h('h4', { class: 'cc-ins-h', text: 'No code status ' + what }), h('ul', { class: 'cc-fl-pts cc-fl-miss' }, list.slice(0, 8).map(function (m) { return h('li', {}, [h('b', { text: P.who(m.name.full) }), h('small', { text: m.where })]); })),
+        list.length > 8 ? P.note(plural(list.length - 8, 'more', 'more') + '.') : null]);
+    }
+    return h('section', { class: 'cc-card cc-pad cc-fl', id: 'ccFloorCodes', 'aria-labelledby': 'ccFloorCodesH' }, [
+      h('header', { class: 'cc-fl-head' }, [h('h3', { id: 'ccFloorCodesH', tabindex: '-1', text: 'Code status' }), h('p', { class: 'cc-note', text: 'As recorded in Flow and on treatment sheets' })]),
+      h('div', { class: 'cc-fl-codes' }, [
+        h('div', {}, [h('h4', { class: 'cc-ins-h', text: 'In the building (' + C2.total + ')' }), h('dl', { class: 'cc-ledger cc-fl-stats', id: 'ccFloorCodesFlow' }, [line('CPR', B.CPR), line('DNR', B.DNR), line('Not recorded', B.none, B.none ? 'is-miss' : null)])]),
+        h('div', {}, [h('h4', { class: 'cc-ins-h', text: 'In hospital (' + C2.inpatients + ')' }), h('dl', { class: 'cc-ledger cc-fl-stats', id: 'ccFloorCodesHosp' }, [line('CPR', H2.CPR), H2.ALS ? line('ALS', H2.ALS) : null, H2.BLS ? line('BLS', H2.BLS) : null, line('DNR', H2.DNR), line('Not recorded', H2.none, H2.none ? 'is-miss' : null)])])
+      ]),
+      missing('ccFloorCodesMissFlow', B.missing, 'in Flow'), missing('ccFloorCodesMissHosp', H2.missing, 'on the sheet'),
+      !B.none && !H2.none && (C2.total || C2.inpatients) ? P.note('Every patient has a code status recorded.') : null
+    ]);
+  }
+
+  /* ── cc16 · rewinding the day: a bar at the foot of the screen, outside the page, so a drag isn't cut short by a redraw ── */
+  var SPEEDS = [[1, '1 min a second'], [5, '5 min a second'], [15, '15 min a second']];
+  function midnight() { var d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
+  function stamp(t) { var d = new Date(t), same = d.toDateString() === new Date().toDateString(); return (same ? '' : 'Yesterday, ') + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+  function svgIco(d) { var NS = 'http://www.w3.org/2000/svg', s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('class', 'cc-ico'); s.setAttribute('aria-hidden', 'true');
+    d.forEach(function (x) { var p = document.createElementNS(NS, 'path'); p.setAttribute('d', x); p.setAttribute('fill', 'none'); p.setAttribute('stroke', 'currentColor'); p.setAttribute('stroke-width', '2'); p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round'); s.appendChild(p); }); return s; }
+  function rewind(on) {
+    if (!K) return;
+    if (!on) { endRewind(); return; }
+    if (st.rw || st.open === null) return;
+    var h = K.h, now = Date.now(), R = st.rw = { at: now, play: 0, speed: 5, bar: null };
+    var out = h('output', { class: 'cc-rw-at', id: 'ccDayRwAt', for: 'ccDayRwRange' });
+    var slider = h('input', { type: 'range', class: 'cc-rw-range', id: 'ccDayRwRange', min: String(st.hist ? now - 24 * HR : midnight()), max: String(now), step: '60000', value: String(now), 'aria-label': 'Moment in the day',
+      oninput: function (e) { stopPlay(); seek(+e.target.value); } });
+    var playB = h('button', { type: 'button', class: 'cc-btn cc-rw-play', id: 'ccDayRwPlay', 'aria-label': 'Play', onclick: function () { R.play ? stopPlay() : play(); } }, [svgIco(['M8 5.5v13l10.5-6.5z'])]);
+    var speed = h('button', { type: 'button', class: 'cc-btn is-quiet cc-rw-speed', id: 'ccDayRwSpeed', 'aria-label': 'Speed: 5 minutes a second', text: '5 min a second',
+      onclick: function () { var i = (SPEEDS.map(function (o) { return o[0]; }).indexOf(R.speed) + 1) % SPEEDS.length; R.speed = SPEEDS[i][0]; speed.textContent = SPEEDS[i][1]; speed.setAttribute('aria-label', 'Speed: ' + SPEEDS[i][1].replace('min', 'minutes')); } });
+    var live = h('button', { type: 'button', class: 'cc-rw-seg', id: 'ccDayRwLive', 'aria-pressed': 'false', onclick: function () { endRewind(); }, text: 'Live' });
+    function seek(t) { R.at = Math.max(+slider.min, Math.min(+slider.max, t)); slider.value = String(R.at); label(); if (st.changed) st.changed(); }
+    function label() { var t = stamp(R.at), back = Math.round((Date.now() - R.at) / MIN); out.textContent = t + (back >= 1 ? ' · ' + mins(back) + ' ago' : ' · now'); slider.setAttribute('aria-valuetext', out.textContent); }
+    function play() {
+      if (R.at >= +slider.max - MIN) seek(+slider.min > Date.now() - 6 * HR ? +slider.min : Date.now() - 6 * HR);      /* from the end, it plays the last six hours */
+      playB.setAttribute('aria-label', 'Pause'); playB.replaceChildren(svgIco(['M9 5.5v13', 'M15 5.5v13']));
+      R.play = setInterval(function () { var nx = R.at + R.speed * MIN / 2; if (nx >= +slider.max) { seek(+slider.max); stopPlay(); } else seek(nx); }, 500);
+    }
+    function stopPlay() { if (R.play) { clearInterval(R.play); R.play = 0; } playB.setAttribute('aria-label', 'Play'); playB.replaceChildren(svgIco(['M8 5.5v13l10.5-6.5z'])); }
+    R.stopPlay = stopPlay; R.grow = function () { slider.max = String(Date.now()); label(); };
+    R.bar = h('div', { class: 'cc-rw cc-dayrw is-on', id: 'ccDayRw', role: 'group', 'aria-label': 'Rewind the day', onkeydown: function (e) { if (e.key === 'Escape') { e.preventDefault(); endRewind(); } } }, [
+      h('div', { class: 'cc-rw-mode' }, [live, h('button', { type: 'button', class: 'cc-rw-seg', id: 'ccDayRwOn', 'aria-pressed': 'true', text: 'Rewind' })]), playB, out, slider, speed]);
+    document.body.appendChild(R.bar); document.documentElement.classList.add('cc-dayrw-on');
+    label(); slider.focus(); K.say('Rewinding the day. Drag back, or press Play.'); if (st.changed) st.changed();
+  }
+  function endRewind(quiet) {
+    var R = st.rw; if (!R) return; st.rw = null;
+    if (R.stopPlay) R.stopPlay(); if (R.bar) R.bar.remove(); document.documentElement.classList.remove('cc-dayrw-on');
+    if (quiet) return;
+    if (st.changed) st.changed(); K.say('Back to live.');
+    requestAnimationFrame(function () { var b = document.getElementById('ccPulseDayRw'); if (b) try { b.focus({ preventScroll: true }); } catch (e) {} });
+  }
+
+  /* everything under the tiles */
   function body(P, now) {
     var h = K.h, f = figures(now); if (!f) return [];
-    var fails = Object.keys(st.fail);
+    now = f.now;
+    var fails = Object.keys(st.fail).filter(function (k) { return k !== 'sched'; });
+    var banner = fails.length ? h('div', { class: 'cc-banner', id: 'ccFloorFail', role: 'alert' }, [h('div', { text: (fails.some(function (k) { return st.fail[k] === 'refused'; }) ? 'Pravix refused to show ' : 'The live connection dropped for ') +
+        fails.map(function (k) { return { open: 'the patients in the building', today: 'today’s visits', sheets: 'the treatment sheets' }[k]; }).join(' and ') + '.' })]) : null;
+    if (f.rw) return [      /* the day rewound: what Flow, Pravix OR and the schedule wrote down by then */
+      banner,
+      h('p', { class: 'cc-ins-note is-warn', id: 'ccFloorRwNote', role: 'status', text: 'The hospital as it stood at ' + stamp(now) + ', from what Flow, Pravix OR and the schedule wrote down. Priorities and doctors are as they are now. The wards, code status, charges and anesthesia aren’t rewound; each anesthesia case has its own Rewind.' + (new Date(now).toDateString() === new Date().toDateString() ? '' : ' For yesterday, the OR board has only the cases whose treatment sheets are still open.') }),
+      h('div', { class: 'cc-ins-row is-2', id: 'ccFloorRow' }, [waitingCard(f, P, now), doctorCard(f, P, now)]),
+      h('div', { class: 'cc-ins-row cc-fl-row2', id: 'ccFloorRow2' }, [whoCard(f, P, now), stuckCard(f, P, now)]),
+      dayCard(f, P),
+      orCard(f, P, now)
+    ];
     return [
-      fails.length ? h('div', { class: 'cc-banner', id: 'ccFloorFail', role: 'alert' }, [h('div', { text: (fails.some(function (k) { return st.fail[k] === 'refused'; }) ? 'Pravix refused to show ' : 'The live connection dropped for ') +
-        fails.map(function (k) { return { open: 'the patients in the building', today: 'today’s visits', sheets: 'the treatment sheets' }[k]; }).join(' and ') + '.' })]) : null,
+      banner,
       h('div', { class: 'cc-ins-row is-2', id: 'ccFloorRow' }, [waitingCard(f, P, now), doctorCard(f, P, now)]),
       h('div', { class: 'cc-ins-row cc-fl-row2', id: 'ccFloorRow2' }, [whoCard(f, P, now), wardsCard(f, P)]),
+      h('div', { class: 'cc-ins-row is-2', id: 'ccFloorRow3' }, [stuckCard(f, P, now), loadCard(f, P)]),
+      h('div', { class: 'cc-ins-row cc-fl-row4', id: 'ccFloorRow4' }, [dayCard(f, P), codesCard(f, P)]),
       orCard(f, P, now),
       st.histFail ? P.note(st.histFail === 'refused' ? 'Pravix refused to show the last eight weeks of visits, so nothing is compared with what is usual.' : 'The last eight weeks of visits couldn’t be read, so nothing is compared with what is usual.')
         : f.u && f.u.weeks ? h('p', { class: 'cc-note', id: 'ccFloorUsualNote', text: '“Usually” is the same time on ' + (f.u.weeks > 1 ? 'the last ' + f.u.weeks + ' ' + DAYS[f.u.weekday] + 's' : 'last ' + DAYS[f.u.weekday]) + ', from Flow’s visits: who was in the building, who was still waiting, and the median wait of those seen by then. Inpatients aren’t compared.' }) : null
@@ -298,14 +454,14 @@
   /* cc14 · for his alerts and the attention list (command/pulse.js): what meets a rule of his, what the page already marks, and
      the way to the thing itself */
   function hits(rule, now) {
-    var f = figures(now); if (!f) return [];
+    var f = figures(now, true); if (!f) return [];      /* his alerts are always judged on the hospital as it is, never on a rewound moment */
     var key = 'r:' + rule.id, out = F.meets(rule, f, now);
     out.forEach(function (x) { if (x.since == null) { x.since = st.met[key] = st.met[key] || now; } });      /* a count has no start of its own: it is since Pulse first saw it */
     if (!out.length) delete st.met[key];
     return out;
   }
   function marked(now) {
-    var f = figures(now); if (!f) return [];
+    var f = figures(now, true); if (!f) return [];
     var out = F.marked(f, now), keys = {};
     out.forEach(function (x) { keys[x.key] = 1; if (x.since == null) { x.since = st.met[x.key] = st.met[x.key] || now; } });
     Object.keys(st.met).forEach(function (k) { if (k.indexOf('m:') === 0 && !keys[k]) delete st.met[k]; });
@@ -320,6 +476,6 @@
     el.classList.add('is-found'); setTimeout(function () { el.classList.remove('is-found'); }, 2400);
   }
 
-  window.ccFloor = { start: start, stop: stop, tick: tick, tiles: tiles, body: body, hits: hits, marked: marked, go: go, ready: function () { return st.open !== null && st.sheets !== null; },
-    state: function () { var f = figures(Date.now()); return JSON.parse(JSON.stringify({ on: st.offs.length > 0, note: st.note, fail: st.fail, open: st.open ? st.open.length : null, today: st.today ? st.today.length : null, sheets: st.sheets ? st.sheets.length : null, fig: f })); } };
+  window.ccFloor = { start: start, stop: stop, tick: tick, tiles: tiles, body: body, hits: hits, marked: marked, go: go, rewind: rewind, at: function () { return st.rw ? st.rw.at : 0; }, ready: function () { return st.open !== null && st.sheets !== null; },
+    state: function () { var f = figures(Date.now(), true); return JSON.parse(JSON.stringify({ on: st.offs.length > 0, note: st.note, fail: st.fail, open: st.open ? st.open.length : null, today: st.today ? st.today.length : null, sheets: st.sheets ? st.sheets.length : null, fig: f })); } };
 })();

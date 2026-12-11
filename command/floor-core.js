@@ -226,6 +226,118 @@
     return out;
   }
 
+  /* ── cc16 (Dec 11 2026) · more of Pravix on Pulse. Daniel: "Do 2 to 7": charges today, code status, where patients are stuck,
+     load per doctor, today's ins and outs, rewinding the day. All from records Pulse already listens to. ── */
+  var AFTER = STAGES.filter(function (s) { return s !== 'Waiting'; });
+  function timeline(v) { return (Array.isArray(v.timeline) ? v.timeline : []).map(function (e) { return e && { label: words(e.label), at: time(e.at) }; }).filter(function (e) { return e && e.at; }).sort(function (a, b) { return a.at - b.at; }); }
+  function started(e) { var m = /^(.+) started$/.exec(e.label); return m && STAGES.indexOf(m[1]) > -1 ? m[1] : null; }      /* Flow writes "<Stage> started" at every move */
+  /* since when the visit has been in the stage it is in now */
+  function stageSince(v) {
+    var st = STAGES.indexOf(v.status) > -1 ? v.status : 'Waiting', tl = timeline(v), at = null;
+    tl.forEach(function (e) { if (started(e) === st) at = e.at; });
+    return at || (st === 'Exam' && time(v.exam_started_at)) || time(v.arrival_time);
+  }
+  function lastKey(name) { var n = words(name).replace(/^dr\.?\s+/i, '').replace(/-/g, ' '); return n.split(' ').pop().toLowerCase(); }      /* Flow, the sheets and the schedule each write a doctor their own way: the last name is what they share */
+  function drName(name) { var l = words(name).replace(/^dr\.?\s+/i, '').replace(/-/g, ' ').split(' ').pop(); return l ? 'Dr. ' + l.charAt(0).toUpperCase() + l.slice(1) : ''; }
+  function visitDoctor(v) {
+    var ct = isMap(v.care_team) && Array.isArray(v.care_team.assignments) ? v.care_team.assignments.filter(function (a) { return a && a.role === 'primary' && a.status !== 'pending' && a.status !== 'ended' && words(a.staff_name); }) : [];
+    var n = ct.length ? ct[ct.length - 1].staff_name : words(v.doctor_id); return n && n !== 'unassigned' ? n : '';
+  }
+
+  /* where patients are stuck: everyone past the waiting room, by how long they have been in their stage */
+  function stuck(visits, now) {
+    var rows = [], by = {};
+    (visits || []).forEach(function (v) {
+      if (!v || v.is_active !== true || AFTER.indexOf(v.status) < 0) return;
+      var since = stageSince(v) || now, w = isMap(v.waiting_on) && words(v.waiting_on.text) ? { text: words(v.waiting_on.text), at: time(v.waiting_on.at) } : null;
+      rows.push({ id: v._id || v.id, name: patientOf(v), stage: v.status, since: since, mins: Math.max(0, Math.floor((now - since) / MIN)), room: words(v.room_id), prio: prio(v), waitingOn: w });
+    });
+    rows.sort(function (a, b) { return a.since - b.since; });
+    rows.forEach(function (r) { (by[r.stage] = by[r.stage] || []).push(r.mins); });
+    return { n: rows.length, rows: rows, stages: AFTER.map(function (s) { var m = by[s] || []; return { stage: s, n: m.length, median: median(m), longest: m.length ? Math.max.apply(null, m) : null }; }) };
+  }
+
+  /* load per doctor: Flow's open visits by their primary doctor, and the inpatient sheets by the doctor on the sheet */
+  function load(visits, sheets, staff) {
+    var by = {}, none = { visits: 0, inpatients: 0 };
+    function row(name) { var k = lastKey(name); return k ? (by[k] || (by[k] = { key: k, name: drName(name), visits: 0, inpatients: 0, on: null, until: null })) : null; }
+    (visits || []).forEach(function (v) { if (!v || v.is_active !== true) return; var r = row(visitDoctor(v)); if (r) r.visits++; else none.visits++; });
+    (sheets || []).forEach(function (s) { if (!s || s.status !== 'active' || s.board === 'OP') return; var p = isMap(s.patient) ? s.patient : {}, d = words(p.doctor), r = d && d !== '—' ? row(d) : null; if (r) r.inpatients++; else none.inpatients++; });
+    if (staff && staff.published) {
+      Object.keys(by).forEach(function (k) { by[k].on = false; });
+      staff.on.forEach(function (d) { var r = row(d.name); r.on = true; r.until = d.until; });      /* a doctor on with no one yet is still shown */
+    }
+    var rows = Object.keys(by).map(function (k) { var r = by[k]; r.total = r.visits + r.inpatients; return r; }).sort(function (a, b) { return b.total - a.total || (a.name < b.name ? -1 : 1); });
+    return { rows: rows, none: none, max: rows.reduce(function (a, r) { return Math.max(a, r.total); }, 0), known: !!(staff && staff.published) };
+  }
+
+  /* code status: Flow's one field (CPR / DNR) for the patients in the building, and the sheet's code for the inpatients */
+  function codes(visits, sheets) {
+    var b = { CPR: 0, DNR: 0, none: 0, missing: [] }, hsp = { CPR: 0, ALS: 0, BLS: 0, DNR: 0, none: 0, missing: [] };
+    (visits || []).forEach(function (v) {
+      if (!v || v.is_active !== true) return;
+      if (v.resus_pref === 'CPR' || v.resus_pref === 'DNR') b[v.resus_pref]++; else { b.none++; b.missing.push({ id: v._id || v.id, name: patientOf(v), where: STAGES.indexOf(v.status) > -1 ? v.status : 'Waiting' }); }
+    });
+    (sheets || []).forEach(function (s) {
+      if (!s || s.status !== 'active' || s.board === 'OP') return; var p = isMap(s.patient) ? s.patient : {}, c = words(p.code).toUpperCase();
+      if (hsp[c] != null && c !== 'NONE') hsp[c]++; else { hsp.none++; hsp.missing.push({ id: s._id, name: { first: words(p.name), last: words(p.last), full: words([p.name, p.last].join(' ')) }, where: words(p.location) || 'Treatment Area' }); }
+    });
+    return { building: b, hospital: hsp, total: b.CPR + b.DNR + b.none, inpatients: hsp.CPR + hsp.ALS + hsp.BLS + hsp.DNR + hsp.none };
+  }
+
+  /* today's ins and outs: who came in, who was admitted, who went home, hour by hour */
+  function dayFlow(visits, now) {
+    var seen = {}, d0 = new Date(now); d0.setHours(0, 0, 0, 0); d0 = d0.getTime();
+    var hrs = [], H = new Date(now).getHours(); for (var i = 0; i <= H; i++) hrs.push({ h: i, in: 0, admitted: 0, home: 0 });
+    var o = { arrived: 0, admitted: 0, home: 0, other: 0, here: 0, hours: hrs };
+    (visits || []).forEach(function (v) {
+      if (!v) return; var id = v._id || v.id; if (id != null) { if (seen[id]) return; seen[id] = 1; }
+      var a = time(v.arrival_time), z = time(v.discharged_at);
+      if (v.is_active === true) o.here++;
+      if (a && a >= d0 && a <= now) { o.arrived++; hrs[new Date(a).getHours()].in++; }
+      if (v.is_active !== true && z && z >= d0 && z <= now) {
+        var k = v.status === 'Admitted' || v.status === 'Hospitalized' ? 'admitted' : v.status === 'Discharged' ? 'home' : 'other';
+        o[k]++; if (k !== 'other') hrs[new Date(z).getHours()][k]++;
+      }
+    });
+    o.busiest = hrs.reduce(function (b, x) { return !b || x.in > b.in ? x : b; }, null);
+    return o;
+  }
+
+  /* ── rewinding the day: the visits as they stood at a moment. Flow writes when a patient arrived, each move ("<Stage> started"),
+     each change of room ("Moved from A to B"), when the exam began and when the visit closed; the rest (priority, who the doctor
+     is) is shown as it is now. ── */
+  function asOf(visits, t) {
+    var out = [], seen = {};
+    (visits || []).forEach(function (v) {
+      if (!v) return; var id = v._id || v.id; if (id != null) { if (seen[id]) return; seen[id] = 1; }
+      var a = time(v.arrival_time); if (!a || a > t) return;
+      var z = time(v.discharged_at), closed = v.is_active !== true, gone = closed && (z ? z <= t : true);      /* closed with no time written: not shown as here */
+      var tl = timeline(v), st = 'Waiting', room = null, later = null;
+      tl.forEach(function (e) {
+        var s = started(e), m = /^Moved from (.+) to (.+)$/.exec(e.label);
+        if (e.at <= t) { if (s) st = s; if (m) room = m[2]; } else if (m && later == null) later = m[1];
+      });
+      var ex = time(v.exam_started_at) || (typeof v.exam_wait_min === 'number' ? a + v.exam_wait_min * MIN : null); if (st === 'Waiting' && ex && ex <= t) st = 'Exam';      /* Flow's own wait gives the moment where the time itself wasn't kept */
+      var x = Object.assign({}, v, { is_active: !gone, status: gone ? v.status : st, room_id: room != null ? room : later != null ? later : v.room_id, timeline: tl.filter(function (e) { return e.at <= t; }).map(function (e) { return { label: e.label, at: new Date(e.at).toISOString() }; }) });
+      if (!(ex && ex <= t)) { x.exam_wait_min = null; x.exam_started_at = null; }
+      if (isMap(v.waiting_on) && time(v.waiting_on.at) > t) x.waiting_on = null;
+      if (!gone) x.discharged_at = null;
+      out.push(x);
+    });
+    return out;
+  }
+  /* the OR's cases as they stood: each case at the last step it had reached by then */
+  function sheetsAsOf(sheets, t) {
+    var day = iso(t);
+    return (sheets || []).map(function (s) {
+      if (!s || !isMap(s.surgery) || s.surgery.date !== day || s.surgery.status === 'cancelled') return s;
+      var c = s.surgery, ev = (Array.isArray(c.events) ? c.events : []).filter(function (e) { return e && at(day, e.t) != null && at(day, e.t) <= t; }).sort(function (a, b) { return a.t - b.t; });
+      return Object.assign({}, s, { surgery: Object.assign({}, c, { events: ev, status: ev.length ? ev[ev.length - 1].status : 'scheduled' }) });
+    });
+  }
+
   root.ccFloorCore = { TARGET: TARGET, STAGES: STAGES, WARDS: WARDS, OR_STEPS: OR_STEPS, building: building, toDoctor: toDoctor, wards: wards, orBoard: orBoard, median: median, iso: iso,
-    WEEKS: WEEKS, HOSPITAL_KINDS: HOSPITAL_KINDS, shiftSpan: shiftSpan, staffing: staffing, usual: usual, meets: meets, marked: marked, hm: hm };
+    WEEKS: WEEKS, HOSPITAL_KINDS: HOSPITAL_KINDS, shiftSpan: shiftSpan, staffing: staffing, usual: usual, meets: meets, marked: marked, hm: hm,
+    stageSince: stageSince, stuck: stuck, load: load, codes: codes, dayFlow: dayFlow, asOf: asOf, sheetsAsOf: sheetsAsOf, lastKey: lastKey };
 })(typeof window !== 'undefined' ? window : globalThis);

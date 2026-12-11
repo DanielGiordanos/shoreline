@@ -307,6 +307,20 @@ cd security && npx --yes firebase-tools@13.29.1 emulators:exec --only firestore 
 ```
 
 
+## After changing Pulse's stages, load per doctor, today so far, code status or the day's rewind (cc16)
+**Six more for Pulse (Dec 11).** Daniel, shown what else Pravix could put there: "Do 2 to 7". All in `command/floor-core.js` (figures) and `command/floor.js` (cards, the rewind bar). No rule changed.
+- **Where patients are** (`stuck`): the stages past the waiting room; time in a stage is from Flow's own "<Stage> started" timeline line, else its last change. "Waiting on" is the flag staff set in Flow. Nothing says how long a stage should take.
+- **Load per doctor** (`load`): open visits plus inpatient sheets, matched by last name with the doctors on now from the schedule.
+- **Today so far** (`dayFlow`): arrived, admitted, went home since midnight, hour by hour, with today's charges from `ccNow.live` (the figure Insights shows).
+- **Code status** (`codes`): Flow's `resus_pref` for the building, the sheet's `patient.code` for inpatients, and who has none.
+- **Rewind the day** (`asOf`, `sheetsAsOf`): the last 24 hours from what Flow, Pravix OR and the schedule wrote down. Not rewound, and off the page while rewound: wards, code status, charges, load, anesthesia, what needs attention. Alerts are always judged live. An OR step set without a time shows as the step before it. Never on the wall; leaving Pulse ends it.
+
+```
+python3 _ci/stamp_command.py .
+python3 _ci/run.py . --id cc16,cc16-layout
+```
+
+
 ## What never leaves the build machine
 - **`local_licensed.py`** needs the licensed Yakuri library. It runs when `YK_SEED` points at the licensed test release.
   - n177: Anesia's emergency drugs.
