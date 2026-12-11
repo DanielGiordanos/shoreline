@@ -23,7 +23,7 @@
   'use strict';
   var F = window.ccFloorCore, K = null, MIN = 60000, HR = 60 * MIN;
   var st = blank();
-  function blank() { return { open: null, today: null, sheets: null, census: null, intakes: null, offs: [], fail: {}, note: '', day: '', changed: null, at: null,
+  function blank() { return { open: null, today: null, sheets: null, census: null, intakes: null, kura: null, cgrid: null, ctoff: null, choff: null, smonth: null, smonthKey: '', smonthOff: null, offs: [], fail: {}, note: '', day: '', changed: null, at: null,
     sched: {}, schedKeys: '', schedOffs: [], hist: null, histDay: '', histBusy: false, histFail: '', met: {}, five: 0, rw: null }; }
   function code(e) { return String((e && e.code) || ''); }
   function rows(q) { var out = []; q.forEach(function (d) { var x = d.data() || {}; x._id = d.id; out.push(x); }); return out; }
@@ -47,15 +47,28 @@
     /* cc18: Rounds' census (every admission still open on Rounds) and what clients sent from check-in */
     st.offs.push(db.collection('visits').where('tenant_id', '==', T).where('rounds.outcome', '==', null).onSnapshot(function (q) { st.census = rows(q); delete st.fail.census; changed(); }, refused('census')));
     st.offs.push(db.collection('client_intakes').where('tenant_id', '==', T).onSnapshot(function (q) { st.intakes = rows(q); delete st.fail.intakes; changed(); }, refused('intakes')));
+    /* cc19: what Kura last saved about stock running low, and the intern program's live parts (an admin's moves, time off, holidays picked off) */
+    st.offs.push(db.collection('kura').doc(T).collection('meta').doc('pulse').onSnapshot(function (d) { st.kura = d.exists ? d.data() || {} : {}; delete st.fail.kura; changed(); }, refused('kura')));
+    [['grid', 'cgrid', function (x) { return x.gridByDate || null; }], ['timeoff', 'ctoff', function (x) { return x.entries || []; }], ['holidays', 'choff', function (x) { return x.off || {}; }]].forEach(function (c) {
+      st.offs.push(db.collection('curriculum').doc(c[0]).onSnapshot(function (d) { st[c[1]] = d.exists ? c[2](d.data() || {}) : c[1] === 'cgrid' ? false : c[2]({}); delete st.fail[c[1]]; changed(); }, refused(c[1])));
+    });
+    listenMonth();
     st.todayOff = listenToday();
     listenSchedule();
   }
-  function stop() { endRewind(true); st.offs.concat(st.schedOffs).forEach(function (f) { try { f(); } catch (e) {} }); if (st.todayOff) { try { st.todayOff(); } catch (e) {} } st = blank(); }
+  /* cc19: the intern schedule's month (sched_months/{year}_{month from 0}, as the Scheduling page names it): today's ER shifts */
+  function listenMonth() {
+    var n = new Date(), key = n.getFullYear() + '_' + n.getMonth(); if (key === st.smonthKey) return;
+    if (st.smonthOff) { try { st.smonthOff(); } catch (e) {} }
+    st.smonthKey = key; st.smonth = null;
+    st.smonthOff = K.db.collection('sched_months').doc(key).onSnapshot(function (d) { st.smonth = d.exists ? (d.data() || {}).days || {} : {}; changed(); }, function () { st.smonth = {}; changed(); });
+  }
+  function stop() { if (st.smonthOff) { try { st.smonthOff(); } catch (e) {} } endRewind(true); st.offs.concat(st.schedOffs).forEach(function (f) { try { f(); } catch (e) {} }); if (st.todayOff) { try { st.todayOff(); } catch (e) {} } st = blank(); }
   /* a new day: today's question starts again from midnight, and the schedule's months are looked at again */
   function tick() {
     if (!K || !st.todayOff) return;
     if (st.rw) { if (K.view() !== 'pulse' || (K.wall && K.wall())) endRewind(true); else if (!st.rw.play) st.rw.grow(); }      /* cc16: leaving Pulse ends a rewind */
-    if (F.iso(new Date()) !== st.day) { try { st.todayOff(); } catch (e) {} st.today = null; st.todayOff = listenToday(); listenSchedule(); }
+    if (F.iso(new Date()) !== st.day) { try { st.todayOff(); } catch (e) {} st.today = null; st.todayOff = listenToday(); listenSchedule(); listenMonth(); }
     var five = Math.floor(Date.now() / (5 * MIN)); if (st.five && five !== st.five && st.changed) st.changed();      /* what is usual moves with the clock: looked at again every five minutes */
     st.five = five;
   }
@@ -100,7 +113,8 @@
     return { now: now, rw: !!rw, b: F.building(open, now), d: F.toDoctor(visits, now), w: F.wards(st.sheets), o: F.orBoard(sheets, now), partial: st.note === 'index' || st.today === null,
       s: s, u: st.hist ? F.usual(st.hist, now) : null,
       k: F.stuck(open, now), l: rw ? null : F.load(open, st.sheets, s), c: rw ? null : F.codes(open, st.sheets), t: F.dayFlow(visits, now), x: rw ? null : F.overdue(st.sheets, now),
-      us: rw ? null : F.ultrasound((st.open || []).concat(st.census || [], st.today || []), now), rd: rw || st.census === null ? null : F.rounds(st.census, now), ci: rw || st.intakes === null ? null : F.checkins(st.intakes, now) };
+      us: rw ? null : F.ultrasound((st.open || []).concat(st.census || [], st.today || []), now), rd: rw || st.census === null ? null : F.rounds(st.census, now), ci: rw || st.intakes === null ? null : F.checkins(st.intakes, now),
+      sk: rw || st.kura === null ? null : F.stock(st.kura, now), iv: rw || st.cgrid === null && !st.fail.cgrid ? null : F.interns(window.ccProgram, st.cgrid || null, st.ctoff || [], st.choff || {}, st.smonth || {}, now) };
   }
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   /* one more line on a tile: what the same figure usually is at this time on this weekday */
@@ -380,6 +394,49 @@
     ]);
   }
 
+  /* ── cc19 · stock running low, from the summary Kura saves ── */
+  function stockCard(f, P, now) {
+    var h = K.h, S = f.sk, shown = S && S.known ? S.rows.slice(0, 8) : [];
+    var sum = !S ? 'From Kura' : !S.known ? 'From Kura' : S.count ? plural(S.count, 'item', 'items') + ' low' + (S.out ? ', ' + S.out + ' out' : '') : 'Nothing is running low';
+    return h('section', { class: 'cc-card cc-pad cc-fl', id: 'ccFloorStock', 'aria-labelledby': 'ccFloorStockH' }, [
+      h('header', { class: 'cc-fl-head' }, [h('h3', { id: 'ccFloorStockH', tabindex: '-1', text: 'Stock running low' }), h('p', { class: 'cc-note', id: 'ccFloorStockSum', text: sum })]),
+      st.fail.kura ? h('p', { class: 'cc-empty', role: 'status', id: 'ccFloorStockNo', text: st.fail.kura === 'refused' ? 'Pravix refused to show Kura’s stock: Kura lets in only the accounts on its own list.' : 'The live connection dropped for Kura’s stock.' })
+        : !S ? h('p', { class: 'cc-empty', role: 'status', text: 'Reading Kura’s stock…' })
+        : !S.known ? h('p', { class: 'cc-empty', id: 'ccFloorStockNo', text: 'Kura hasn’t saved what is running low yet. It does the next time Kura is open.' })
+        : S.rows.length ? h('ol', { class: 'cc-fl-list', id: 'ccFloorStockList' }, shown.map(function (r) {
+          return h('li', { class: 'cc-fl-wait is-two' + (r.out ? ' is-over' : '') }, [
+            h('span', { class: 'cc-fl-who' }, [h('b', { text: r.item }), h('small', { text: [r.loc, r.reorder != null ? 'reorder at ' + r.reorder : '', r.critical && !r.out ? 'critical' : ''].filter(Boolean).join(' · ') })]),
+            h('span', { class: 'cc-fl-when' }, [h('b', { text: r.out ? 'Out' : r.available + (r.unit ? ' ' + r.unit : '') }), h('small', { text: r.out ? 'none on hand' : 'on hand' })])
+          ]);
+        })) : h('p', { class: 'cc-empty', id: 'ccFloorStockNone', text: 'Everything is above its reorder point.' }),
+      S && S.known && S.count > shown.length ? P.note(plural(S.count - shown.length, 'more item', 'more items') + ' in Kura.') : null,
+      S && S.known && S.at ? (S.stale ? h('p', { class: 'cc-note cc-fl-over', id: 'ccFloorStockAt', text: 'Kura last saved this on ' + new Date(S.at).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) + ' at ' + P.clockTime(S.at) + '. It updates whenever Kura is open.' })
+        : P.note('As Kura saw it at ' + P.clockTime(S.at) + '. It updates whenever Kura is open.')) : null
+    ]);
+  }
+
+  /* ── cc19 · interns on today: each one's rotation, their ER shift, who is off ── */
+  function internsCard(f, P, now) {
+    var h = K.h, I = f.iv, fail = st.fail.cgrid || st.fail.ctoff;
+    var md = function (s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+    var endDay = function (s) { var p = s.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]); d.setDate(d.getDate() - 1); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
+    var sum = !I || !I.known ? 'The graduate program' : (I.period ? 'Block ' + md(I.period.start) + ' – ' + endDay(I.period.end) + ': ' : '') + plural(I.on, 'intern', 'interns') + ' on' + (I.rows.length > I.on ? ', ' + (I.rows.length - I.on) + ' off' : '');
+    return h('section', { class: 'cc-card cc-pad cc-fl', id: 'ccFloorInterns', 'aria-labelledby': 'ccFloorInternsH' }, [
+      h('header', { class: 'cc-fl-head' }, [h('h3', { id: 'ccFloorInternsH', tabindex: '-1', text: 'Interns on today' }), h('p', { class: 'cc-note', id: 'ccFloorInternsSum', text: sum })]),
+      !I || !I.known ? h('p', { class: 'cc-empty', role: 'status', text: 'Reading the program…' })
+        : I.rows.length ? h('ol', { class: 'cc-fl-list', id: 'ccFloorInternsList' }, I.rows.map(function (r) {
+          return h('li', { class: 'cc-fl-wait is-two', 'data-intern': r.k }, [
+            h('span', { class: 'cc-fl-who' }, [h('b', { text: P.who(r.name) }), h('small', { text: [r.what, r.where].filter(Boolean).join(' · ') })]),
+            h('span', { class: 'cc-fl-when' }, r.off ? [h('b', { text: 'Off' }), h('small', { text: r.off })] : r.er ? [h('b', { text: r.er }), h('small', { text: 'ER shift today' })] : [h('b', { text: 'On' }), h('small', { text: r.group })])
+          ]);
+        })) : h('p', { class: 'cc-empty', id: 'ccFloorInternsNone', text: 'No intern is in the program today.' }),
+      I && I.known && I.liu.length ? P.note('An LIU student is on ' + I.liu.join(' and ') + ' this block.') : null,
+      I && I.known && I.holiday ? P.note('Today is ' + I.holiday + ', a VCA holiday.') : null,
+      fail ? h('p', { class: 'cc-note cc-fl-over', id: 'ccFloorInternsFail', text: st.fail.cgrid ? 'The program’s latest moves couldn’t be read, so this is the block plan as published on the SGVP page; time off may be missing.' : 'Time off couldn’t be read, so someone shown on may be off.' }) : null,
+      P.note('From the SGVP program: the block plan, approved time off and holidays picked off. ER shifts are from the intern schedule.')
+    ]);
+  }
+
   /* ── cc17 · overdue treatments: what the Treatment Sheets board counts as past due, by ward, the oldest first ── */
   function dueCard(f, P, now) {
     var h = K.h, X = f.x, shown = X.rows.slice(0, 8);
@@ -525,12 +582,12 @@
   function body(P, now) {
     var h = K.h, f = figures(now); if (!f) return [];
     now = f.now;
-    var fails = Object.keys(st.fail).filter(function (k) { return k !== 'sched' && k !== 'census' && k !== 'intakes'; });      /* cc18: those two say so on their own cards */
+    var fails = Object.keys(st.fail).filter(function (k) { return ['sched', 'census', 'intakes', 'kura', 'cgrid', 'ctoff', 'choff'].indexOf(k) < 0; });      /* cc18: those two say so on their own cards */
     var banner = fails.length ? h('div', { class: 'cc-banner', id: 'ccFloorFail', role: 'alert' }, [h('div', { text: (fails.some(function (k) { return st.fail[k] === 'refused'; }) ? 'Pravix refused to show ' : 'The live connection dropped for ') +
         fails.map(function (k) { return { open: 'the patients in the building', today: 'today’s visits', sheets: 'the treatment sheets' }[k]; }).join(' and ') + '.' })]) : null;
     if (f.rw) return [      /* the day rewound: what Flow, Pravix OR and the schedule wrote down by then */
       banner,
-      h('p', { class: 'cc-ins-note is-warn', id: 'ccFloorRwNote', role: 'status', text: 'The hospital as it stood at ' + stamp(now) + ', from what Flow, Pravix OR and the schedule wrote down. Priorities and doctors are as they are now. The wards, overdue treatments, the ultrasound queue, Rounds, client check-in, code status, charges and anesthesia aren’t rewound; each anesthesia case has its own Rewind.' + (new Date(now).toDateString() === new Date().toDateString() ? '' : ' For yesterday, the OR board has only the cases whose treatment sheets are still open.') }),
+      h('p', { class: 'cc-ins-note is-warn', id: 'ccFloorRwNote', role: 'status', text: 'The hospital as it stood at ' + stamp(now) + ', from what Flow, Pravix OR and the schedule wrote down. Priorities and doctors are as they are now. The wards, overdue treatments, the ultrasound queue, Rounds, client check-in, stock, interns, code status, charges and anesthesia aren’t rewound; each anesthesia case has its own Rewind.' + (new Date(now).toDateString() === new Date().toDateString() ? '' : ' For yesterday, the OR board has only the cases whose treatment sheets are still open.') }),
       h('div', { class: 'cc-ins-row is-2', id: 'ccFloorRow' }, [waitingCard(f, P, now), doctorCard(f, P, now)]),
       h('div', { class: 'cc-ins-row cc-fl-row2', id: 'ccFloorRow2' }, [whoCard(f, P, now), stuckCard(f, P, now)]),
       dayCard(f, P),
@@ -543,6 +600,7 @@
       h('div', { class: 'cc-ins-row cc-fl-row2', id: 'ccFloorRow2' }, [whoCard(f, P, now), wardsCard(f, P)]),
       roundsCard(f, P, now),
       dueCard(f, P, now),
+      h('div', { class: 'cc-ins-row is-2', id: 'ccFloorRow6' }, [stockCard(f, P, now), internsCard(f, P, now)]),
       h('div', { class: 'cc-ins-row is-2', id: 'ccFloorRow3' }, [stuckCard(f, P, now), loadCard(f, P)]),
       h('div', { class: 'cc-ins-row cc-fl-row4', id: 'ccFloorRow4' }, [dayCard(f, P), codesCard(f, P)]),
       orCard(f, P, now),
