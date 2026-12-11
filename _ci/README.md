@@ -346,6 +346,19 @@ python3 _ci/run.py . --id cc18,cc18-layout
 ```
 
 
+## After changing Pulse's stock or interns, Kura's low-stock summary, or the program on the SGVP page (cc19)
+**The last two Pulse ideas (Dec 11).** Daniel: "Do the last two" (stock running low from Kura, interns on today). `stock`, `interns`, `erShifts` in `command/floor-core.js`; `stockCard`, `internsCard` in `command/floor.js`. No rule changed.
+- **Stock running low**: Kura works stock out with its own engine (Python, in Kura only), so **Kura now saves a summary**: `kura/src/web/pulse-summary.js` builds it from `lowStockList()` (`kura/src/app.js`), and `kura/src/web/kura-web.js` (`globalThis.kuraPulse`) writes it to `kura/{hospital}/meta/pulse` when it changed. Pulse reads that one document; it is only as fresh as the last time Kura was open, and the card says when. Kura's `?v=` was moved to `98fbb47ad8` for these files.
+- **Interns on today**: `command/program.js` is the program's calendar copied from `sgvp/index.html` (`PVX_CURR`, `PVX_EXTRA`, `SERVICES`) by `_ci/program_from_sgvp.py`; **a change to the program on the SGVP page needs `python3 _ci/program_from_sgvp.py .`**, then `stamp_command.py`; cc19 fails until it is. Live: `curriculum/grid` (an admin's moves), `curriculum/timeoff` (approved only), `curriculum/holidays`, and today's ER shifts from `sched_months/{year}_{month from 0}`.
+- Not rewound, not on the wall, not in "what needs attention". A refused read shows on its own card.
+
+```
+python3 _ci/program_from_sgvp.py .
+python3 _ci/stamp_command.py .
+python3 _ci/run.py . --id cc19,cc19-layout
+```
+
+
 ## What never leaves the build machine
 - **`local_licensed.py`** needs the licensed Yakuri library. It runs when `YK_SEED` points at the licensed test release.
   - n177: Anesia's emergency drugs.

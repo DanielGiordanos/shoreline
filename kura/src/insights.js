@@ -2,7 +2,7 @@
    Layout: a summary card with eight weekly bars, an inventory-value card with the top areas, a filter bar, and a
    board with Items · Waste · Running low tabs, an item list and the chosen item's detail.
    All numbers come from the engine's insights report (backend/workflows.py → insights). Nothing here changes stock. */
-import { el, Button, Icon, PageHeader, EmptyState } from './ui/components.js?v=14284a91d4';
+import { el, Button, Icon, PageHeader, EmptyState } from './ui/components.js?v=98fbb47ad8';
 
 const view = { tab: 'all', area: '', q: '', selected: null, week: null };          // kept while Kura redraws the page
 const SVG = 'http://www.w3.org/2000/svg';

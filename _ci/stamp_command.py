@@ -23,7 +23,7 @@ cc11 added command/money-core.js and command/money.js (the Money section), named
 """
 import sys, os, re, hashlib
 
-NAMES = {'command/index.html': ['command/boot.js', 'command/app.css', 'command/settings.js', 'command/insights-core.js', 'command/now-core.js', 'command/now.js', 'command/insights.js', 'command/money-core.js', 'command/money.js', 'command/numbers.js', 'command/floor-core.js', 'command/floor.js', 'command/more-core.js', 'command/more.js', 'anesia/engine.js', 'command/pulse.js', 'command/app.js', 'assets/pvx-config.js'],
+NAMES = {'command/index.html': ['command/boot.js', 'command/app.css', 'command/settings.js', 'command/insights-core.js', 'command/now-core.js', 'command/now.js', 'command/insights.js', 'command/money-core.js', 'command/money.js', 'command/numbers.js', 'command/program.js', 'command/floor-core.js', 'command/floor.js', 'command/more-core.js', 'command/more.js', 'anesia/engine.js', 'command/pulse.js', 'command/app.js', 'assets/pvx-config.js'],
          'assets/pvx-appearance.js': ['assets/pvx-config.js', 'assets/pvx-apply.js', 'assets/pvx-scope.js'],
          'yakuri/pvx-guard-n243.js': ['assets/pvx-scope.js']}
 # cc2: the pages without a sign-in, and Yakuri's pages, name the reader and the applier themselves

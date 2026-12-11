@@ -1,21 +1,22 @@
-import { listView, moreMenu, confirmSheet, choiceCards } from './kit.js?v=14284a91d4';
-import { recommendationText, whyBox, readable, pairsField, plainError, plural, orderName, orderRef } from './words.js?v=14284a91d4';
-import { watchNumbers, qty } from './numbers.js?v=14284a91d4';
-import { setDeviceLocation, deviceLocation, deviceChip, bestLocation, DEFAULT_REASON, needsReason, nextSku, scanSheet, movementPicker } from './assume.js?v=14284a91d4';
-import { ROUTES, groupedNav, markNav, tabBar, markTabs, setNavCount } from './nav.js?v=14284a91d4';
-import { el, Button, Input, Search, Dropdown, Card, StatusBadge, Alert, UserAvatar, PageHeader, Toolbar, Metric, EmptyState, LoadingState, Tabs, Table, ContextMenu, Modal, Drawer, Toast as PravixToast, Sidebar, Icon } from './ui/components.js?v=14284a91d4';
-import { api } from './api.js?v=14284a91d4';
-import { cameraSupport, startScanner, codeCandidates } from './camera.js?v=14284a91d4';
-import { overviewDashboard, releaseAreaScene } from './overview.js?v=14284a91d4';
-import { labelReader, photoPanel, itemValuesFrom } from './label-reader.js?v=14284a91d4';
-import { expiryPage as expiryScreen, levelsPanel, headsUpCard, backorderRows, alternativesEditor, briefPage as briefScreen, planningSettings, planOf } from './planning-ui.js?v=14284a91d4';
-import { briefCard, publishBrief, emailCard } from './brief-push.js?v=14284a91d4';
-import { controlledPage as controlledScreen, countDialog as controlledCount } from './controlled-ui.js?v=14284a91d4';
-import { kitsPage as kitsScreen, kitSheet } from './kits-ui.js?v=14284a91d4';
-import { qrLabel, atFromCode } from './qr.js?v=14284a91d4';
-import { openSearch } from './search.js?v=14284a91d4';
-import { insightsView } from './insights.js?v=14284a91d4';
-import { receiveFromSlip, matchInvoice, invoicesPanel, priceImportDialog, pricePanel, priceHint, listPrice, pricesCard } from './purchasing-ui.js?v=14284a91d4';
+import { listView, moreMenu, confirmSheet, choiceCards } from './kit.js?v=98fbb47ad8';
+import { recommendationText, whyBox, readable, pairsField, plainError, plural, orderName, orderRef } from './words.js?v=98fbb47ad8';
+import { watchNumbers, qty } from './numbers.js?v=98fbb47ad8';
+import { setDeviceLocation, deviceLocation, deviceChip, bestLocation, DEFAULT_REASON, needsReason, nextSku, scanSheet, movementPicker } from './assume.js?v=98fbb47ad8';
+import { ROUTES, groupedNav, markNav, tabBar, markTabs, setNavCount } from './nav.js?v=98fbb47ad8';
+import { el, Button, Input, Search, Dropdown, Card, StatusBadge, Alert, UserAvatar, PageHeader, Toolbar, Metric, EmptyState, LoadingState, Tabs, Table, ContextMenu, Modal, Drawer, Toast as PravixToast, Sidebar, Icon } from './ui/components.js?v=98fbb47ad8';
+import { api } from './api.js?v=98fbb47ad8';
+import { cameraSupport, startScanner, codeCandidates } from './camera.js?v=98fbb47ad8';
+import { overviewDashboard, releaseAreaScene } from './overview.js?v=98fbb47ad8';
+import { labelReader, photoPanel, itemValuesFrom } from './label-reader.js?v=98fbb47ad8';
+import { expiryPage as expiryScreen, levelsPanel, headsUpCard, backorderRows, alternativesEditor, briefPage as briefScreen, planningSettings, planOf } from './planning-ui.js?v=98fbb47ad8';
+import { briefCard, publishBrief, emailCard } from './brief-push.js?v=98fbb47ad8';
+import { pulseSummary } from './web/pulse-summary.js?v=98fbb47ad8';
+import { controlledPage as controlledScreen, countDialog as controlledCount } from './controlled-ui.js?v=98fbb47ad8';
+import { kitsPage as kitsScreen, kitSheet } from './kits-ui.js?v=98fbb47ad8';
+import { qrLabel, atFromCode } from './qr.js?v=98fbb47ad8';
+import { openSearch } from './search.js?v=98fbb47ad8';
+import { insightsView } from './insights.js?v=98fbb47ad8';
+import { receiveFromSlip, matchInvoice, invoicesPanel, priceImportDialog, pricePanel, priceHint, listPrice, pricesCard } from './purchasing-ui.js?v=98fbb47ad8';
 
 // Application state and presentation are separate from server inventory rules.
 let state = {}, session = {}, offline = false, page = location.hash.slice(1).startsWith('at/') ? 'scan' : (location.hash.slice(1) || 'overview');
@@ -181,6 +182,7 @@ async function refresh(rebuild=false) {
   state.ledger=[...list('ledger')].sort((a,b)=>String(b.timestamp).localeCompare(String(a.timestamp)));
   if(rebuild||!main||!main.isConnected)renderShell();else{renderPage();renderStatus();}
   if(location.hash.startsWith('#at/'))takeDeepLink();
+  if(!offline&&globalThis.kuraPulse)globalThis.kuraPulse.publish(pulseSummary(lowStockList()));   // the owner's Command Center: what is running low
   {const n=settingData('notifications');if(!offline&&(n.brief_push||n.low_stock_email))publishBrief(state.planning?.brief,false,{stock:lowStockList(),hospital:hospitalName()});}   // once the morning brief or the low-stock email is on
 }
 /* Flow's Logout button: a soft card with a door-and-arrow chip, the label and a chevron; a light follows the pointer. */

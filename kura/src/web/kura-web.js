@@ -6,6 +6,7 @@
      · kura/{SPACE}/log/{000000000042}  change 42: the exact rows it wrote, gzip (Blob, split into parts/ when large)
      · kura/{SPACE}/checkpoints/{seq}   a full copy of the database at that change (every CHECKPOINT_EVERY changes)
      · kura/{SPACE}/meta/tslink         the Treatment Sheets link (on/off, where it has read up to)
+     · kura/{SPACE}/meta/pulse          what is running low, for the owner's Command Center (pulse-summary.js)
    How a change is saved: the engine (Kura's Python, in a worker) computes it against this device's copy, then a Firestore
    transaction on the head writes it as change seq+1 — only if no other device saved one first. If one did, this device
    catches up and computes again. Other devices apply the recorded rows exactly. So every device holds the same database.
@@ -229,6 +230,20 @@ export function install({ firebase: fbGlobal, workerUrl }) {
   globalThis.kuraLabelReader = { url: LABEL_READER_URL, token: ownerToken };
   // Morning brief on the phone (cloud/functions/brief.js): same sign-in and owner list
   globalThis.kuraBrief = { url: BRIEF_URL, token: ownerToken };
+  // The owner's Command Center (Pulse): what is running low, saved only when it changed
+  globalThis.kuraPulse = { publish: publishPulse };
+}
+let pulseLast = null, pulseTimer = 0;
+function publishPulse(summary) {
+  clearTimeout(pulseTimer);
+  pulseTimer = setTimeout(async () => {
+    try {
+      if (!db || !user || !OWNERS.includes(String(user.email || '').toLowerCase()) || !summary) return;
+      const sig = JSON.stringify(summary); if (sig === pulseLast) return;
+      await root().collection('meta').doc('pulse').set({ ...summary, seq, at: FV.serverTimestamp() });
+      pulseLast = sig;
+    } catch { /* offline, or the rule isn't published: the next change tries again */ }
+  }, 3000);
 }
 async function ensure() {
   if (!booted) throw offline(status.error || 'Kura’s engine did not load. Reload the page.');

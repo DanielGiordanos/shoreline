@@ -1,5 +1,5 @@
-import { Icon } from './icons.js?v=14284a91d4';
-export { Icon } from './icons.js?v=14284a91d4';
+import { Icon } from './icons.js?v=98fbb47ad8';
+export { Icon } from './icons.js?v=98fbb47ad8';
 
 let sequence = 0;
 const uid = (prefix = 'pv') => `${prefix}-${++sequence}`;

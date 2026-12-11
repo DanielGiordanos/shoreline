@@ -471,7 +471,64 @@
     return { rows: rows, today: today, flagged: rows.filter(function (r) { return r.flag; }).length };
   }
 
+  /* ── cc19 · stock running low: the summary Kura saves for Pulse (kura/{hospital}/meta/pulse, kura/src/web/pulse-summary.js).
+     Kura works its stock out with its own engine; Pulse shows what Kura last saved, and how long ago. ── */
+  function stock(doc, now) {
+    if (!isMap(doc) || !Array.isArray(doc.low)) return { known: false };
+    var at = time(doc.at), rows = doc.low.filter(isMap).map(function (r) {
+      return { item: words(r.item), loc: words(r.location), unit: words(r.unit), available: typeof r.available === 'number' ? r.available : 0,
+        reorder: typeof r.reorder_point === 'number' ? r.reorder_point : typeof r.minimum === 'number' ? r.minimum : null, out: !!r.out, critical: !!r.critical };
+    }).filter(function (r) { return r.item; });
+    return { known: true, at: at, stale: !!at && now - at > 24 * HR, rows: rows, count: typeof doc.count === 'number' ? doc.count : rows.length,
+      out: typeof doc.out === 'number' ? doc.out : rows.filter(function (r) { return r.out; }).length };
+  }
+
+  /* ── cc19 · interns on today, as the SGVP page works it out: the block today falls in, each intern's service in it (the
+     program's grid as an admin last saved it, else the one on the page), a phase (orientation, shadow rotations, not assigned
+     yet), approved time off, a VCA holiday they picked off, an away placement; and today's ER shift from the intern schedule
+     (sched_months: "7AM–6PM · BK"). program: command/program.js. ── */
+  function dk(d) { return iso(d); }
+  function within(day, a, b) { return day >= a && day < b; }
+  function erShifts(days, now) {
+    var d = isMap(days) ? days[String(new Date(now).getDate())] : null, out = {};
+    (isMap(d) && Array.isArray(d.lines) ? d.lines : []).forEach(function (l) {
+      var m = String(l).split('·'); if (m.length < 2) return;
+      var hours = words(m[0]).replace(/(\d)(AM|PM)/gi, '$1 $2').replace(/\s*[–-]\s*/, ' – ');
+      words(m.slice(1).join('·')).split(/\s*(?:&|,|\/|and)\s*/).forEach(function (k) { k = words(k).toUpperCase(); if (/^[A-Z]{2,3}$/.test(k)) out[k] = hours; });
+    });
+    return out;
+  }
+  function interns(P, grid, timeoff, holOff, days, now) {
+    if (!isMap(P) || !Array.isArray(P.periods)) return { known: false };
+    var day = dk(now), G = isMap(grid) ? grid : P.grid || {}, svcName = {}, order = {};
+    (P.services || []).forEach(function (s, i) { svcName[s.id] = s.name; order[s.id] = i; });
+    var period = P.periods.filter(function (p) { return within(day, p.start, p.end); })[0] || null;
+    var hol = (P.holidays || []).filter(function (h) { return h.date === day; })[0] || null, off = isMap(holOff) && Array.isArray(holOff[day]) ? holOff[day] : [];
+    var er = erShifts(days, now), rows = [], liu = [];
+    (P.groups || []).forEach(function (g) {
+      (g.interns || []).forEach(function (k) {
+        if (day < g.start || day > g.end) return;
+        var r = { k: k, name: (P.names || {})[k] || k, group: g.name, what: '', where: '', off: '', svc: null, er: er[k] || '' };
+        var ph = (g.phases || []).filter(function (x) { return day >= x.start && day <= x.end; })[0];
+        if (ph) r.what = ph.label;
+        else if (period && g.blocks.indexOf(period.start) > -1) {
+          Object.keys(G).forEach(function (s) { var on = String((G[s] || {})[period.start] || '').split('|').map(words); if (on.indexOf(k) > -1) r.svc = s; });
+          r.what = r.svc ? svcName[r.svc] || r.svc : 'No rotation set';
+          var pl = r.svc ? (P.placements || []).filter(function (x) { return x.svc === r.svc && x.start === period.start && x.init === k; })[0] : null;
+          if (pl) r.where = pl.title + (pl.site ? ' at ' + pl.site : '');
+        } else r.what = 'Between blocks';
+        var t = (Array.isArray(timeoff) ? timeoff : []).filter(function (e) { return isMap(e) && e.status === 'approved' && e.k === k && e.start <= day && day <= (e.end || e.start); })[0];
+        if (t) r.off = { vacation: 'Vacation', ce: 'CE', interview: 'Interview' }[t.type] || 'Time off';
+        else if (hol && off.indexOf(k) > -1) r.off = hol.name;
+        rows.push(r);
+      });
+    });
+    if (period) Object.keys(G).forEach(function (s) { String((G[s] || {})[period.start] || '').split('|').map(words).forEach(function (k) { if (k === 'LIU') liu.push(svcName[s] || s); }); });
+    rows.sort(function (a, b) { return (!!a.off - !!b.off) || ((a.svc in order ? order[a.svc] : 99) - (b.svc in order ? order[b.svc] : 99)) || (a.name < b.name ? -1 : 1); });
+    return { known: true, period: period, holiday: hol ? hol.name : '', rows: rows, on: rows.filter(function (r) { return !r.off; }).length, liu: liu };
+  }
+
   root.ccFloorCore = { TARGET: TARGET, STAGES: STAGES, WARDS: WARDS, OR_STEPS: OR_STEPS, building: building, toDoctor: toDoctor, wards: wards, orBoard: orBoard, median: median, iso: iso,
     WEEKS: WEEKS, HOSPITAL_KINDS: HOSPITAL_KINDS, shiftSpan: shiftSpan, staffing: staffing, usual: usual, meets: meets, marked: marked, hm: hm,
-    stageSince: stageSince, stuck: stuck, load: load, codes: codes, dayFlow: dayFlow, asOf: asOf, sheetsAsOf: sheetsAsOf, lastKey: lastKey, overdue: overdue, ultrasound: ultrasound, rounds: rounds, roundsKey: roundsKey, checkins: checkins };
+    stageSince: stageSince, stuck: stuck, load: load, codes: codes, dayFlow: dayFlow, asOf: asOf, sheetsAsOf: sheetsAsOf, lastKey: lastKey, overdue: overdue, ultrasound: ultrasound, rounds: rounds, roundsKey: roundsKey, checkins: checkins, stock: stock, interns: interns, erShifts: erShifts };
 })(typeof window !== 'undefined' ? window : globalThis);
