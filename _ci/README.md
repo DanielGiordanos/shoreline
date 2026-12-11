@@ -372,6 +372,18 @@ python3 _ci/run.py . --id cc20,cc20-layout
 ```
 
 
+## After changing Money's doctors' table or relief by month (cc21)
+**Two more Money cards (Dec 11).** Daniel: "Add 5 and 6" (what each shift earns against what it costs; relief spend over time). `shiftWorth`, `reliefMonths` in `command/money-core.js`; `worthCard`, `reliefCard` in `command/money.js`. No rule changed.
+- **Pravix doesn't keep the hour a charge was made** (a sheet's `charge_check.total` counts when the sheet closes), so "per shift" is by doctor: charges on the sheets a doctor was on (`patient.doctor`), against their hours on the published schedule in the weeks picked; for relief, against the schedule's own cost (`I.relief`: rates, overrides, approved bonuses). Matched by last name. Staff pay isn't in Pravix.
+- **Relief, month by month**: every month the weeks touch through two months ahead; worked, still booked (from tomorrow), the schedule's monthly budget, charges on that month's relief doctors' cases. The bars are on the scale of the costliest month.
+- Money's `load()` now reads `dsched_pub` for each of those months (it read two) and `dsched_private` for their years.
+
+```
+python3 _ci/stamp_command.py .
+python3 _ci/run.py . --id cc21,cc21-layout
+```
+
+
 ## What never leaves the build machine
 - **`local_licensed.py`** needs the licensed Yakuri library. It runs when `YK_SEED` points at the licensed test release.
   - n177: Anesia's emergency drugs.

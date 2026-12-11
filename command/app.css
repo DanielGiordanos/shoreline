@@ -1168,6 +1168,26 @@ html.cc-wall .cc-attn-from { display: none; }
 .cc-fl-loadbar .is-i, .cc-fl-sw.is-i { background: #8670E8; }
 :root[data-theme="light"] .cc-fl-loadbar .is-i, :root[data-theme="light"] .cc-fl-sw.is-i { background: #6A4CE2; }
 .cc-fl-loadn { color: var(--ink); font-size: 0.9375rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+/* cc21: Money, what shifts bring in and relief month by month */
+.cc-mo-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.cc-mo-scroll table { min-width: 680px; }
+.cc-mo-scroll th + th, .cc-mo-scroll td { padding-left: 14px; white-space: nowrap; }
+.cc-mo-scroll tbody th { white-space: nowrap; }
+.cc-mo-tag { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 6px; border: 1.5px solid var(--line2, var(--line)); color: var(--ink2); font-size: 0.75rem; font-weight: 700; vertical-align: 1px; }
+.cc-mo-months { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.cc-mo-months li { display: grid; grid-template-columns: 64px minmax(0, 1fr) 104px; align-items: center; gap: 12px; }
+.cc-mo-mname { color: var(--ink2); font-size: 0.8125rem; font-weight: 600; }
+.cc-mo-months li.is-now .cc-mo-mname { color: var(--ink); }
+.cc-mo-mtrack { position: relative; display: flex; height: 12px; border-radius: 6px; background: var(--line); overflow: hidden; }
+.cc-mo-mtrack i { display: block; height: 100%; }
+.cc-mo-mtrack i.is-spent, .cc-mo-key .is-spent::before { background: #0A88AE; }
+.cc-mo-mtrack i.is-booked, .cc-mo-key .is-booked::before { background: repeating-linear-gradient(135deg, #0A88AE 0 4px, transparent 4px 7px); }
+.cc-mo-mtrack u { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); }
+.cc-mo-mval { color: var(--ink); font-size: 0.8125rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cc-mo-key { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0; color: var(--ink2); font-size: 0.75rem; font-weight: 600; }
+.cc-mo-key span::before { content: ''; display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-right: 6px; }
+.cc-mo-key .is-budget::before { width: 2px; height: 10px; background: var(--ink); vertical-align: -1px; }
+@media (max-width: 720px) { .cc-mo-months li { grid-template-columns: 52px minmax(0, 1fr) 92px; gap: 8px; } }
 /* cc20: Money, in the building now */
 .cc-mo-nowh { margin: 4px 0 -6px; color: var(--ink); font-size: 1.0625rem; font-weight: 700; }
 #ccMo .cc-fl-who small { white-space: normal; }
