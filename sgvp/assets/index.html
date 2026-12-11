@@ -715,6 +715,43 @@ html.pvx-noblur :is(.pvx-msg,.to-pop,.ap-pop){background:var(--pvx-glass-solid)!
 </style>
 <style id="pvx-n229-sup">/* PVX-N229 - superscripts stay at the 11 pt minimum */
 sup,sub{font-size:max(.6875rem,11px)}</style>
+<!-- PVX-N540 · App icons -->
+<link rel="icon" type="image/png" sizes="192x192" href="/sgvp/icon-192.png">
+<link rel="apple-touch-icon" href="/sgvp/icon-180.png">
+<link rel="manifest" href="/sgvp/manifest.webmanifest">
+<script id="pvx-n540-ink">
+/* PVX-N540 - HIG Accessibility: text keeps 4.5:1 against what's actually behind it (Dec 9 2026).
+   pvxInk540.fix(root): for the listed text (initials, badges, labels whose colour comes from a service or the brand), measure
+   the colour against the composited background; under 4.5:1 it is mixed toward white (dark) or black (light) until it reaches
+   4.6:1, keeping its hue. Runs after every redraw and theme change. Dimmed initials (a highlight, opacity < 1) are left as they are. */
+(function(){
+  var SEL='.cell-initials,.intern-init,.rotation-badge,.tl-badge,.card-action,.week-chip,.hero-prog-bar-label,.hero-prog-bar-label *,.mn-readbio,.cl-banner-t,.subnav-title,.pvx-liu-d,.next-rotation-chip,.next-rotation-chip *,.feed-add,.ann-add';
+  function rgba(c){ var m=String(c).match(/rgba?\(([^)]+)\)/); if(!m) return null; var p=m[1].split(/[\s,\/]+/).filter(Boolean).map(parseFloat); return [p[0],p[1],p[2],p.length>3?p[3]:1]; }
+  function lum(c){ var v=c.slice(0,3).map(function(x){ x/=255; return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4); }); return .2126*v[0]+.7152*v[1]+.0722*v[2]; }
+  function ratio(a,b){ var x=lum(a),y=lum(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05); }
+  function bgOf(el){ var layers=[], x=el;
+    while(x&&x.nodeType===1){ var cs=getComputedStyle(x); if(cs.backgroundImage&&cs.backgroundImage!=='none') return null;
+      var c=rgba(cs.backgroundColor); if(c&&c[3]>0){ layers.push(c); if(c[3]>=.99) break; } x=x.parentElement; }
+    var base=layers.length&&layers[layers.length-1][3]>=.99?layers.pop():(document.body.classList.contains('dark')?[10,18,34,1]:[255,255,255,1]);
+    var out=base.slice(0,3); for(var i=layers.length-1;i>=0;i--){ var l=layers[i]; out=[0,1,2].map(function(k){ return l[k]*l[3]+out[k]*(1-l[3]); }); } return out; }
+  function fix1(el){
+    if(el.dataset.ink540!=null){ el.style.removeProperty('color'); if(el.dataset.ink540) el.style.setProperty('color', el.dataset.ink540); delete el.dataset.ink540; }
+    var cs=getComputedStyle(el); if(+cs.opacity<.99) return; var fg=rgba(cs.color); if(!fg||fg[3]<.5) return;
+    if(!el.textContent.trim()) return; var bg=bgOf(el); if(!bg) return;
+    if(ratio(fg,bg)>=4.5) return;
+    var toward=lum(bg)<.2?[255,255,255]:[0,0,0], c=fg.slice(0,3), t=0;
+    while(t<1&&ratio(c,bg)<4.6){ t+=.04; c=[0,1,2].map(function(k){ return Math.round(fg[k]+(toward[k]-fg[k])*t); }); }
+    el.dataset.ink540=el.style.getPropertyValue('color')||''; el.style.setProperty('color','rgb('+c.join(',')+')','important');
+  }
+  function fix(root){ (root||document).querySelectorAll(SEL).forEach(fix1); }
+  var T=0; function soon(){ if(T) return; T=requestAnimationFrame(function(){ T=0; fix(); }); }   /* before the next paint */
+  window.pvxInk540={fix:fix, ratio:ratio};
+  function start(){ fix(); try{ new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ if(ms[i].type==='childList'||ms[i].target===document.body){ soon(); return; } } })
+      .observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']}); }catch(e){}
+    window.addEventListener('load', soon); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
 </head>
 <body>
 <script>
@@ -2214,6 +2251,32 @@ pvxSeg('.color-wrap > .seg',{item:'.seg-btn',label:'Title color'});
   var q=0; function soon(){ if(q) return; q=setTimeout(function(){ q=0; fix(); },150); }
   function boot(){ fix(); new MutationObserver(soon).observe(document.body,{childList:true,subtree:true}); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
+})();
+</script>
+
+<!-- PVX-N540 · HIG Design principles, Accessibility, App icons -->
+<style id="pvx-n540-css">
+/* PVX-N540 - HIG Accessibility (Dec 9 2026). */
+.pvx-n540-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* "Coming soon" sits on a dark gradient: a dark translucent pill, never the page's light grey (n222 flattened it against the page) */
+html body .soon-badge{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background-color:rgba(8,14,26,.42)!important;border-color:rgba(255,255,255,.28)!important;color:#fff!important}
+/* its symbol was the page's ink (navy in light), lost on the dark gradient */
+html body .soon-icon{color:#fff!important;opacity:.85}
+</style>
+<script id="pvx-n540-js">
+/* VoiceOver: section titles are headings; every logo upload says what it uploads; the flattened "Coming soon" pill keeps its dark pill */
+(function(){
+  function run(){
+    document.querySelectorAll('.sec-label').forEach(function(t){ t.setAttribute('role','heading'); t.setAttribute('aria-level','2'); });
+    document.querySelectorAll('input.upload-input').forEach(function(i){
+      var card=i.closest('.logo-card,.soon-admin-card,[class*=card]'), nm=card&&card.querySelector('.app-name,[class*=name],[class*=title]');
+      var label=nm&&nm.textContent.trim(); i.setAttribute('aria-label', label?('Upload a logo for '+label):'Upload an image'); });
+    document.querySelectorAll('.soon-badge[data-pvx-flat]').forEach(function(b){ b.style.removeProperty('background-color'); });
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', run); else run();
+  window.addEventListener('load', function(){ run(); setTimeout(run, 400); });
+  try{ new MutationObserver(function(){ setTimeout(run, 60); }).observe(document.body,{attributes:true,attributeFilter:['class']}); }catch(e){}
 })();
 </script>
 </body>

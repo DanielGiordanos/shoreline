@@ -239,6 +239,9 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :where(button,input,select,textarea):not(:where(#pvxTopnav *,nav.topnav *)){font-family:inherit}
 
 </style>
+<!-- PVX-N540 · App icons -->
+<link rel="icon" type="image/png" sizes="192x192" href="/v/icon-192.png">
+<link rel="apple-touch-icon" href="/v/icon-180.png">
 </head>
 <body>
 <main id="app" aria-live="polite">
@@ -432,5 +435,12 @@ window.__verify={state:function(){ return st; },lookup:lookup,checkFile:checkFil
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot); else boot();
 })();
 </script>
+
+<!-- PVX-N540 · HIG Design principles, Accessibility, App icons -->
+<style id="pvx-n540-css">
+/* /v's secondary text at 4.5:1 or more in light */
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--ink3:#5F6673}}
+:root[data-theme="light"]{--ink3:#5F6673}
+</style>
 </body>
 </html>
