@@ -1168,6 +1168,9 @@ html.cc-wall .cc-attn-from { display: none; }
 .cc-fl-loadbar .is-i, .cc-fl-sw.is-i { background: #8670E8; }
 :root[data-theme="light"] .cc-fl-loadbar .is-i, :root[data-theme="light"] .cc-fl-sw.is-i { background: #6A4CE2; }
 .cc-fl-loadn { color: var(--ink); font-size: 0.9375rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+/* cc20: Money, in the building now */
+.cc-mo-nowh { margin: 4px 0 -6px; color: var(--ink); font-size: 1.0625rem; font-weight: 700; }
+#ccMo .cc-fl-who small { white-space: normal; }
 /* cc18: ultrasound, Rounds, client check-in */
 #ccFloorUsStats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @media (max-width: 720px) { #ccFloorUsStats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

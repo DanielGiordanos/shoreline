@@ -27,7 +27,8 @@
     sched: {}, schedKeys: '', schedOffs: [], hist: null, histDay: '', histBusy: false, histFail: '', met: {}, five: 0, rw: null }; }
   function code(e) { return String((e && e.code) || ''); }
   function rows(q) { var out = []; q.forEach(function (d) { var x = d.data() || {}; x._id = d.id; out.push(x); }); return out; }
-  function changed() { st.at = new Date(); if (st.changed) st.changed(); }
+  var moneyFn = null;      /* cc20: the Money section looks again when the sheets or the census change */
+  function changed() { st.at = new Date(); if (st.changed) st.changed(); if (moneyFn) { try { moneyFn(); } catch (e) {} } }
   function refused(part) { return function (e) {
     if (part === 'today' && /failed-precondition/.test(code(e))) { st.today = []; st.note = 'index'; changed(); return; }
     if (part === 'census' && /failed-precondition/.test(code(e))) { st.census = []; st.fail.census = 'index'; changed(); return; }
@@ -634,6 +635,8 @@
     el.classList.add('is-found'); setTimeout(function () { el.classList.remove('is-found'); }, 2400);
   }
 
-  window.ccFloor = { start: start, stop: stop, tick: tick, tiles: tiles, body: body, hits: hits, marked: marked, go: go, rewind: rewind, at: function () { return st.rw ? st.rw.at : 0; }, ready: function () { return st.open !== null && st.sheets !== null; },
+  /* cc20: money in the building, for the Money section: null until the sheets have answered */
+  function inHouseNow(now) { if (!F || st.sheets === null) return null; var m = F.inHouse(st.sheets, st.census || [], now); m.census = st.census === null ? 'reading' : st.fail.census || ''; m.sheetsFail = st.fail.sheets || ''; return m; }
+  window.ccFloor = { money: inHouseNow, onMoney: function (f) { moneyFn = f; }, start: start, stop: stop, tick: tick, tiles: tiles, body: body, hits: hits, marked: marked, go: go, rewind: rewind, at: function () { return st.rw ? st.rw.at : 0; }, ready: function () { return st.open !== null && st.sheets !== null; },
     state: function () { var f = figures(Date.now(), true); return JSON.parse(JSON.stringify({ on: st.offs.length > 0, note: st.note, fail: st.fail, open: st.open ? st.open.length : null, today: st.today ? st.today.length : null, sheets: st.sheets ? st.sheets.length : null, fig: f })); } };
 })();

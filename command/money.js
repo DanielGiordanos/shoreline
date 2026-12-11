@@ -141,6 +141,64 @@
   function sortBy(map, f) { return I.ranked(map, f).filter(function (r) { return r[f] > 0; }); }
 
   /* ── the forecast ── */
+  /* ── cc20 · in the building now: over the estimate, money at risk, authorizations running out (command/floor-core.js inHouse) ── */
+  var nowSig = '';
+  function hrs(x) { x = Math.abs(x); var h = Math.floor(x), m = Math.round((x - h) * 60); if (m === 60) { h++; m = 0; } return h ? h + ' h' + (m && h < 24 ? ' ' + m + ' min' : '') : m + ' min'; }
+  function ago(t, now) { var m = Math.max(0, Math.floor((now - t) / 60000)); return m < 60 ? m + ' min ago' : m < 48 * 60 ? Math.floor(m / 60) + ' h ago' : Math.floor(m / 1440) + ' days ago'; }
+  function clock(t) { var d = new Date(t), same = d.toDateString() === new Date().toDateString(); return (same ? '' : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ', ') + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+  function ownerText(r, now) { var o = r.owner; return !o ? '' : o.overdue ? (o.last ? 'owner update overdue, last ' + ago(o.last, now) : 'no owner update since admission') : o.last ? 'owner updated ' + ago(o.last, now) : ''; }
+  function nowCards() {
+    var h = K.h, FL = window.ccFloor, now = Date.now(), m = FL && FL.money ? FL.money(now) : null;
+    if (!FL || !FL.money) return [];
+    if (!m) return [h('section', { class: 'cc-card cc-pad cc-empty', id: 'ccMoNowLoading', role: 'status', text: 'Reading the open treatment sheets…' })];
+    var noCensus = m.census ? h('p', { class: 'cc-note cc-fl-over', id: 'ccMoNowCensus', role: 'status', text: m.census === 'reading' ? 'Reading Rounds…' : (m.census === 'refused' ? 'Pravix refused to show the Rounds census' : m.census === 'index' ? 'Firestore needs an index before it can show the Rounds census' : 'The live connection dropped for the Rounds census') + ', so owner updates and authorized hours are missing here.' }) : null;
+    function li(r, right, small, sub, over) {
+      return h('li', { class: 'cc-fl-wait is-two' + (over ? ' is-over' : ''), 'data-id': r.id }, [
+        h('span', { class: 'cc-fl-who' }, [h('b', { text: r.name || 'Unnamed' }), h('small', { text: [r.ward, r.doctor].concat(sub).filter(Boolean).join(' · ') })]),
+        h('span', { class: 'cc-fl-when' }, [h('b', { text: right }), h('small', { text: small })])]);
+    }
+    var n = { high: 0, low: 0, near: 0 }; m.over.forEach(function (r) { n[r.tone]++; });
+    var overSum = m.over.length ? [n.high ? n.high + ' past the high end' : '', n.low ? n.low + ' past the low end' : '', n.near ? n.near + ' close to it' : ''].filter(Boolean).join(', ') : m.withEst ? 'All ' + U.plural(m.withEst, 'estimate is', 'estimates are') + ' under 80% of the low end' : 'No estimates on the open sheets';
+    var over = h('section', { class: 'cc-card cc-pad cc-fl', id: 'ccMoOver', 'aria-labelledby': 'ccMoOverH' }, [
+      h('header', { class: 'cc-fl-head' }, [h('h3', { id: 'ccMoOverH', text: 'Over the estimate' }), h('p', { class: 'cc-note', id: 'ccMoOverSum', text: overSum })]),
+      m.over.length ? h('ol', { class: 'cc-fl-list', id: 'ccMoOverList' }, m.over.slice(0, 8).map(function (r) {
+        var e = r.est, what = r.tone === 'high' ? M(e.cur - e.high) + ' past the high end' : r.tone === 'low' ? M(e.cur - e.low) + ' past the low end' : M(e.low - e.cur) + ' under the low end';
+        return li(r, M(e.cur), what, ['estimate ' + M(e.low) + ' – ' + M(e.high), ownerText(r, now)], r.tone !== 'near');
+      })) : h('p', { class: 'cc-empty', id: 'ccMoOverNone', text: m.withEst ? 'No one is near the low end of their estimate.' : 'Nothing to compare yet.' }),
+      m.over.length > 8 ? h('p', { class: 'cc-note', text: U.plural(m.over.length - 8, 'more patient', 'more patients') + '.' }) : null,
+      m.noEst ? h('p', { class: 'cc-note', id: 'ccMoNoEst', text: U.plural(m.noEst, 'inpatient has', 'inpatients have') + ' no estimate on their sheet.' }) : null
+    ]);
+    var risk = h('section', { class: 'cc-card cc-pad cc-fl', id: 'ccMoRisk', 'aria-labelledby': 'ccMoRiskH' }, [
+      h('header', { class: 'cc-fl-head' }, [h('h3', { id: 'ccMoRiskH', text: 'Money at risk in the building' }), h('p', { class: 'cc-note', text: 'Charges so far that no deposit covers' })]),
+      h('div', { class: 'cc-mo-lead' }, [h('b', { class: 'cc-mo-big', id: 'ccMoRiskTotal', text: M(m.exposure) }),
+        h('span', { class: 'cc-stat-sub', id: 'ccMoRiskSub', text: m.risk.length ? 'across ' + U.plural(m.risk.length, 'patient', 'patients') + ' still in the building' : m.withEst ? 'Every patient’s deposit covers their charges so far' : 'No estimates on the open sheets' })]),
+      h('dl', { class: 'cc-ledger', id: 'ccMoRiskVs' }, [
+        h('div', {}, [h('dt', { text: 'Charges so far, ' + U.plural(m.withEst, 'patient', 'patients') }), h('dd', { text: M(m.charges) })]),
+        h('div', {}, [h('dt', { text: 'Deposits taken' }), h('dd', { text: M(m.deposits) })])]),
+      m.risk.length ? h('ol', { class: 'cc-fl-list', id: 'ccMoRiskList' }, m.risk.slice(0, 8).map(function (r) {
+        var e = r.est;
+        return li(r, M(r.exposure), e.at ? 'charges entered ' + ago(e.at, now) : 'not covered', ['charges ' + M(e.cur), e.dep == null ? 'no deposit recorded' : 'deposit ' + M(e.dep)], e.dep == null);
+      })) : null,
+      m.risk.length > 8 ? h('p', { class: 'cc-note', text: U.plural(m.risk.length - 8, 'more patient', 'more patients') + '.' }) : null
+    ]);
+    var auth = h('section', { class: 'cc-card cc-pad cc-fl', id: 'ccMoAuth', 'aria-labelledby': 'ccMoAuthH' }, [
+      h('header', { class: 'cc-fl-head' }, [h('h3', { id: 'ccMoAuthH', text: 'Authorizations running out' }),
+        h('p', { class: 'cc-note', id: 'ccMoAuthSum', text: m.census && m.census !== 'reading' ? 'From Rounds' : m.auth.length ? [m.auth.filter(function (r) { return r.auth.status === 'over'; }).length, m.auth.filter(function (r) { return r.auth.status === 'soon'; }).length].map(function (c, i) { return c ? c + (i ? ' within 12 hours' : ' already over') : ''; }).filter(Boolean).join(', ') : U.plural(m.authN, 'patient has', 'patients have') + ' authorized hours in Rounds' })]),
+      noCensus,
+      m.auth.length ? h('ol', { class: 'cc-fl-list', id: 'ccMoAuthList' }, m.auth.map(function (r) {
+        var a = r.auth;
+        return li(r, a.status === 'over' ? 'Over by ' + hrs(a.left) : hrs(a.left) + ' left', (a.status === 'over' ? 'ran out ' : 'runs out ') + clock(a.ends), [a.total + ' h authorized', ownerText(r, now)], a.status === 'over');
+      })) : m.census ? null : h('p', { class: 'cc-empty', id: 'ccMoAuthNone', text: m.authN ? 'No one’s authorized hours run out in the next 12 hours.' : 'No authorized hours are recorded in Rounds for the patients in hospital.' })
+    ]);
+    return [
+      h('h2', { class: 'cc-ins-h cc-mo-nowh', id: 'ccMoNowH', text: 'In the building now' }),
+      m.sheetsFail ? h('div', { class: 'cc-banner', id: 'ccMoNowFail', role: 'alert' }, [h('div', { text: m.sheetsFail === 'refused' ? 'Pravix refused to show the treatment sheets.' : 'The live connection dropped for the treatment sheets; these may be behind.' })]) : null,
+      h('div', { class: 'cc-ins-row is-2', id: 'ccMoNowRow' }, [over, risk]), auth,
+      h('p', { class: 'cc-note', id: 'ccMoNowNote', text: 'Live, from the open treatment sheets and Rounds. “Charges so far” is the figure staff enter on the estimate, so it is as current as the last time someone updated it. Measured against the low end of the estimate; close is 80% of it.' })
+    ];
+  }
+  function nowSigOf() { var FL = window.ccFloor, m = FL && FL.money ? FL.money(Date.now()) : null; return m ? JSON.stringify([m.over.map(function (r) { return [r.id, r.tone, r.est.cur]; }), m.exposure, m.charges, m.deposits, m.auth.map(function (r) { return [r.id, r.auth.status]; }), m.census, m.noEst, m.authN]) : ''; }
+
   function forecastCard(F, R) {
     var h = K.h, fc = F.fc, ch = fc.charges, rl = fc.relief, now = R.at, mo = C.monthName(fc.month, now), lm = C.monthName(ch.last.month, now);
     var last = mo + ' ' + fc.days;
@@ -551,6 +609,9 @@
 
   function view(kit) {
     K = kit; U = window.ccInsightsUI(kit); if (window.ccMore) window.ccMore.use(K);
+    /* cc20: the live cards are drawn again when what they show changes, but never while he is typing a target */
+    if (window.ccFloor && window.ccFloor.onMoney) window.ccFloor.onMoney(function () { if (!K || K.view() !== 'money' || st.edit) return; var sig = nowSigOf(); if (sig !== nowSig) K.draw(); });
+    nowSig = nowSigOf();
     var h = K.h, id = st.win, R = st.got[id], busy = st.busy === id, win = R ? R.win : C.weeks(id, new Date());
     if (!R && !st.busy && !st.fail) { load(id); busy = st.busy === id; }
     if (R && !R.fig) R.fig = figures(R);
@@ -572,9 +633,10 @@
     function page(kids) { return [h('div', { class: 'cc-ins cc-mo', id: 'ccMo' }, head.concat(kids))]; }
     if (st.fail && !R) return page([h('div', { class: 'cc-banner', id: 'ccMoFail', role: 'alert' }, [
       h('div', { text: st.fail }), h('button', { type: 'button', class: 'cc-btn', id: 'ccMoRetry', onclick: function () { st.fail = ''; load(st.win, true); }, text: 'Try again' })])]);
-    if (!F) return page([h('div', { class: 'cc-card cc-empty', id: 'ccMoLoading', role: 'status', text: 'Counting ' + win.label.replace(/^The /, 'the ') + '…' })]);
+    if (!F) return page(nowCards().concat([h('div', { class: 'cc-card cc-empty', id: 'ccMoLoading', role: 'status', text: 'Counting ' + win.label.replace(/^The /, 'the ') + '…' })]));
     return page([
       st.fail ? h('div', { class: 'cc-banner', id: 'ccMoFail', role: 'alert' }, [h('div', { text: st.fail + ' These are the figures from ' + K.when(R.at) + '.' })]) : null,
+    ].concat(nowCards(), [
       forecastCard(F, R), compareCard(), leakCard(F, R), giveCard(F),
       h('section', { class: 'cc-card cc-pad cc-ins-how', id: 'ccMoHow', 'aria-labelledby': 'ccMoHowH' }, [
         h('h3', { id: 'ccMoHowH', text: 'What these figures are' }),
@@ -585,7 +647,7 @@
           h('li', {}, [h('b', { text: 'Relief ' }), 'is each published relief shift’s hours at the schedule’s rate, with approved bonuses.'])
         ])
       ])
-    ]);
+    ]));
   }
 
   window.ccViews = window.ccViews || {};
