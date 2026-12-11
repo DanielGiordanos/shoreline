@@ -95,7 +95,7 @@
     var s = staff(now);
     return { now: now, rw: !!rw, b: F.building(open, now), d: F.toDoctor(visits, now), w: F.wards(st.sheets), o: F.orBoard(sheets, now), partial: st.note === 'index' || st.today === null,
       s: s, u: st.hist ? F.usual(st.hist, now) : null,
-      k: F.stuck(open, now), l: rw ? null : F.load(open, st.sheets, s), c: rw ? null : F.codes(open, st.sheets), t: F.dayFlow(visits, now) };
+      k: F.stuck(open, now), l: rw ? null : F.load(open, st.sheets, s), c: rw ? null : F.codes(open, st.sheets), t: F.dayFlow(visits, now), x: rw ? null : F.overdue(st.sheets, now) };
   }
   var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   /* one more line on a tile: what the same figure usually is at this time on this weekday */
@@ -306,6 +306,29 @@
     ]);
   }
 
+  /* ── cc17 · overdue treatments: what the Treatment Sheets board counts as past due, by ward, the oldest first ── */
+  function dueCard(f, P, now) {
+    var h = K.h, X = f.x, shown = X.rows.slice(0, 8);
+    return h('section', { class: 'cc-card cc-pad cc-fl', id: 'ccFloorDue', 'aria-labelledby': 'ccFloorDueH' }, [
+      h('header', { class: 'cc-fl-head' }, [h('h3', { id: 'ccFloorDueH', tabindex: '-1', text: 'Overdue treatments' }),
+        h('p', { class: 'cc-note', id: 'ccFloorDueSum', text: X.total ? plural(X.total, 'treatment', 'treatments') + ' on ' + plural(X.sheets, 'patient', 'patients') + (X.late2 ? ', ' + X.late2 + ' over 2 hours late' : '') : 'Due and not marked done, as Treatment Sheets counts them' })]),
+      X.total ? h('dl', { class: 'cc-fl-stages', id: 'ccFloorDueWards' }, X.wards.map(function (w) {
+        return h('div', { 'data-ward': w.name }, [h('dt', { text: w.name }), h('dd', {}, [h('b', { text: String(w.n) }), h('small', { text: 'oldest ' + mins(Math.floor((now - w.oldest) / 60000)) + ' late' })])]);
+      })) : null,
+      X.total ? h('ol', { class: 'cc-fl-list', id: 'ccFloorDueList' }, shown.map(function (r) {
+        var seen = {}, uniq = []; r.items.forEach(function (i) { if (seen[i.name]) seen[i.name].n++; else uniq.push(seen[i.name] = { name: i.name, n: 1 }); });
+        var names = uniq.slice(0, 3).map(function (u) { return u.name + (u.n > 1 ? ' ×' + u.n : ''); }).join(', ') + (uniq.length > 3 ? ' and ' + (uniq.length - 3) + ' more' : '');
+        return h('li', { class: 'cc-fl-wait' + (r.late2 ? ' is-over' : ''), 'data-sheet': r.id }, [
+          h('span', { class: 'cc-fl-prio cc-fl-duen', title: plural(r.n, 'overdue treatment', 'overdue treatments'), text: String(r.n) }),
+          h('span', { class: 'cc-fl-who' }, [h('b', { text: P.who(r.name.full) }), h('small', { text: [r.ward, r.doctor, names].filter(Boolean).join(' · ') })]),
+          h('span', { class: 'cc-fl-when' }, [h('b', { 'data-since': String(r.oldest), text: P.span(now - r.oldest) }), h('small', { text: 'oldest was due ' + P.clockTime(r.oldest) })])
+        ]);
+      })) : h('p', { class: 'cc-empty', id: 'ccFloorDueNone', text: X.checked ? 'Nothing is overdue on ' + plural(X.checked, 'open sheet', 'open sheets') + '.' : 'No open treatment sheets.' }),
+      X.rows.length > shown.length ? P.note(plural(X.rows.length - shown.length, 'more patient has', 'more patients have') + ' overdue treatments on Treatment Sheets.') : null,
+      P.note('Counted as the Treatment Sheets board counts them: overdue 18 minutes past its time. Treatments held for surgery, as needed, continuous or discontinued aren’t counted. A sheet someone has open catches up when it saves.')
+    ]);
+  }
+
   /* ── cc16 · load per doctor: open visits and inpatients, and whether each is on the schedule now ── */
   function loadCard(f, P) {
     var h = K.h, L = f.l, max = L.max || 1;
@@ -433,7 +456,7 @@
         fails.map(function (k) { return { open: 'the patients in the building', today: 'today’s visits', sheets: 'the treatment sheets' }[k]; }).join(' and ') + '.' })]) : null;
     if (f.rw) return [      /* the day rewound: what Flow, Pravix OR and the schedule wrote down by then */
       banner,
-      h('p', { class: 'cc-ins-note is-warn', id: 'ccFloorRwNote', role: 'status', text: 'The hospital as it stood at ' + stamp(now) + ', from what Flow, Pravix OR and the schedule wrote down. Priorities and doctors are as they are now. The wards, code status, charges and anesthesia aren’t rewound; each anesthesia case has its own Rewind.' + (new Date(now).toDateString() === new Date().toDateString() ? '' : ' For yesterday, the OR board has only the cases whose treatment sheets are still open.') }),
+      h('p', { class: 'cc-ins-note is-warn', id: 'ccFloorRwNote', role: 'status', text: 'The hospital as it stood at ' + stamp(now) + ', from what Flow, Pravix OR and the schedule wrote down. Priorities and doctors are as they are now. The wards, overdue treatments, code status, charges and anesthesia aren’t rewound; each anesthesia case has its own Rewind.' + (new Date(now).toDateString() === new Date().toDateString() ? '' : ' For yesterday, the OR board has only the cases whose treatment sheets are still open.') }),
       h('div', { class: 'cc-ins-row is-2', id: 'ccFloorRow' }, [waitingCard(f, P, now), doctorCard(f, P, now)]),
       h('div', { class: 'cc-ins-row cc-fl-row2', id: 'ccFloorRow2' }, [whoCard(f, P, now), stuckCard(f, P, now)]),
       dayCard(f, P),
@@ -443,6 +466,7 @@
       banner,
       h('div', { class: 'cc-ins-row is-2', id: 'ccFloorRow' }, [waitingCard(f, P, now), doctorCard(f, P, now)]),
       h('div', { class: 'cc-ins-row cc-fl-row2', id: 'ccFloorRow2' }, [whoCard(f, P, now), wardsCard(f, P)]),
+      dueCard(f, P, now),
       h('div', { class: 'cc-ins-row is-2', id: 'ccFloorRow3' }, [stuckCard(f, P, now), loadCard(f, P)]),
       h('div', { class: 'cc-ins-row cc-fl-row4', id: 'ccFloorRow4' }, [dayCard(f, P), codesCard(f, P)]),
       orCard(f, P, now),

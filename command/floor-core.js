@@ -14,7 +14,7 @@
      each step (events: {status, t} in minutes after midnight). */
 (function (root) {
   'use strict';
-  var MIN = 60000, TARGET = 120;      /* Flow's: WAIT_ALERT_MIN */
+  var MIN = 60000, HR = 3600000, TARGET = 120;      /* Flow's: WAIT_ALERT_MIN */
   var STAGES = ['Waiting', 'Exam', 'Diagnostics', 'Ultrasound', 'Procedure'];      /* Flow's columns */
   var WARDS = ['ICU', 'Wards', 'Isolation'];      /* Treatment Sheets' locations, in its order */
   var ROOMS = { or1: 'OR 1', or2: 'OR 2' };
@@ -337,7 +337,69 @@
     });
   }
 
+  /* ── cc17 · overdue treatments, counted as the Treatment Sheets board counts them (its blocksFor): today's slots of each order
+     on an active sheet, minus what its digest or its marks say was charted. A slot is overdue 18 minutes past its time. Orders
+     discontinued, continuous, drafts, PRN and the like have no slots; a slot moved is taken at its new time; a slot inside the
+     patient's surgery is held, as on the sheet, and one before today's admission doesn't count. ── */
+  var FREQ = { q1h: 1, q2h: 2, q4h: 4, q6h: 6, q8h: 8, q12h: 12, q24h: 24, SID: 24, BID: 12, TID: 8, QID: 6 }, NO_SLOTS = ['PRN', 'Continuous', 'Until discontinued', 'Custom'], GRACE = 18;
+  var OR_IN = ['in_room', 'anesthesia_started', 'procedure_started', 'closing', 'procedure_finished', 'out_of_room', 'recovery'], OR_DONE = ['recovery_complete', 'out_of_recovery', 'complete'];
+  function dkOf(t) { return iso(t).replace(/-/g, ''); }
+  function slots(o, id, dk, marks) {
+    if (!isMap(o) || o.draft || NO_SLOTS.indexOf(o.freq) > -1 || typeof o.start !== 'number' || !isFinite(o.start)) return [];
+    var s0 = time(o.start_at || o.ordered_at), sd = s0 ? dkOf(s0) : null;
+    if (sd && dk < sd) return [];
+    if (o.freq === 'Once') {
+      var d = o.once_done;
+      if (isMap(d) && d.dk) return dk === sd || dk === d.dk ? [o.start] : [];
+      var charted = Object.keys(marks).some(function (k) { return marks[k] && marks[k].status && k.indexOf('_' + id + '_') === 8; });
+      return !sd || dk === sd || !charted ? [o.start] : [];
+    }
+    var step = FREQ[o.freq] || 24, out = [], h = sd && dk === sd ? o.start : ((o.start % step) + step) % step;
+    for (; h < 24; h += step) out.push(h);
+    return out;
+  }
+  function surgeryHold(s, dk, nowMin) {      /* the sheet's sgWin: from 15 minutes before the patient is in the room until recovery is over */
+    var c = s.surgery; if (!isMap(c) || String(c.date || '').replace(/-/g, '') !== dk || c.status === 'cancelled') return null;
+    var ev = function (k) { var e = (Array.isArray(c.events) ? c.events : []).filter(function (x) { return x && x.status === k; })[0]; return e && typeof e.t === 'number' ? e.t : null; };
+    var a = ev('in_room'); if (a == null) return null;
+    var b = null; OR_DONE.forEach(function (k) { var t = ev(k); if (t != null && (b == null || t < b)) b = t; });
+    if (b == null && OR_IN.indexOf(c.status) < 0) b = ev('out_of_room');
+    return function (t) { return t < a - 15 ? t : b == null ? (t <= nowMin + GRACE ? null : t) : t <= b ? b : t; };
+  }
+  function overdue(sheets, now) {
+    var dk = dkOf(now), mid = new Date(now); mid.setHours(0, 0, 0, 0); mid = mid.getTime();
+    var nowMin = (now - mid) / MIN, o = { total: 0, late2: 0, sheets: 0, checked: 0, wards: [], rows: [] }, by = {};
+    (sheets || []).forEach(function (s) {
+      if (!s || s.status !== 'active' || !isMap(s.orders)) return;
+      o.checked++;
+      var marks = {}, dg = s.digest;
+      if (isMap(dg) && dg.dk === dk && isMap(dg.done)) Object.keys(dg.done).forEach(function (k) { marks[dk + '_' + k] = { status: 'done' }; });
+      if (isMap(s.marks)) Object.keys(s.marks).forEach(function (k) { if (s.marks[k]) marks[k] = s.marks[k]; });
+      var adm = time(s.admitted_at || s.created_at), from = adm && dkOf(adm) === dk ? Math.floor((adm - mid) / HR) * 60 : -1, hold = surgeryHold(s, dk, nowMin), items = [];
+      Object.keys(s.orders).forEach(function (id) {
+        var ord = s.orders[id]; if (!isMap(ord) || ord.dc || ord.cont) return;
+        slots(ord, id, dk, marks).forEach(function (hr) {
+          var key = dk + '_' + id + '_' + 60 * hr, m = marks[key]; if (m && m.status) return;
+          var t = isMap(ord.moves) && ord.moves[dk + '_' + 60 * hr] != null ? +ord.moves[dk + '_' + 60 * hr] : 60 * hr;
+          if (!isFinite(t) || Math.floor(t / 60) * 60 < from) return;
+          if (hold) { t = hold(t); if (t == null) return; }
+          if (t < nowMin - GRACE) items.push({ name: words(ord.name) || 'Treatment', at: mid + t * MIN, late: nowMin - t });
+        });
+      });
+      if (!items.length) return;
+      items.sort(function (a, b) { return a.at - b.at; });
+      var p = isMap(s.patient) ? s.patient : {}, w = s.board === 'OP' ? 'Outpatients' : words(p.location) || 'Treatment Area', l2 = items.filter(function (i) { return i.late > 120; }).length;
+      o.rows.push({ id: s._id, name: { full: words([p.name, p.last].join(' ')) }, ward: w, doctor: words(p.doctor), n: items.length, late2: l2, oldest: items[0].at, items: items });
+      o.total += items.length; o.late2 += l2; o.sheets++;
+      var g = by[w] = by[w] || { name: w, n: 0, patients: 0, oldest: items[0].at };
+      g.n += items.length; g.patients++; g.oldest = Math.min(g.oldest, items[0].at);
+    });
+    o.rows.sort(function (a, b) { return a.oldest - b.oldest || b.n - a.n; });
+    o.wards = Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) { return b.n - a.n || (a.name < b.name ? -1 : 1); });
+    return o;
+  }
+
   root.ccFloorCore = { TARGET: TARGET, STAGES: STAGES, WARDS: WARDS, OR_STEPS: OR_STEPS, building: building, toDoctor: toDoctor, wards: wards, orBoard: orBoard, median: median, iso: iso,
     WEEKS: WEEKS, HOSPITAL_KINDS: HOSPITAL_KINDS, shiftSpan: shiftSpan, staffing: staffing, usual: usual, meets: meets, marked: marked, hm: hm,
-    stageSince: stageSince, stuck: stuck, load: load, codes: codes, dayFlow: dayFlow, asOf: asOf, sheetsAsOf: sheetsAsOf, lastKey: lastKey };
+    stageSince: stageSince, stuck: stuck, load: load, codes: codes, dayFlow: dayFlow, asOf: asOf, sheetsAsOf: sheetsAsOf, lastKey: lastKey, overdue: overdue };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -321,6 +321,18 @@ python3 _ci/run.py . --id cc16,cc16-layout
 ```
 
 
+## After changing Pulse's overdue treatments (cc17)
+**Overdue treatments (Dec 11).** Daniel: "Add 1 - 3" of the same list; 2 and 3 were cc16, and he confirmed the first. `overdue` in `command/floor-core.js`, `dueCard` in `command/floor.js`. No rule changed, no new read.
+- It is a port of the Treatment Sheets board's own count (`blocksFor`, `freqTimes`, `slotMin`, `sgWin` in `treatment/`): today's slots of each order on an active sheet, minus what the sheet's `digest.done` or `marks` say was charted; overdue 18 minutes past its time; over 120 minutes is "over 2 hours late". **If Treatment Sheets changes how it counts, change this with it.**
+- Not counted: discontinued, continuous, draft, PRN and the like; slots before today's admission; slots held while the patient is in surgery. A slot inside a finished surgery is due when the patient left the room.
+- Unlike the board (6 AM to 8 PM blocks), every hour of today counts. Not rewound, not on the wall, not an alert.
+
+```
+python3 _ci/stamp_command.py .
+python3 _ci/run.py . --id cc17,cc17-layout
+```
+
+
 ## What never leaves the build machine
 - **`local_licensed.py`** needs the licensed Yakuri library. It runs when `YK_SEED` points at the licensed test release.
   - n177: Anesia's emergency drugs.
