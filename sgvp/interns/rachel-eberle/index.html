@@ -134,12 +134,12 @@
   })();
 })();
 </script>
-<meta name="theme-color" content="#0A1222">
+<meta name="theme-color" content="#0D1730">
 <script>(function(){try{if(/(?:^|;\s*)pvx_theme=light/.test(document.cookie))document.querySelector('meta[name="theme-color"]').content="#F2F4F8";}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Profile — Rachel Eberle — VCA Shoreline SGVP</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap');
+/* PVX-N543: the Google Fonts import of Inter is removed (nothing here uses Inter; it only told Google who opened the page) */
 
 /* ═══ TOKENS ═══ */
 :root {
@@ -2009,37 +2009,91 @@ sup,sub{font-size:max(.6875rem,11px)}</style>
 <link rel="manifest" href="/sgvp/manifest.webmanifest">
 <script id="pvx-n540-ink">
 /* PVX-N540 - HIG Accessibility: text keeps 4.5:1 against what's actually behind it (Dec 9 2026).
-   pvxInk540.fix(root): for the listed text (initials, badges, labels whose colour comes from a service or the brand), measure
-   the colour against the composited background; under 4.5:1 it is mixed toward white (dark) or black (light) until it reaches
-   4.6:1, keeping its hue. Runs after every redraw and theme change. Dimmed initials (a highlight, opacity < 1) are left as they are. */
+   PVX-N541 - HIG Color and Dark Mode (Dec 10 2026): with Increase Contrast every small text keeps 7:1 (large text 4.5:1);
+   when the appearance switches while the page is open, colour transitions pause for that frame so everything is measured in
+   the new appearance; the page tells the browser its appearance (color-scheme), so the system's own controls match.
+   pvxInk540.fix(root): for the listed text (initials, badges, labels whose colour comes from a service or the brand), and with
+   Increase Contrast for every text, measure the colour against the composited background; under the goal it is mixed toward
+   white (dark) or black (light) until it passes, keeping its hue. Dimmed initials (opacity < 1) are left as they are. */
 (function(){
-  var SEL='.cell-initials,.intern-init,.rotation-badge,.tl-badge,.card-action,.week-chip,.hero-prog-bar-label,.hero-prog-bar-label *,.mn-readbio,.cl-banner-t,.subnav-title,.pvx-liu-d,.next-rotation-chip,.next-rotation-chip *,.feed-add,.ann-add';
+  var SEL='.cell-initials,.intern-init,.rotation-badge,.tl-badge,.card-action,.week-chip,.hero-prog-bar-label,.hero-prog-bar-label *,.mn-readbio,.cl-banner-t,.subnav-title,.pvx-liu-d,.next-rotation-chip,.next-rotation-chip *,.feed-add,.ann-add,#mnSchedStatus,#mnStatusTxt,[id^="qhSt"]';   /* n541: + the mentor's "In office" status (green, 3.3:1 in light) */
+  var de=document.documentElement, icq=null; try{ icq=window.matchMedia('(prefers-contrast: more)'); }catch(e){}
+  function IC(){ return !!(icq&&icq.matches); }
+  function isDark(){ return !!(document.body&&document.body.classList.contains('dark')); }
+  function scheme(){ if(document.body){ var v=isDark()?'dark':'light'; if(de.style.colorScheme!==v) de.style.colorScheme=v; } }
   function rgba(c){ var m=String(c).match(/rgba?\(([^)]+)\)/); if(!m) return null; var p=m[1].split(/[\s,\/]+/).filter(Boolean).map(parseFloat); return [p[0],p[1],p[2],p.length>3?p[3]:1]; }
   function lum(c){ var v=c.slice(0,3).map(function(x){ x/=255; return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4); }); return .2126*v[0]+.7152*v[1]+.0722*v[2]; }
   function ratio(a,b){ var x=lum(a),y=lum(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05); }
-  function bgOf(el){ var layers=[], x=el;
-    while(x&&x.nodeType===1){ var cs=getComputedStyle(x); if(cs.backgroundImage&&cs.backgroundImage!=='none') return null;
-      var c=rgba(cs.backgroundColor); if(c&&c[3]>0){ layers.push(c); if(c[3]>=.99) break; } x=x.parentElement; }
-    var base=layers.length&&layers[layers.length-1][3]>=.99?layers.pop():(document.body.classList.contains('dark')?[10,18,34,1]:[255,255,255,1]);
+  /* a positioned layer painted under the text (an earlier positioned sibling, a ::before or ::after) with an image or a colour:
+     what's behind the text can't be read from its ancestors, so it's left as it is (Assets' "Coming soon" cards) */
+  function paints(s){ var bi=s.backgroundImage;   /* an image, or a gradient with a colour more than a faint sheen; a faint watermark doesn't count */
+    if(+s.opacity<=.3) return false;
+    if(bi&&bi!=='none'){ if(/url\(/.test(bi)) return true; var m=bi.match(/rgba?\([^)]+\)/g)||[]; for(var i=0;i<m.length;i++){ if((rgba(m[i])||[0,0,0,0])[3]>.35) return true; } }
+    return (rgba(s.backgroundColor)||[0,0,0,0])[3]>.3; }
+  function layered(x, child, r){ var i, p, s, c, q, R;   /* only a layer that covers the text counts (not a 1 pt highlight line) */
+    for(i=0;i<2;i++){ p=getComputedStyle(x, i?'::after':'::before');
+      if(p.content&&p.content!=='none'&&(p.position==='absolute'||p.position==='fixed')&&paints(p)){ R=x.getBoundingClientRect();
+        if(parseFloat(p.width)>=R.width*.9&&parseFloat(p.height)>=R.height*.9) return true; } }
+    if(child) for(c=x.firstElementChild;c&&c!==child;c=c.nextElementSibling){ s=getComputedStyle(c);
+      if((s.position==='absolute'||s.position==='fixed')&&s.visibility!=='hidden'&&+s.opacity>.05&&paints(s)){ q=c.getBoundingClientRect(); if(q.left<=r.left+1&&q.right>=r.right-1&&q.top<=r.top+1&&q.bottom>=r.bottom-1) return true; } }
+    return false; }
+  function bgOf(el){ var layers=[], x=el, child=null, r=el.getBoundingClientRect();
+    while(x&&x.nodeType===1){ var cs=getComputedStyle(x); if(cs.backgroundImage&&cs.backgroundImage!=='none') return null; if(layered(x, child, r)) return null;
+      var c=rgba(cs.backgroundColor); if(c&&c[3]>0){ layers.push(c); if(c[3]>=.99) break; } child=x; x=x.parentElement; }
+    var base=layers.length&&layers[layers.length-1][3]>=.99?layers.pop():(isDark()?[10,18,34,1]:[255,255,255,1]);
     var out=base.slice(0,3); for(var i=layers.length-1;i>=0;i--){ var l=layers[i]; out=[0,1,2].map(function(k){ return l[k]*l[3]+out[k]*(1-l[3]); }); } return out; }
+  function large(cs){ var f=parseFloat(cs.fontSize), w=parseFloat(cs.fontWeight)||400; return f>=24||(f>=18.66&&w>=700); }
+  var DIM='.cell-initials,.intern-init';
   function fix1(el){
+    holdEl(el);
     if(el.dataset.ink540!=null){ el.style.removeProperty('color'); if(el.dataset.ink540) el.style.setProperty('color', el.dataset.ink540); delete el.dataset.ink540; }
-    var cs=getComputedStyle(el); if(+cs.opacity<.99) return; var fg=rgba(cs.color); if(!fg||fg[3]<.5) return;
+    if(el.dataset.op541){ el.style.removeProperty('opacity'); delete el.dataset.op541; }
+    var cs=getComputedStyle(el), op=+cs.opacity;
+    if(op<.99){ /* faded text: with Increase Contrast it is drawn at full strength (a highlight's dimmed initials and hidden things stay) */
+      if(!IC()||op<.4||el.matches(DIM)||el.closest('[disabled],[aria-disabled="true"]')) return;
+      el.dataset.op541='1'; el.style.setProperty('opacity','1','important'); cs=getComputedStyle(el); }
+    var fg=rgba(cs.color); if(!fg||fg[3]<.5) return;
     if(!el.textContent.trim()) return; var bg=bgOf(el); if(!bg) return;
-    if(ratio(fg,bg)>=4.5) return;
+    var need=IC()&&!large(cs)?7:4.5;
+    if(ratio(fg,bg)>=need) return;
     var toward=lum(bg)<.2?[255,255,255]:[0,0,0], c=fg.slice(0,3), t=0;
-    while(t<1&&ratio(c,bg)<4.6){ t+=.04; c=[0,1,2].map(function(k){ return Math.round(fg[k]+(toward[k]-fg[k])*t); }); }
+    while(t<1&&ratio(c,bg)<need+.1){ t+=.04; c=[0,1,2].map(function(k){ return Math.round(fg[k]+(toward[k]-fg[k])*t); }); }
     el.dataset.ink540=el.style.getPropertyValue('color')||''; el.style.setProperty('color','rgb('+c.join(',')+')','important');
   }
-  function fix(root){ (root||document).querySelectorAll(SEL).forEach(fix1); }
+  function texts(){ var out=[], seen=new Set(), w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT), n;
+    while((n=w.nextNode())){ if(!n.nodeValue.trim()) continue; var p=n.parentElement; if(!p||seen.has(p)) continue; seen.add(p);
+      if(p.closest('script,style,noscript,svg,textarea,select,option')) continue; out.push(p); } return out; }
+  /* while measuring, the text being measured doesn't transition (this guard's own corrections would otherwise be read half-way),
+     and when the appearance or Increase Contrast switches nothing on the page does; transitions return two frames later */
+  var nt=0, again=false, held=[], lt=0, isHeld=new WeakSet();
+  function unhold(el){ el.style.removeProperty('transition'); if(el.dataset.tr541) el.style.setProperty('transition', el.dataset.tr541); delete el.dataset.tr541; }
+  function holdEl(el){ if(isHeld.has(el)) return; if(el.dataset.tr541!=null) unhold(el);   /* a copy made while its original was held */
+    el.dataset.tr541=el.style.getPropertyValue('transition')||''; el.style.setProperty('transition','none','important'); held.push(el); isHeld.add(el); }
+  function release(){ held.forEach(function(el){ unhold(el); isHeld.delete(el); }); held=[];
+    if(!lt) de.classList.remove('pvx-n541-nt'); }
+  function later(){ if(nt) return; nt=requestAnimationFrame(function(){ nt=requestAnimationFrame(function(){ nt=0; if(again){ again=false; fix(); } else release(); }); }); }
+  function fix(root){ if(!document.body) return; later(); scheme(); var set=new Set();
+    (root||document).querySelectorAll(SEL+',[data-ink540],[data-op541]').forEach(function(e){ set.add(e); });
+    if(IC()) texts().forEach(function(e){ set.add(e); });
+    set.forEach(fix1); }
   var T=0; function soon(){ if(T) return; T=requestAnimationFrame(function(){ T=0; fix(); }); }   /* before the next paint */
+  /* the appearance switched while the page is open: pause colour transitions for this frame, so the flattened glass (n222)
+     and this guard read the new appearance's colours, not a half-way one; let them run again two frames later */
+  var lastDark=null;
+  function landing(){ de.classList.add('pvx-n541-nt'); again=true; fix(); clearTimeout(lt);
+    lt=setTimeout(function(){ lt=0; fix(); }, 260); }   /* n222 flattens the glass again 120 ms after a change: transitions stay paused until it has */
+  try{ new MutationObserver(function(){ if(!document.body) return; var d=isDark(); if(d===lastDark) return; var first=lastDark===null; lastDark=d; if(first) scheme(); else landing(); })
+    .observe(de,{subtree:true,attributes:true,attributeFilter:['class']}); }catch(e){}
+  try{ icq&&(icq.addEventListener?icq.addEventListener('change',landing):icq.addListener(landing)); }catch(e){}
   window.pvxInk540={fix:fix, ratio:ratio};
-  function start(){ fix(); try{ new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ if(ms[i].type==='childList'||ms[i].target===document.body){ soon(); return; } } })
+  function start(){ lastDark=isDark(); fix(); try{ new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ if(ms[i].type==='childList'||ms[i].target===document.body){ soon(); return; } } })
       .observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']}); }catch(e){}
     window.addEventListener('load', soon); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
+<style id="pvx-n541-nt">/* PVX-N541: the frame the appearance switches in, nothing transitions */
+html.pvx-n541-nt,html.pvx-n541-nt *,html.pvx-n541-nt *::before,html.pvx-n541-nt *::after{transition:none!important}</style>
 </head>
 <body class="">
 <script id="pvx-theme-js">
@@ -2077,7 +2131,7 @@ sup,sub{font-size:max(.6875rem,11px)}</style>
         <svg class="login-ico" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
       </div>
       <div class="login-row">
-        <label class="login-remember"><input type="checkbox" id="loginRemember" checked=""> Remember Me</label>
+        <label class="login-remember"><input type="checkbox" id="loginRemember" checked=""> Remember me</label>
         <a class="login-forgot" href="#" onclick="showInfo('Forgot your password?','For security, account access is managed by your Program Manager.','Please contact Daniel Giordano if you need assistance.');return false;">Forgot password?</a>
       </div>
       <button type="submit" class="login-btn">Login</button>
@@ -2102,18 +2156,18 @@ sup,sub{font-size:max(.6875rem,11px)}</style>
     </div>
     <div class="welcome-brand wl-line">L.U.N.A.</div>
     <div class="welcome-tagline wl-line">Powered by Giordano Intelligence</div>
-    <div class="welcome-greeting wl-line" id="welcomeGreeting">Good Afternoon, Dr. Herron</div>
+    <div class="welcome-greeting wl-line" id="welcomeGreeting">Good afternoon, Dr. Herron</div>
     <div class="welcome-sub wl-line">Welcome back.</div>
     <div class="wl-week wl-line" id="welcomeWeek">Week — of —</div>
     <div class="wl-grid wl-line">
-      <div class="wl-tile"><div class="wl-t-lab">Current Rotation</div><div class="wl-t-val" id="welcomeRotation">—</div></div>
+      <div class="wl-tile"><div class="wl-t-lab">Current rotation</div><div class="wl-t-val" id="welcomeRotation">—</div></div>
       <div class="wl-tile"><div class="wl-t-lab">Cases logged</div><div class="wl-t-val" id="welcomeCases">—</div></div>
       <div class="wl-tile"><div class="wl-t-lab">EPA Progress</div><div class="wl-t-val" id="welcomeEpa">—</div></div>
     </div>
-    <div class="welcome-detail wl-line"><span>Next Rotation</span><strong id="welcomeNext">—</strong></div>
+    <div class="welcome-detail wl-line"><span>Next rotation</span><strong id="welcomeNext">—</strong></div>
     <div class="welcome-detail wl-line"><span>Weather · Shelton, CT</span><strong id="welcomeWeather">—</strong></div>
     <div class="welcome-closing wl-line">Have a great day.</div>
-    <button class="welcome-btn wl-line" id="welcomeBtn" onclick="dismissWelcome()"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g transform="translate(14 11)"><path d="M0,-9 C0,-1.4 1.4,0 9,0 C1.4,0 0,1.4 0,9 C0,1.4 -1.4,0 -9,0 C-1.4,0 0,-1.4 0,-9 Z"></path></g><g transform="translate(5.5 6)"><path d="M0,-3.2 C0,-.5 .5,0 3.2,0 C.5,0 0,.5 0,3.2 C0,.5 -.5,0 -3.2,0 C-.5,0 0,-.5 0,-3.2 Z"></path></g><g transform="translate(6.5 15)"><path d="M0,-2.2 C0,-.35 .35,0 2.2,0 C.35,0 0,.35 0,2.2 C0,.35 -.35,0 -2.2,0 C-.35,0 0,-.35 0,-2.2 Z"></path></g></svg><span>Begin Day</span></button>
+    <button class="welcome-btn wl-line" id="welcomeBtn" onclick="dismissWelcome()"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g transform="translate(14 11)"><path d="M0,-9 C0,-1.4 1.4,0 9,0 C1.4,0 0,1.4 0,9 C0,1.4 -1.4,0 -9,0 C-1.4,0 0,-1.4 0,-9 Z"></path></g><g transform="translate(5.5 6)"><path d="M0,-3.2 C0,-.5 .5,0 3.2,0 C.5,0 0,.5 0,3.2 C0,.5 -.5,0 -3.2,0 C-.5,0 0,-.5 0,-3.2 Z"></path></g><g transform="translate(6.5 15)"><path d="M0,-2.2 C0,-.35 .35,0 2.2,0 C.35,0 0,.35 0,2.2 C0,.35 -.35,0 -2.2,0 C-.35,0 0,-.35 0,-2.2 Z"></path></g></svg><span>Begin day</span></button>
     <label class="welcome-again wl-line"><input type="checkbox" id="welcomeAgain"> Don't show this again today</label>
   </div>
 </div>
@@ -2122,10 +2176,10 @@ sup,sub{font-size:max(.6875rem,11px)}</style>
 <!-- ══ Today: update editor ══ -->
 <div class="fx-scrim" id="fxScrim" role="dialog" aria-modal="true" aria-label="Update editor">
   <div class="fx-panel" id="fxPanel">
-    <div class="fx-title" id="fxTitle">New Update</div>
+    <div class="fx-title" id="fxTitle">New update</div>
     <div class="fx-grid">
       <div class="fx-f wide"><label class="fx-lab" for="fxT">Title</label>
-        <input class="fx-in" id="fxT" type="text" placeholder="Business Cards Delivered"></div>
+        <input class="fx-in" id="fxT" type="text" placeholder="Business cards delivered"></div>
       <div class="fx-f wide"><label class="fx-lab" for="fxD">Details</label>
         <textarea class="fx-ta" id="fxD" placeholder="Optional supporting detail"></textarea></div>
       <div class="fx-f"><label class="fx-lab" for="fxDate">Date</label>
@@ -2165,7 +2219,7 @@ sup,sub{font-size:max(.6875rem,11px)}</style>
     <div class="fx-warn" id="fxWarn" style="display:none"></div>
     <div class="fx-foot">
       <button type="button" class="fa-btn fx-danger" id="fxDel" onclick="fxDelete()" style="display:none">Delete</button>
-      <span class="fx-confirm" id="fxConfirm" style="display:none">Click Delete again to confirm.</span>
+      <span class="fx-confirm" id="fxConfirm" style="display:none"><span class="pvx-tapword">Click</span> Delete again to confirm.</span>
       <span class="fx-spacer"></span>
       <button type="button" class="fa-btn" onclick="fxClose()">Cancel</button>
       <button type="button" class="fa-btn" id="fxDraft" onclick="fxSave('draft')">Save as draft</button>
@@ -2227,7 +2281,7 @@ sup,sub{font-size:max(.6875rem,11px)}</style>
         <div class="fx-f"><label class="fx-lab" for="toType">Request type</label>
           <select class="fx-sel" id="toType"><option value="Vacation">Vacation</option><option value="Sick">Sick</option><option value="Interview">Interview</option><option value="Continuing Education">Continuing education</option><option value="Other">Other</option></select></div>
         <div class="fx-f"><label class="fx-lab" for="toStatus">Status</label>
-          <select class="fx-sel" id="toStatus"><option value="Pending">Pending</option><option value="Needs Information">Needs Information</option><option value="Approved">Approved</option><option value="Declined">Declined</option></select></div>
+          <select class="fx-sel" id="toStatus"><option value="Pending">Pending</option><option value="Needs Information">Needs information</option><option value="Approved">Approved</option><option value="Declined">Declined</option></select></div>
         <div class="fx-f"><label class="fx-lab" for="toStart">Requested date off</label>
           <input class="fx-in" id="toStart" type="date"></div>
         <div class="fx-f"><label class="fx-lab" for="toEnd">End date (optional)</label>
@@ -2243,7 +2297,7 @@ sup,sub{font-size:max(.6875rem,11px)}</style>
       </div>
       <div class="fx-foot">
         <button type="button" class="fa-btn fx-danger" id="toDel" onclick="toDelete()" style="display:none">Remove</button>
-        <span class="fx-confirm" id="toDelConfirm" style="display:none">Click Remove again to confirm.</span>
+        <span class="fx-confirm" id="toDelConfirm" style="display:none"><span class="pvx-tapword">Click</span> Remove again to confirm.</span>
         <span class="fx-spacer"></span>
         <button type="button" class="fa-btn" onclick="toResetForm()" id="toCancelEdit" style="display:none">Cancel</button>
         <button type="button" class="fa-btn is-primary" id="toSaveBtn" onclick="toSave()">Add request</button>
@@ -2389,7 +2443,7 @@ fromStore();live();window.addEventListener("load",function(){live();setTimeout(l
       <div class="hero-meta">
         <div class="hero-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"></path></svg>Mentor: <strong data-editable="" data-key="mentorName" data-placeholder="Mentor" contenteditable="false">Mentor Name</strong></div>
         <div class="hero-meta-dot"></div>
-        <div class="hero-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>Started: <strong data-editable="" data-key="startDate" data-placeholder="Start Date" contenteditable="false">February 23, 2026</strong></div>
+        <div class="hero-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>Started: <strong data-editable="" data-key="startDate" data-placeholder="Start date" contenteditable="false">February 23, 2026</strong></div>
         <div class="hero-meta-dot"></div>
         <div class="hero-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>Graduation: <strong data-editable="" data-key="gradDate" data-placeholder="Graduation" contenteditable="false">February 23, 2027</strong></div>
       </div>
@@ -2488,7 +2542,7 @@ fromStore();live();window.addEventListener("load",function(){live();setTimeout(l
             <span class="cl-ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="13" r="7.2"/><circle cx="11" cy="13" r="3.4"/><path d="M11 13l8.4-8.4M16.6 4.2l.5 2.7 2.7.5"/></svg></span>
             <div class="cl-fbody">
               <div class="cl-flab" data-editable="" data-key="clLabTarget" contenteditable="false">Target</div>
-              <div class="cl-fval"><span data-editable="" data-key="caseTarget" contenteditable="false">75</span> Cases</div>
+              <div class="cl-fval"><span data-editable="" data-key="caseTarget" contenteditable="false">75</span> cases</div>
             </div>
           </div>
           <div class="cl-fdiv"></div>
@@ -2649,11 +2703,11 @@ fromStore();live();window.addEventListener("load",function(){live();setTimeout(l
           <span class="feed-admin">
             <span class="fa-dirty" id="faDirty">Unsaved</span>
             <button type="button" class="fa-btn fa-only" id="faAdd" onclick="fxOpen(null)" style="display:none">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add Update</button>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add update</button>
             <button type="button" class="fa-btn fa-only" id="faPreview" onclick="faTogglePreview()" title="See what interns see">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>Preview</button>
             <button type="button" class="fa-btn" id="faToggle" onclick="faToggleEdit()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14.5 6.5l3 3"/></svg><span id="faToggleTxt">Edit Updates</span></button>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14.5 6.5l3 3"/></svg><span id="faToggleTxt">Edit updates</span></button>
           </span>
         </div>
         <div id="annList" class="feed"></div>
@@ -3502,10 +3556,10 @@ function computeCurriculumRotation(){
   var sd=document.querySelector('[data-key="skillsDates"]');
   if(cur){var _sh=cur.svc.replace(/\s+I{1,3}$/,'');if(sr)sr.textContent=_sh;if(sd)sd.textContent=_fmtRotDate(cur.start)+' – '+_fmtRotEnd(cur.end);}
   else if(upIdx>=0){var _u=MY_ROTATIONS[upIdx];var _uh=_u.svc.replace(/\s+I{1,3}$/,'');if(sr)sr.textContent=_uh;if(sd)sd.textContent=_fmtRotDate(_u.start)+' – '+_fmtRotEnd(_u.end);}
-  else{if(sr)sr.textContent='Program Complete';if(sd)sd.textContent='—';}
+  else{if(sr)sr.textContent='Program complete';if(sd)sd.textContent='—';}
   if(cur){var _hdr=cur.svc.replace(/\s+I{1,3}$/,'');if(spec)spec.textContent=_hdr;if(cr)cr.textContent=_hdr;if(cd)cd.textContent=_fmtRotDate(cur.start)+' \u2013 '+_fmtRotEnd(cur.end);}
   else if(upIdx>=0){var u=MY_ROTATIONS[upIdx];if(spec)spec.textContent='Starts '+_fmtRotDate(u.start);if(cr)cr.textContent='\u2014';if(cd)cd.textContent='\u2014';}
-  else{if(spec)spec.textContent='Program Complete';if(cr)cr.textContent='\u2014';if(cd)cd.textContent='\u2014';}
+  else{if(spec)spec.textContent='Program complete';if(cr)cr.textContent='\u2014';if(cd)cd.textContent='\u2014';}
   if(nr){nr.textContent=nxt?(nxt.svc+' ('+_fmtRotDate(nxt.start)+' \u2013 '+_fmtRotEnd(nxt.end)+')'):'Program complete';}
 }
 
@@ -3617,8 +3671,9 @@ function updateCaseProgress() {
   var dTxt  = document.getElementById('caseDeltaTxt');
   if(dWrap && dTxt){
     var dv = _caseDelta();
-    if(dv > 0){ dWrap.classList.remove('is-flat'); dTxt.textContent = '+' + dv + ' This Week'; }
-    else      { dWrap.classList.add('is-flat');    dTxt.textContent = 'No change this week'; }
+    if(dv == null){ dWrap.style.display = 'none'; }   /* PVX-N544: not enough history to say */
+    else if(dv > 0){ dWrap.style.display = ''; dWrap.classList.remove('is-flat'); dTxt.textContent = '+' + dv + ' this week'; }
+    else      { dWrap.style.display = ''; dWrap.classList.add('is-flat');    dTxt.textContent = 'No change this week'; }
   }
 
   var ban = document.getElementById('caseBanner');
@@ -3670,8 +3725,8 @@ function _apPace(){
   var wk  = parseInt(_apTrue(document.querySelector('[data-key="currentWeek"]')) || '0', 10) || 0;
   var tot = parseInt(_apTrue(document.querySelector('[data-key="totalWeeks"]')) || '0', 10) || 0;
   if(!wk || !tot) return '';
-  if(wk >= tot) return 'Program Complete';
-  return 'On Schedule';
+  if(wk >= tot) return 'Program complete';
+  return 'On schedule';
 }
 function _caseDelta(){
   var p = _caseSeries();
@@ -3681,7 +3736,7 @@ function _caseDelta(){
 function _apCasesThisWeek(){
   var d = _caseDelta();
   if(d <= 0) return '';
-  return '+' + d + (d === 1 ? ' Case This Week' : ' Cases This Week');
+  return '+' + d + (d === 1 ? ' case this week' : ' cases this week');
 }
 function apBuildRingPop(){
   var pctEl = document.getElementById('heroPct');
@@ -3690,8 +3745,8 @@ function apBuildRingPop(){
   return '<div class="ap-pop-title">Internship progress</div>'
     + '<div class="ap-pop-hero"><span class="ap-pop-big">' + _apEsc(pct) + '</span><span class="ap-pop-sub">complete</span></div>'
     + '<div class="ap-pop-row"><span>Week</span><b>' + _apEsc(_apKey('currentWeek') || '—') + ' of ' + _apEsc(_apKey('totalWeeks') || '—') + '</b></div>'
-    + '<div class="ap-pop-row"><span>Days Remaining</span><b>' + _apEsc(_apKey('daysRemaining') || '—') + '</b></div>'
-    + '<div class="ap-pop-row"><span>Projected Graduation</span><b>' + _apEsc(_apKey('gradDate') || '—') + '</b></div>'
+    + '<div class="ap-pop-row"><span>Days remaining</span><b>' + _apEsc(_apKey('daysRemaining') || '—') + '</b></div>'
+    + '<div class="ap-pop-row"><span>Projected graduation</span><b>' + _apEsc(_apKey('gradDate') || '—') + '</b></div>'
     + (pace ? '<span class="ap-pop-flag">' + _apEsc(pace) + '</span>' : '')
     + (wkly ? '<span class="ap-pop-flag" style="margin-left:6px">' + _apEsc(wkly) + '</span>' : '');
 }
@@ -3733,18 +3788,18 @@ function apBuildNodePop(it){
     + rows;
 }
 function apBuildRotPop(){
-  var name  = _apKey('skillsRotation') || _apKey('currentRotation') || 'Current Rotation';
+  var name  = _apKey('skillsRotation') || _apKey('currentRotation') || 'Current rotation';
   var dates = _apKey('skillsDates') || '';
   var ends  = dates ? dates.split(/[\u2013\u2014-]/).pop().trim() : '—';
   var epa   = document.querySelectorAll('[data-key^="skill"][data-key$="Den"]').length || 0;
   var next  = _apKey('nextRotation') || '—';
   var mentor= _apKey('mentorFullName') || _apKey('mentorName') || '—';
-  return '<div class="ap-pop-title">Current Rotation</div>'
+  return '<div class="ap-pop-title">Current rotation</div>'
     + '<div class="ap-pop-name">' + _apEsc(name) + '</div>'
     + '<div class="ap-pop-row"><span>Mentor</span><b>' + _apEsc(mentor) + '</b></div>'
     + (epa ? '<div class="ap-pop-row"><span>Current Objectives</span><b>' + epa + ' EPA Competencies</b></div>' : '')
     + '<div class="ap-pop-row"><span>Rotation Ends</span><b>' + _apEsc(ends || '—') + '</b></div>'
-    + '<div class="ap-pop-row"><span>Next Rotation</span><b>' + _apEsc(next) + '</b></div>';
+    + '<div class="ap-pop-row"><span>Next rotation</span><b>' + _apEsc(next) + '</b></div>';
 }
 function fxInitScrim(){
   var sc = document.getElementById('fxScrim');
@@ -3835,7 +3890,7 @@ function updateMentorCard(){
   if(hrsVal){
     var now = new Date(), dow = now.getDay();
     var open = MENTOR_SCHEDULE.days.indexOf(dow) >= 0;
-    if(hrsLab) hrsLab.textContent = open ? 'Office Today' : 'Office Hours';
+    if(hrsLab) hrsLab.textContent = open ? 'Office today' : 'Office hours';
     hrsVal.textContent = open
       ? (_qhTime(MENTOR_SCHEDULE.start) + ' – ' + _qhTime(MENTOR_SCHEDULE.end))
       : (MENTOR_SCHEDULE.label || (_qhTime(MENTOR_SCHEDULE.start) + ' – ' + _qhTime(MENTOR_SCHEDULE.end)));
@@ -4070,7 +4125,7 @@ function toOpen(id){
       _toV('toReason').value=r.reason||'';
       _toV('toSubmitted').value=r.submittedAt?new Date(r.submittedAt).toISOString().slice(0,16):'';
       _toV('toInternNote').value=r.internFacingNote||''; _toV('toAdminNote').value=r.internalNote||'';
-      _toV('toSaveBtn').textContent='Save Changes';
+      _toV('toSaveBtn').textContent='Save changes';
       _toV('toDel').style.display='inline-flex'; _toV('toCancelEdit').style.display='inline-flex';
     }
   } else { toResetForm(); }
@@ -4240,41 +4295,31 @@ function _caseSeries(){
   }
   if(cases <= 0) return null;
 
+  /* PVX-N544 (HIG Charting data): only recorded days. The last count before the week carries in; days before anything was
+     recorded are left off. Less than two recorded days: no trend (it used to draw a made-up rising curve). */
   var byDay = {};
   hist.forEach(function(h){ byDay[h.d] = h.v; });
   var out = [], real = 0, carry = null;
+  var wkISO = _clISO(new Date(today.getTime() - 6 * 86400000));
+  for(var b = hist.length - 1; b >= 0; b--){ if(hist[b].d < wkISO){ carry = hist[b].v; real = 1; break; } }
   for(var k = 6; k >= 0; k--){
     var dd = new Date(today.getTime() - k * 86400000);
     var key = _clISO(dd);
     if(byDay[key] != null){ carry = byDay[key]; real++; }
     out.push({ d:key, dow:CL_DOW[dd.getDay()], v:carry, today:(k === 0) });
   }
-  if(real < 3){
-    var prev = 0;
-    for(var j = 0; j < 7; j++){
-      var t = j / 6;
-      var base = cases * (0.06 + 0.94 * Math.pow(t, 1.22));
-      var wob  = cases * 0.035 * Math.sin(j * 1.9);
-      var v = Math.round(Math.max(prev, base + wob));
-      if(j === 6) v = cases;
-      prev = v;
-      out[j].v = v;
-    }
-    return out;
-  }
-  var firstKnown = cases;
-  for(var q = 0; q < out.length; q++){ if(out[q].v != null){ firstKnown = out[q].v; break; } }
-  out.forEach(function(o){ if(o.v == null) o.v = firstKnown; });
+  while(out.length && out[0].v == null) out.shift();
+  if(real < 2 || out.length < 2) return null;
   return out;
 }
 function _caseDelta(){
   var p = _caseSeries();
-  if(!p || p.length < 2) return 0;
+  if(!p || p.length < 2) return null;    /* PVX-N544: unknown, not "no change" */
   return p[p.length - 1].v - p[0].v;
 }
 function _apCasesThisWeek(){
   var d = _caseDelta();
-  return d > 0 ? ('+' + d + (d === 1 ? ' Case This Week' : ' Cases This Week')) : '';
+  return d > 0 ? ('+' + d + (d === 1 ? ' case this week' : ' cases this week')) : '';
 }
 function _caseBanner(){
   var cases  = parseInt(_apTrue(document.querySelector('[data-key="casesLogged"]')) || '0', 10) || 0;
@@ -4306,7 +4351,8 @@ function drawCaseSparkline(){
   var days = document.getElementById('clDays');
   if(!host) return;
   var pts = _caseSeries();
-  if(!pts || pts.length < 2){ host.innerHTML = ''; if(days) days.innerHTML = ''; return; }
+  if(!pts || pts.length < 2){ host.removeAttribute('role'); host.removeAttribute('aria-label');
+    host.innerHTML = '<div class="pvx-cl-wait">The weekly trend appears after two days of logging.</div>'; if(days) days.innerHTML = ''; return; }  /* PVX-N544 */
 
   if(days){
     days.innerHTML = pts.map(function(p){
@@ -4344,6 +4390,12 @@ function drawCaseSparkline(){
   +   '<circle class="cl-spark-halo" cx="' + last.x.toFixed(2) + '" cy="' + last.y.toFixed(2) + '" r="7" fill="#7C5CE6"/>'
   +   '<circle class="cl-spark-dot"  cx="' + last.x.toFixed(2) + '" cy="' + last.y.toFixed(2) + '" r="4.2" fill="#ffffff" stroke="#7C5CE6" stroke-width="2.2"/>'
   + '</svg>';
+  /* PVX-N544 (HIG Charting data): the line has a summary for VoiceOver; the day letters are part of it */
+  (function(){ var f = pts[0], l = pts[pts.length - 1];
+    var day = function(p){ var x = p.d.split('-'); return new Date(+x[0], +x[1] - 1, +x[2]).toLocaleDateString('en-US', {weekday:'long'}); };
+    host.setAttribute('role', 'img');
+    host.setAttribute('aria-label', 'Cases logged this week: ' + (f.v === l.v ? 'unchanged at ' + l.v : f.v + ' on ' + day(f) + ', ' + l.v + ' today'));
+    if(days) days.setAttribute('aria-hidden', 'true'); })();
 
   if(AP_REDUCED || _clDrawn) return;
   _clDrawn = true;
@@ -4380,7 +4432,7 @@ function updateTimeOff(){
     apDraw(function(){ if(f) f.style.width = pct + '%'; });
     var e = document.getElementById(r.rem);
     if(e){
-      var t = (r.money ? '$' + Math.round(rem).toLocaleString('en-US') : String(Math.round(rem))) + ' Remaining';
+      var t = (r.money ? '$' + Math.round(rem).toLocaleString('en-US') : String(Math.round(rem))) + ' remaining';
       if(e.dataset.apFinal) e.dataset.apFinal = t; else e.textContent = t;
     }
   });
@@ -4808,7 +4860,7 @@ function faToggleEdit(){
   FA_EDITING = !FA_EDITING;
   document.body.classList.toggle('fa-editing', FA_EDITING);
   var t = document.getElementById('faToggleTxt');
-  if(t) t.textContent = FA_EDITING ? 'Done' : 'Edit Updates';
+  if(t) t.textContent = FA_EDITING ? 'Done' : 'Edit updates';
   var add = document.getElementById('faAdd');
   if(add) add.style.display = FA_EDITING ? 'inline-flex' : 'none';
   if(!FA_EDITING) document.body.classList.remove('fa-dirty-on');
@@ -4843,7 +4895,7 @@ function fxOpen(id){
   if(!faIsAdmin()){ showToast('Only a program director can change this.'); return; }
   FX_ID = id; FX_DEL_ARM = false;
   var it = id ? (FEED_CACHE.filter(function(x){ return String(x.id) === String(id); })[0] || null) : null;
-  _fxEl('fxTitle').textContent = it ? 'Edit Update' : 'New Update';
+  _fxEl('fxTitle').textContent = it ? 'Edit update' : 'New update';
   _fxEl('fxT').value     = it ? (it.title || '') : '';
   _fxEl('fxD').value     = it ? (it.details || '') : '';
   _fxEl('fxDate').value  = it ? (it.event_date || _feedOffset(0)) : _feedOffset(0);
@@ -5121,9 +5173,9 @@ document.getElementById('profileWallpaperInput').addEventListener('change', func
 // ══ SGVP AI WELCOME SCREEN ══
 function getGreeting() {
   const h = new Date().getHours();
-  if(h >= 5 && h < 12) return 'Good Morning';
-  if(h >= 12 && h < 17) return 'Good Afternoon';
-  return 'Good Evening';
+  if(h >= 5 && h < 12) return 'Good morning';
+  if(h >= 12 && h < 17) return 'Good afternoon';
+  return 'Good evening';
 }
 function welcomeTodayStr() {
   const n = new Date();
@@ -5651,7 +5703,7 @@ window.addEventListener('load', () => {
   function themeColor() {
     var m = document.querySelector('meta[name="theme-color"]');
     if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); }
-    m.content = document.body && !document.body.classList.contains('dark') ? '#F2F4F8' : '#0A1222';
+    m.content = document.body && !document.body.classList.contains('dark') ? '#FFFFFF' : '#0D1730';   /* PVX-N541: the top bar's colour (Brand n493) */
   }
 
   /* ---------- 3. anything clickable is a real button ---------- */
@@ -6047,6 +6099,169 @@ html body.dark #saveBtn:hover{background-color:#196B4C!important}
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', run); else run();
   window.addEventListener('load', run);
+})();
+</script>
+<!-- PVX-N541 · SGVP against HIG Branding, Color, Dark Mode (Dec 10 2026) -->
+<style id="pvx-n541-css">
+/* PVX-N541 - HIG Color (Dec 10 2026): the sub-bar was drawn at 97 % opacity, which took its labels under 7:1 with Increase
+   Contrast (and the profile's title under 4.5:1); it is drawn solid */
+html body #pvxSubnav.subnav{opacity:1}
+
+/* Primary buttons follow Brand §3: dark ink on the bright cyan in dark, white on deep teal
+   in light, never white on the bright cyan (2.2:1). */
+html body.dark .pvx-ask-go{background:#38BDD2!important;color:#03242C!important}
+html body:not(.dark) .pvx-ask-go{background:#137E99!important;color:#fff!important}
+html body:not(.dark) .pvx-ask-go:hover{background:#0F6B82!important}
+@media (prefers-contrast:more){html body:not(.dark) .pvx-ask-go{background:#0C5E72!important}html body:not(.dark) .pvx-ask-go:hover{background:#0A5568!important}}
+/* text faded with opacity fell under 4.5:1 (the plan's LIU dates 3.2:1, past holidays 2.9:1): full strength, and past holidays
+   say "past" with the muted ink instead of a fade */
+html body .pvx-liu-d:not(.pvx-off){opacity:1}
+html body .pvx-ho.is-past{opacity:1}
+html body .pvx-ho.is-past,html body .pvx-ho.is-past *{color:var(--text-muted)!important}
+
+html body.dark .fa-btn.is-primary{background:#38BDD2!important;color:#03242C!important;border-color:transparent!important}
+html body.dark .fa-btn.is-primary:hover{background:#4FC6D8!important;color:#03242C!important}
+html body:not(.dark) .fa-btn.is-primary{background:#137E99!important;color:#fff!important;border-color:transparent!important}
+html body:not(.dark) .fa-btn.is-primary:hover{background:#0F6B82!important;color:#fff!important}
+/* the cyan is for what you press and for status; static figures take the primary ink */
+html body .hero-prog-bar-label span{color:var(--text-primary)!important}
+/* muted text that was also faded with opacity (time-off footers, feed dates, the empty feed, mentor status 3.0-4.4:1; the
+   sub-bar 4.35:1 in light): the muted ink alone, which reads at 4.5:1 */
+html body .tox-foot,html body .feed-date,html body .feed-empty,html body .qh-status{opacity:1}
+/* Increase Contrast: white text on the coloured fills reaches 7:1 (deeper teal, coral and green) */
+@media (prefers-contrast:more){
+  html body:not(.dark) .fa-btn.is-primary{background:#0C5E72!important}
+  html body:not(.dark) .fa-btn.is-primary:hover{background:#0A5568!important}
+  html body #editBanner{background-color:#983828!important}
+  html body.dark #saveBtn{background-color:#135E42!important}
+  html body.dark #saveBtn:hover{background-color:#104F37!important}
+}
+</style>
+<!-- PVX-N542 · SGVP against HIG Icons, Layout, Materials (Dec 11 2026) -->
+<style id="pvx-n542-css">
+/* PVX-N542 - HIG Icons and Layout (Dec 11 2026) */
+html body .pvx-n542-sym{width:1em;height:1em;vertical-align:-.125em;flex:none}
+html body .status-chip.current .pvx-n542-sym{width:.92em;height:.92em;vertical-align:-.1em}
+/* page titles hold about a tenth of the window per line, so with larger text words stay whole (and never overflow their card) */
+html body .hero-title,html body .hero-h1,html body .page-title,html body .hero-name{overflow-wrap:break-word;word-break:normal;hyphens:manual}
+
+html body .hero-name{font-size:min(2.125rem,10vw)}
+</style>
+<script id="pvx-n542">
+/* PVX-N542 - HIG Icons (Dec 11 2026): typed characters that stood in for symbols become the suite's symbols: the plan's
+   "‹" "›" scroll buttons (chevron.left / chevron.right, at the Bold label weight 2.25) and the current block's "●" (a filled
+   circle). Re-drawn plans get them too. */
+(function(){
+  var NS='http://www.w3.org/2000/svg';
+  function sym(d, fill, sw){ var s=document.createElementNS(NS,'svg'); s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('aria-hidden','true');
+    s.setAttribute('class','pvx-n542-sym'); s.setAttribute('fill',fill?'currentColor':'none'); if(!fill){ s.setAttribute('stroke','currentColor'); s.setAttribute('stroke-width',sw); s.setAttribute('stroke-linecap','round'); s.setAttribute('stroke-linejoin','round'); }
+    s.innerHTML=d; return s; }
+  function chars(root){
+    (root||document).querySelectorAll('.pvx-pn > span, .status-chip.current').forEach(function(el){
+      if(el.querySelector('.pvx-n542-sym')) return; var t=el.textContent.trim();
+      if(t==='‹'||t==='›'){ el.textContent=''; el.appendChild(sym(t==='‹'?'<path d="M15 5l-7 7 7 7"/>':'<path d="M9 5l7 7-7 7"/>', false, 2.25)); }
+      else if(t==='●'){ el.textContent=''; el.appendChild(sym('<circle cx="12" cy="12" r="8.5"/>', true)); }
+    }); }
+  var T=0; function run(){ T=0; try{ chars(); }catch(e){} }
+  function soon(){ if(!T) T=requestAnimationFrame(run); }
+  function start(){ run(); try{ new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ if(ms[i].type==='childList'){ soon(); return; } } }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
+    window.addEventListener('load', soon); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', start); else start();
+  window.pvxN542={run:run};
+})();
+</script>
+<!-- PVX-N543 · SGVP against HIG Motion, Privacy, SF Symbols (Dec 11 2026) -->
+<script id="pvx-n543">
+/* PVX-N543 - HIG Privacy (Dec 11 2026): writing fields don't go into the browser's form history, so on a shared computer what one
+   person typed (a time-off reason, the admin-only note) isn't offered to the next. Sign-in fields keep their own setting. */
+(function(){
+  function off(root){ (root||document).querySelectorAll('textarea,input:not([type]),input[type=text],input[type=url],input[type=search]').forEach(function(f){
+    if(!f.hasAttribute('autocomplete')) f.setAttribute('autocomplete','off'); }); }
+  function start(){ off(); try{ new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++) if(ms[i].addedNodes.length){ off(); return; } }).observe(document.body,{childList:true,subtree:true}); }catch(e){} }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
+})();
+</script>
+<!-- PVX-N544 · SGVP against HIG Typography, Writing, Charting data (Dec 11 2026) -->
+<style id="pvx-n544-css">
+/* PVX-N544 - HIG Charting data: the trend's waiting note */
+/* PVX-N544 - HIG Typography: with larger text the case log's trend moves under the count instead of being squeezed off the
+   card, and its footer values wrap instead of being cut ("Today • 1…"); at the normal size nothing moves */
+.cl-top{flex-wrap:wrap}
+.cl-chart{min-width:min(100%,9rem)}
+.cl-fval{white-space:normal}
+.pvx-cl-wait{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:0.75rem;line-height:1.35;color:var(--text-secondary);padding:0 6px}
+</style>
+<script id="pvx-n544">
+/* PVX-N544 - HIG Typography (Dec 11 2026): icons beside text grow with the text (up to 1.5 times), like the text itself.
+   Every icon of 8-32 pt is sized in text units from its size at load: the same at the normal size, growing with the text up
+   to 1.5 times (icons that already grew with the text now stop at 1.5 times too). The shared top bar and the sub-nav stay
+   as they are (like tab bars). */
+(function(){
+  /* sizes go in a style sheet keyed by a data attribute, not in style attributes, so the page's own watchers (they react to
+     class and style changes) aren't woken, and the text size is never changed to measure; the measured size already includes
+     any shrinking, so a sized icon doesn't shrink further */
+  var st = document.createElement('style'), rules = {};
+  document.head.appendChild(st);
+  function mark(el, x, y){
+    var k = x.toFixed(2) + 'x' + y.toFixed(2);
+    if(!rules[k]){ rules[k] = 1; st.textContent += '[data-pvx-ic="' + k + '"]{width:min(' + (x/16).toFixed(4) + 'rem,' + (x*1.5).toFixed(2) + 'px)!important;height:min(' + (y/16).toFixed(4) + 'rem,' + (y*1.5).toFixed(2) + 'px)!important;flex-shrink:0!important}\n'; }
+    el.setAttribute('data-pvx-ic', k);
+  }
+  var done = new WeakSet(), SKIP = '#pvxTopnav,#pvxSubnav,.subnav,.seg,.pvx-n544-fixed';
+  function grow(){
+    /* sizes from layout, not the screen: an opening animation may be scaling an icon at this moment */
+    var box = function(s){ var c = getComputedStyle(s); return {width: parseFloat(c.width) || 0, height: parseFloat(c.height) || 0}; };
+    var R = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    [].forEach.call(document.querySelectorAll('svg'), function(s){
+      if(done.has(s) || s.closest(SKIP) || !s.getBoundingClientRect().width) return;
+      done.add(s);
+      var r = box(s), w = r.width, h = r.height;
+      /* with a larger system text size at load, an icon that already follows the text measures larger than its design size;
+         its design size is the one that comes out whole (icons are drawn at whole points) */
+      if(R !== 16){ var d = w * 16 / R; if(Math.abs(d - Math.round(d)) < 0.02 && Math.abs(w - Math.round(w)) > 0.02){ w = d; h = h * 16 / R; } }
+      if(w < 8 || w > 32 || h < 8 || h > 32) return;     /* decorative art and pictures stay as they are */
+      var p = s.parentElement, pr = p && box(p);
+      mark(s, w, h);
+      /* a wrapper sized to the icon grows with it */
+      if(p && p.children.length === 1 && Math.abs(pr.width - w) < 1 && Math.abs(pr.height - h) < 1 && !p.textContent.trim()) mark(p, w, h);
+    });
+  }
+  var t; function soon(){ clearTimeout(t); t = setTimeout(grow, 160); }
+  function start(){ grow(); try{ new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++) if(ms[i].addedNodes.length){ soon(); return; } }).observe(document.body,{childList:true,subtree:true}); }catch(e){} }
+  if(document.readyState === 'complete') setTimeout(start, 400); else window.addEventListener('load', function(){ setTimeout(start, 400); });
+})();
+
+/* PVX-N544 - HIG Charting data (Dec 11 2026): the profile's bars are progress bars with names and values for VoiceOver, like
+   the Overview's group bars; the ring repeats the internship bar, so VoiceOver reads the bar once. */
+(function(){
+  function pct(f){ var w = f && f.style.width; var n = parseFloat(w); return isNaN(n) ? 0 : Math.max(0, Math.min(100, Math.round(n))); }
+  function txt(el){ return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }
+  function bar(track, fill, label, valuetext){
+    if(!track) return;
+    track.setAttribute('role', 'progressbar'); track.setAttribute('aria-label', label);
+    track.setAttribute('aria-valuemin', '0'); track.setAttribute('aria-valuemax', '100');
+    var v = pct(fill); track.setAttribute('aria-valuenow', String(v));
+    track.setAttribute('aria-valuetext', v + ' percent' + (valuetext ? ', ' + valuetext : ''));
+  }
+  function key(k){ return txt(document.querySelector('[data-key="' + k + '"]')); }
+  function refresh(){
+    var wk = key('currentWeek'), tot = key('totalWeeks');
+    bar(document.querySelector('.hero-prog-bar'), document.getElementById('heroProgFill'), 'Internship progress', wk && tot ? 'week ' + wk + ' of ' + tot : '');
+    var ring = document.querySelector('.prog-ring'); if(ring) ring.setAttribute('aria-hidden', 'true');
+    var c = key('casesLogged'), t = key('caseTarget');
+    bar(document.querySelector('.cl-track'), document.getElementById('caseProgressBar'), 'Cases toward the target', c && t ? c + ' of ' + t + ' cases' : '');
+    document.querySelectorAll('.tox-row').forEach(function(r){
+      /* these bars show what is left */
+      bar(r.querySelector('.tox-track'), r.querySelector('.tox-fill'), txt(r.querySelector('.tox-name')) + ' left', [txt(r.querySelector('.tox-rem')), txt(r.querySelector('.tox-foot'))].filter(Boolean).join(', '));
+    });
+  }
+  var t; function soon(){ clearTimeout(t); t = setTimeout(refresh, 120); }
+  function start(){ refresh();
+    try{ var mo = new MutationObserver(soon);
+      document.querySelectorAll('#heroProgFill,#caseProgressBar,.tox-fill').forEach(function(f){ mo.observe(f, {attributes:true, attributeFilter:['style']}); });
+      document.querySelectorAll('.hero-prog-bar-label,.cl-top,.tox-list,.cl-foot').forEach(function(n){ mo.observe(n, {childList:true, characterData:true, subtree:true}); });
+    }catch(e){} }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
 </body></html>
