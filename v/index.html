@@ -442,5 +442,19 @@ window.__verify={state:function(){ return st; },lookup:lookup,checkFile:checkFil
 @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--ink3:#5F6673}}
 :root[data-theme="light"]{--ink3:#5F6673}
 </style>
+<!-- PVX-N541 · SGVP against HIG Branding, Color, Dark Mode (Dec 10 2026) -->
+<style id="pvx-n541-css">
+/* PVX-N541 - HIG Color and Dark Mode (Dec 10 2026): the page tells the browser its appearance; with Increase Contrast the
+   secondary ink reaches 7:1 in both appearances (n540's light value had replaced the Increase Contrast one) */
+:root{color-scheme:light dark}
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+@media (prefers-contrast:more){
+  @media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--ink2:#2F3742;--ink3:#3F4856}}
+  :root[data-theme="light"]{--ink2:#2F3742;--ink3:#3F4856}
+  @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink2:#C9DAE8;--ink3:#A7C2D8}}
+  :root[data-theme="dark"]{--ink2:#C9DAE8;--ink3:#A7C2D8}
+}
+</style>
 </body>
 </html>
