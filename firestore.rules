@@ -398,8 +398,11 @@ match /client_intakes/{docId} {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['kura']);
       allow delete: if false;
     }
+    // Dec 11 2026 (lk1) — Flow makes a visit's sheet in a transaction that reads it first, so reading a sheet that
+    //   doesn't exist yet is allowed (as for anesia_records). Lists still have to name the hospital.
     match /sheets/{sheetId} {
-      allow get, list: if staff() && resource.data.tenant_id == 'shoreline';
+      allow get: if staff() && (resource == null || resource.data.tenant_id == 'shoreline');
+      allow list: if staff() && resource.data.tenant_id == 'shoreline';
       allow create: if staff()
         && request.resource.data.tenant_id == 'shoreline'
         && request.resource.data.status == 'active'
@@ -412,9 +415,14 @@ match /client_intakes/{docId} {
       // A bare recursive wildcard can match zero segments and accidentally
       // override the tighter tenant controls on /sheets/{sheetId} itself.
       match /{subcollection}/{subdocument}/{descendants=**} {
-        allow read, create, update: if staff()
+        allow read: if staff()
           && exists(/databases/$(database)/documents/sheets/$(sheetId))
           && get(/databases/$(database)/documents/sheets/$(sheetId)).data.tenant_id == 'shoreline';
+        // lk1: the sheet as it will be after this write, so a new sheet and its first day of triage readings
+        //   can be saved together. The sheet itself must still pass its own create rule (this hospital only).
+        allow create, update: if staff()
+          && existsAfter(/databases/$(database)/documents/sheets/$(sheetId))
+          && getAfter(/databases/$(database)/documents/sheets/$(sheetId)).data.tenant_id == 'shoreline';
         allow delete: if false;
       }
     }

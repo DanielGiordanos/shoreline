@@ -14,7 +14,7 @@ const {
 } = require('@firebase/rules-unit-testing');
 const {
   doc, collection, query, where,
-  getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp
+  getDoc, getDocs, setDoc, updateDoc, deleteDoc, serverTimestamp, runTransaction
 } = require('firebase/firestore');
 
 function validSyntheticIntake(id) {
@@ -303,6 +303,33 @@ async function main() {
       assertSucceeds(getDoc(doc(staff, 'sheets', 'sheet-a', 'days', 'd1'))));
     await check('Shoreline staff cannot access foreign charted subdocument', () =>
       assertFails(getDoc(doc(staff, 'sheets', 'sheet-b', 'days', 'd1'))));
+    // lk1 (Dec 11 2026): what Flow, Rounds and Treatment really do to link a visit and its sheet.
+    // Flow reads a visit's sheet before it exists, then creates it with its first day of triage readings.
+    await check('lk1: staff can read a Shoreline sheet that does not exist yet', () =>
+      assertSucceeds(getDoc(doc(staff, 'sheets', 'v_lk1_missing'))));
+    await check('lk1: Flow creates a sheet in a transaction that reads it first and writes its first day', () =>
+      assertSucceeds(runTransaction(staff, async (t) => {
+        const ref = doc(staff, 'sheets', 'v_lk1_new');
+        const snap = await t.get(ref);
+        if (snap.exists()) return;
+        t.set(doc(staff, 'sheets', 'v_lk1_new', 'days', '20261211'), {dk: '20261211', marks: {}}, {merge: true});
+        t.set(ref, {tenant_id: 'shoreline', patient: {name: 'Synthetic'}, status: 'active', board: 'IP'});
+      })));
+    await check('lk1: a day cannot be written under a sheet that does not exist', () =>
+      assertFails(setDoc(doc(staff, 'sheets', 'v_lk1_nosheet', 'days', '20261211'), {dk: '20261211'})));
+    await check('lk1: a new foreign sheet cannot be created together with its day', () =>
+      assertFails(runTransaction(staff, async (t) => {
+        t.set(doc(staff, 'sheets', 'v_lk1_foreign', 'days', '20261211'), {dk: '20261211'});
+        t.set(doc(staff, 'sheets', 'v_lk1_foreign'), {tenant_id: 'another-hospital', patient: {}, status: 'active'});
+      })));
+    await check('lk1: a day still cannot be written under a foreign sheet', () =>
+      assertFails(setDoc(doc(staff, 'sheets', 'sheet-b', 'days', 'd2'), {dk: 'd2'})));
+    // Flow and Rounds watch for sheets closed today or yesterday; the list has to name the hospital.
+    await check('lk1: the closed-sheets watch that names the hospital is allowed', () =>
+      assertSucceeds(getDocs(query(collection(staff, 'sheets'),
+        where('tenant_id', '==', 'shoreline'), where('closed_on', 'in', ['20261211', '20261210'])))));
+    await check('lk1: a list of sheets that does not name the hospital is refused', () =>
+      assertFails(getDocs(query(collection(staff, 'sheets'), where('closed_on', 'in', ['20261211', '20261210'])))));
     await check('unapproved email-listed user cannot edit hospital settings', () =>
       assertFails(updateDoc(doc(unlisted, 'ts_settings', 'protected-editors'), {
         data: 'bad',

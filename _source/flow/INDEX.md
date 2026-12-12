@@ -309,7 +309,7 @@ Each piece is `feature.piece.js` in this folder. `order.json` lists them in the 
 | `rounds-link.follows-the-sheet.js` | layers.js, piece 13 | 8.0 KB | n116 — Rounds follows the treatment sheet ═════════ One listener per Rounds patient with a sheet. Current trea |
 | `rounds-link.two-people-and-undo.js` | layers.js, piece 14 | 10.4 KB | ROUNDS n118 — two people on one patient's rounds, and undo for removals (Oct 2026) ═════════ 1. Saving rounds  |
 | `rounds-link.floyd-leftovers.js` | layers.js, piece 16 | 4.8 KB | FLOYD LEFTOVERS n118 (Flow + Rounds) — what the Oct 11 end-to-end test found ===== 1. Rounds lists a problem o |
-| `rounds-link.discharge.js` | layers.js, piece 25 | 8.3 KB | ROUNDS ⇄ TREATMENT SHEET — discharge (Oct 2026) ═════════ The doctor plans the discharge in Rounds; whoever is |
+| `rounds-link.discharge.js` | layers.js, piece 25 | 8.4 KB | ROUNDS ⇄ TREATMENT SHEET — discharge (Oct 2026) ═════════ The doctor plans the discharge in Rounds; whoever is |
 
 ### search
 

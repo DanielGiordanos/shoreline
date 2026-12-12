@@ -64,11 +64,12 @@
         t.update(ref,{rounds_ended_at:now,rounds_ended_by:pvxMe().initials}); return x; }); })
       .then(function(x){ if(x) endAdmission(p,x); else delete claimed[id]; })
       .catch(function(e){ delete claimed[id]; console.warn('[sheet→rounds discharge]',e); }); }
-  /* sheets closed today or yesterday (closed_on, written by the sheet) — a handful of documents, not the whole collection */
+  /* sheets closed today or yesterday (closed_on, written by the sheet) — a handful of documents, not the whole collection.
+     lk1: the query names the hospital; the rules refuse a list of sheets that doesn't. */
   var unsub=null, onDay=null;
   function listen(){ if(!ok()||!signedIn()) return; var now=new Date(), y=new Date(now.getTime()-86400000), key=dk(now); if(onDay===key&&unsub) return;
     if(unsub){ try{ unsub(); }catch(e){} unsub=null; } onDay=key;
-    try{ unsub=DB.collection('sheets').where('closed_on','in',[key,dk(y)]).onSnapshot(function(q){ q.forEach(function(s){ onClosed(s.id,s.data()); }); },function(e){ console.warn('[sheet→rounds listen]',e); unsub=null; onDay=null; }); }catch(e){ unsub=null; onDay=null; } }
+    try{ unsub=DB.collection('sheets').where('tenant_id','==',(typeof TENANT_ID==='string'&&TENANT_ID)||'shoreline').where('closed_on','in',[key,dk(y)]).onSnapshot(function(q){ q.forEach(function(s){ onClosed(s.id,s.data()); }); },function(e){ console.warn('[sheet→rounds listen]',e); unsub=null; onDay=null; }); }catch(e){ unsub=null; onDay=null; } }
   setInterval(listen,15000); setTimeout(listen,2500);
 
   /* ---------- Rounds' End admission… → the sheet, when the patient has one open ---------- */

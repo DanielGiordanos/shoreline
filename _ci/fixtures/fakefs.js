@@ -37,8 +37,13 @@ function get(o,k){ return k.split('.').reduce(function(a,b){ return a==null?a:a[
 Q.prototype._docs=function(){ var n=this.n, F=this.F; return Object.keys(S).filter(function(p){ var i=p.lastIndexOf('/'); return p.slice(0,i)===n; }).sort()
   .filter(function(p){ return F.every(function(f){ var v=get(S[p],f[0]); return f[1]==='=='?v===f[2]:f[1]==='in'?f[2].indexOf(v)>-1:f[1]==='>='?v>=f[2]:f[1]==='<='?v<=f[2]:true; }); })
   .map(function(p){ return snapOf(p); }); };
-Q.prototype.get=function(){ var d=this._docs(); return Promise.resolve({docs:d,empty:!d.length,size:d.length,forEach:function(f){ d.forEach(f); }}); };
-Q.prototype.onSnapshot=function(cb,c2){ if(typeof cb!=='function') cb=c2; var q=this, last=null, wait=window.__fsDelay>0; function f(){ if(wait) return; var d=q._docs(), j=JSON.stringify(d.map(function(x){ return [x.id,x.data()]; })); if(j===last) return; last=j;
+/* lk1 (Dec 11 2026): the live rules refuse a list of visits or sheets that doesn't name the hospital (where tenant_id == …); rules
+   are not filters. The fake used to answer any list, so a watch the live site refuses passed here (sheet → Rounds discharge). */
+function refused(q){ return (q.n==='sheets'||q.n==='visits')&&!window.__fsLooseLists&&!q.F.some(function(f){ return f[0]==='tenant_id'&&f[1]==='=='; }); }
+function denied(q){ (window.__fsDenied=window.__fsDenied||[]).push(q.n+' '+JSON.stringify(q.F)); return {code:'permission-denied',message:'Missing or insufficient permissions.'}; }
+Q.prototype.get=function(){ if(refused(this)) return Promise.reject(denied(this)); var d=this._docs(); return Promise.resolve({docs:d,empty:!d.length,size:d.length,forEach:function(f){ d.forEach(f); }}); };
+Q.prototype.onSnapshot=function(cb,c2){ if(refused(this)){ var A=[].slice.call(arguments).filter(function(x){ return typeof x==='function'; }), er=A[1], e0=denied(this); setTimeout(function(){ if(er) er(e0); },0); return function(){}; }
+  if(typeof cb!=='function') cb=c2; var q=this, last=null, wait=window.__fsDelay>0; function f(){ if(wait) return; var d=q._docs(), j=JSON.stringify(d.map(function(x){ return [x.id,x.data()]; })); if(j===last) return; last=j;
   cb({docs:d,empty:!d.length,size:d.length,forEach:function(g){ d.forEach(g); },docChanges:function(){ return []; },metadata:{hasPendingWrites:false,fromCache:false}}); }
   subs.push(f); setTimeout(function(){ wait=false; f(); },window.__fsDelay||0); return function(){ var i=subs.indexOf(f); if(i>-1) subs.splice(i,1); }; };   /* __fsDelay: simulate a slow first load (n175 tests).
      While that first answer is pending, a write elsewhere doesn't deliver it early (n418): the tests' own seeding writes did, so the "slow" list arrived at once. */
