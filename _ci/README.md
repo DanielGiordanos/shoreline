@@ -96,6 +96,11 @@ python3 _ci/seal_csp.py . --check    # says whether the page is sealed
 - Only Flow's page has the policy. Rounds, Treatment and the other apps are unchanged.
 - **A check that reads Flow's source** uses `core.flow_code()`: the page and its five files as one text. `core.flow_style('pvx-n184-css')` gives one style block by the id it had.
 
+## The fake Firebase and the live rules (lk1, Dec 11 2026)
+- `fixtures/fakefs.js` answers most things the live rules would refuse, so a page can pass here and fail live. Two cases have reached the live site this way: reading a document before it exists (Oct 29, intern reviews; Dec 11, Flow making a visit's sheet) and a list that doesn't name the hospital (Dec 11, the watch for closed sheets).
+- **The fake now refuses a list of `visits` or `sheets` without `where('tenant_id','==',…)`**, with `permission-denied`, as the rules do. Each refusal is kept in `window.__fsDenied`. `window.__fsLooseLists = true` turns this off for a test that needs the old behaviour.
+- **Anything that reads a document before creating it, or writes two documents in one transaction, needs a check in `security/firestore.rules.test.cjs`** (the emulator, real rules). The fake can't stand in for that.
+
 ## What never leaves the build machine
 - **`local_licensed.py`** needs the licensed Yakuri library. It runs when `YK_SEED` points at the licensed test release.
   - n177: Anesia's emergency drugs.
