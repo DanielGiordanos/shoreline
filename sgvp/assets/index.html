@@ -1552,6 +1552,8 @@ applyTitleColor();
 (function(){var M={'benjamin.kerns@vca.com':'/benjamin-kerns.html','kristi.wenger@vca.com':'/kristi-wenger.html','alexa.vanderploeg@vca.com':'/alexa-vanderploeg.html','marissa.peck@vca.com':'/marissa-peck.html','rachel.eberle@vca.com':'/rachel-eberle.html','sarah.herron@vca.com':'/directory'};fetch('/cdn-cgi/access/get-identity').then(function(r){return r.json();}).then(function(d){var em=((d&&d.email)||'').toLowerCase();var u=M[em];if(!u)return;document.querySelectorAll('.nav-item').forEach(function(a){if(a.textContent.trim()==='Profile')a.setAttribute('href',u);});}).catch(function(){});})();
 </script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="/assets/vendor/firebase-10.12.5/firebase-app-check-compat.js"></script>
+<script src="/assets/pvx-appcheck.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script>
 

@@ -6,6 +6,7 @@
    Built by treatment/src/build.py (esbuild) into treatment/firebase-lite.js. Supported surface, checked against the emulator by
    n302/fb/conformance: see the list at the end of this file. Anything outside it throws a plain Error naming the method. */
 import { initializeApp, getApps, getApp } from 'firebase/app';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'firebase/app-check';
 import {
   getFirestore, connectFirestoreEmulator, collection, doc, getDoc, getDocFromServer, getDocs, getDocsFromServer, setDoc, updateDoc, deleteDoc, addDoc,
   onSnapshot, query, where, orderBy, limit, writeBatch, runTransaction, serverTimestamp, arrayUnion, arrayRemove, deleteField, increment,
@@ -142,13 +143,33 @@ function makeAuth(app) {
   return out;
 }
 
+/* ---------- App Check (Dec 13 2026, security audit M1) ----------
+   Started with the app, before the first request, when /assets/pvx-appcheck.js (loaded before this file) carries a site key.
+   With no key nothing is started, as before. */
+function appCheck(app) {
+  const key = window.PVX_APPCHECK && window.PVX_APPCHECK.siteKey;
+  if (!key || app.__pvxAppCheck) return;
+  app.__pvxAppCheck = true;
+  /* reCAPTCHA puts its hidden box in document.body; if Firebase starts before the body exists, it gets a hidden box of its own
+     for that moment (as /assets/pvx-appcheck.js does) */
+  let shim = null;
+  if (!document.body) {
+    shim = document.createElement('div'); shim.id = 'pvxAppCheckBox'; shim.hidden = true; shim.setAttribute('aria-hidden', 'true');
+    document.documentElement.appendChild(shim);
+    try { Object.defineProperty(document, 'body', { configurable: true, get: () => shim }); } catch (e) { shim = null; }
+  }
+  try { initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider(key), isTokenAutoRefreshEnabled: true }); }
+  catch (e) { console.warn('[app-check] not started', e && e.message || e); }
+  if (shim) { try { delete document.body; } catch (e) {} }
+}
+
 /* ---------- the compat-shaped global ---------- */
 if (!window.firebase) {
   const fsCache = new Map(), authCache = new Map();
   const fb = {
     SDK_VERSION: '10.12.5-lite',
     get apps() { return getApps(); },
-    initializeApp(cfg, name) { return name ? initializeApp(cfg, name) : initializeApp(cfg); },
+    initializeApp(cfg, name) { const app = name ? initializeApp(cfg, name) : initializeApp(cfg); appCheck(app); return app; },
     app(name) { return getApp(name); },
     firestore(app) { app = app || getApp(); if (!fsCache.has(app)) fsCache.set(app, makeFirestore(app)); return fsCache.get(app); },
     auth(app) { app = app || getApp(); if (!authCache.has(app)) authCache.set(app, makeAuth(app)); return authCache.get(app); }

@@ -10,7 +10,7 @@
    - The Firebase and QR libraries are this site's own files (assets/vendor/, n379), kept so Flow can open with no
      connection. Other apps' copies from gstatic are cached when they ask for them.
    Emergency: replace this file with KILL-SWITCH-sw.js to remove it from every browser. */
-const SW_VERSION = 'flow-sw-4';   /* n383 (n379: flow-sw-3, n195: flow-sw-2) */
+const SW_VERSION = 'flow-sw-5';   /* App Check files, Dec 13 2026 (n383: flow-sw-4, n379: flow-sw-3, n195: flow-sw-2) */
 const SHELL = 'flow-shell-v1';
 const ASSETS = 'flow-assets-v1';
 const SHELL_KEY = '/';
@@ -30,6 +30,7 @@ const LOCAL_ASSETS = [
   '/assets/vendor/firebase-10.12.5/firebase-app-compat.js',
   '/assets/vendor/firebase-10.12.5/firebase-firestore-compat.js',
   '/assets/vendor/firebase-10.12.5/firebase-auth-compat.js',
+  '/assets/vendor/firebase-10.12.5/firebase-app-check-compat.js', '/assets/pvx-appcheck.js',   /* App Check (Dec 13 2026) */
   '/assets/vendor/qrcode-generator-1.4.4/qrcode.js'
 ];
 const CDN_ASSETS = [];   /* n379: Flow's libraries are local now */
