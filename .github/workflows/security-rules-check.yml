@@ -17,6 +17,7 @@ on:
       - 'treatment/owner-access.js'
       - 'sgvp/assessment/index.html'
       - 'sgvp/assessment/reviewer-access.js'
+      - 'firebase.json'
       - '.github/workflows/security-rules-check.yml'
   pull_request:
     paths:
@@ -27,6 +28,7 @@ on:
       - 'treatment/owner-access.js'
       - 'sgvp/assessment/index.html'
       - 'sgvp/assessment/reviewer-access.js'
+      - 'firebase.json'
       - '.github/workflows/security-rules-check.yml'
 permissions:
   contents: read
@@ -61,6 +63,11 @@ jobs:
         run: node security/tracker-intake-source.test.cjs
       - name: Check browser privacy meta and staged hosting edge
         run: node security/browser-policy-source.test.cjs
+      - name: Serve the built site in the Hosting emulator (HTTPS host, headers, nothing private served)
+        run: >
+          python3 security/hosting/build_site.py &&
+          npx --yes firebase-tools@13.29.1 emulators:exec --only hosting --project demo-pravix-hosting
+          "node security/hosting/hosting.test.mjs"
       # ro1 (Nov 4 2026): review-only accounts are checked in the same emulator run
       - name: Run Firestore rule tests in local emulator
         run: >

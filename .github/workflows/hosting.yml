@@ -1,0 +1,61 @@
+# Publishes the site to Firebase Hosting on the shoreline-flow project (Dec 12 2026; security audit of Dec 7, H2 and M3).
+# Manual only, like the rules. Firebase Hosting serves HTTPS only and sends the security headers in firebase.json, which
+# GitHub Pages can't. It changes nothing for shoreline.pravix.app until the domain is pointed at Firebase (security/hosting/README.md).
+#   channel "preview": a private test address that expires after 7 days (the run prints it)
+#   channel "live":    https://shoreline-flow.web.app, and shoreline.pravix.app once the domain is connected
+# Needs the repository secret FIREBASE_SERVICE_ACCOUNT with the "Firebase Hosting Admin" role added to the service account
+# (the rules workflow uses the same key with "Firebase Rules Admin"). Without the secret the run says so and does nothing.
+name: Publish site to Firebase Hosting
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: 'preview (test address, 7 days) or live'
+        required: true
+        default: preview
+        type: choice
+        options: [preview, live]
+permissions:
+  contents: read
+concurrency:
+  group: firebase-hosting
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the deploy key is set
+        id: key
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA" ]; then echo "::warning::No FIREBASE_SERVICE_ACCOUNT secret yet. Nothing was published."; echo "skip=1" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build the site (what GitHub Pages serves, without sources, tests or rules)
+        run: python3 security/hosting/build_site.py
+      - name: Check it in the Hosting emulator before publishing
+        run: >
+          npx --yes firebase-tools@13.29.1 emulators:exec --only hosting --project demo-pravix-hosting
+          "node security/hosting/hosting.test.mjs"
+      - name: Publish
+        if: steps.key.outputs.skip != '1'
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          CHANNEL: ${{ inputs.channel }}
+        run: |
+          printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json"
+          if [ "$CHANNEL" = "live" ]; then
+            npx -y firebase-tools@13.29.1 deploy --only hosting --project shoreline-flow --non-interactive
+          else
+            npx -y firebase-tools@13.29.1 hosting:channel:deploy preview --expires 7d --project shoreline-flow --non-interactive
+          fi
+          rm -f "$RUNNER_TEMP/sa.json"
