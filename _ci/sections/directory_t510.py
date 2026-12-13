@@ -77,7 +77,7 @@ async def s_t510(br):
     await pg.emulate_media(media='print')
     s = await pg.evaluate(SHOWN)
     ok('with a profile open, ⌘P prints that profile, not the list behind it (it printed a floating panel beside an empty page)', s['kind'] == 'profile' and s['h1'] == 'Heather Galano' and s['others'] == [], (s['kind'], s['h1'], s['others']))
-    ok('the profile on paper: contact, reporting, professional details and biography, with no buttons', all(x in s['text'] for x in ('Contact', '(475) 342-8546', 'Ext. 306', 'Heather.Galano@vca.com', 'Joe Beck', 'Professional', 'DACVIM', 'Biography')) and s['ctrls'] == 0, s['text'][:200])
+    ok('the profile on paper: contact, reporting, professional details and biography, with no buttons', all(x in s['text'] for x in ('Contact', '(203) 555-1001', 'Ext. 306', 'Heather.Galano@vca.com', 'Joe Beck', 'Professional', 'DACVIM', 'Biography')) and s['ctrls'] == 0, s['text'][:200])
     dr = await pg.evaluate("(()=>{const h=[...document.querySelectorAll('#n510-print h2')].find(x=>/^Direct reports/.test(x.textContent));return h&&[h.textContent,h.nextElementSibling.textContent.split(', ').length]})()")
     ok('their direct reports print too, as the profile lists them (“Direct reports · N”, every name)', dr and dr[0] == 'Direct reports · %d' % dr[1] and dr[1] > 5, dr)
     wk = await pg.evaluate("[...document.querySelectorAll('#n510-print .n510-week tr')].map(r=>r.textContent)")

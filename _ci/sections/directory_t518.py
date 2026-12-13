@@ -95,7 +95,7 @@ async def s_t518(br):
     await pg.evaluate("openDrawer(1)"); await pg.wait_for_timeout(700)
     cp = await pg.evaluate("(()=>{const d=document.getElementById('drawer');const r=document.createRange();r.selectNodeContents(d);getSelection().removeAllRanges();getSelection().addRange(r);const s=getSelection().toString().replace(/\\s+/g,' ');getSelection().removeAllRanges();return s})()")
     ok('copying a profile gives its content, not control labels or initials ("HG", "+23 more in Organization", "Find in organization")',
-       'Heather Galano' in cp and '(475) 342-8546' in cp and 'Find in organization' not in cp and 'more in Organization' not in cp and not cp.strip().startswith('HG'), cp[:160])
+       'Heather Galano' in cp and '(203) 555-1001' in cp and 'Find in organization' not in cp and 'more in Organization' not in cp and not cp.strip().startswith('HG'), cp[:160])
     await pg.evaluate("closeDrawer()"); await pg.wait_for_timeout(400)
     # the person menu's label has no article
     await pg.evaluate("enterDirEdit()"); await pg.wait_for_timeout(400)

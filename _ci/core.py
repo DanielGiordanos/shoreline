@@ -72,6 +72,15 @@ INIT = """
 window.__fsSeed=@@SEED@@; window.__fsUser=@@USER@@;
 """.replace('NOWISO', NOW)
 WRAP = """
+/* Dec 12 2026: the Directory's public file has no phone numbers; signed-in staff get them from the shared roster. On Directory
+   pages the fake database holds that roster: the page's own people with synthetic numbers, (203) 555-1 + the id in three
+   digits (Heather Galano, id 1 = (203) 555-1001). A test that seeds its own roster, or sets window.__noDirRoster, keeps that. */
+(function(){ if(location.pathname.indexOf('/directory')!==0 || window.__noDirRoster || !window.__fs) return;
+  var K='tenants/shoreline/directory/roster'; if(Object.prototype.hasOwnProperty.call(window.__fs,K)) return; var own;
+  Object.defineProperty(window.__fs,K,{enumerable:true,configurable:true,set:function(v){ own=v; },get:function(){
+    if(own!==undefined) return own; if(typeof EMPLOYEES==='undefined') return undefined;
+    return {tenant_id:'shoreline',revision:1,records:EMPLOYEES.filter(function(e){ return !e._fixture; }).map(function(e){
+      var o=JSON.parse(JSON.stringify(e)); o.phone='(203) 555-1'+String(e.id).padStart(3,'0'); return o; })}; }}); })();
 (function(){ var db=firebase.firestore(), rt=db.runTransaction;
   db.runTransaction=function(fn){ if(window.__fsOffline) return new Promise(function(_,rej){ setTimeout(function(){ rej({code:'unavailable'}); },50); }); return rt.call(db,fn); }; })();
 """

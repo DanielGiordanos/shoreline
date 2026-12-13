@@ -44,9 +44,9 @@ async def s_t511(br):
 
     # ── Searching: numbers, accents, ranking, suggestions ──
     got = []
-    for q in ('7060408', '2037060408', '706 0408', '706-0408'):
+    for q in ('555-1003', '2035551003', '5551003', '555 1003'):   # Alexa Marucci's synthetic number (the fake roster: (203) 555-1 + id)
         await search(pg, q); got.append((await pg.evaluate(CNT), await pg.evaluate(FIRST)))
-    ok('a phone number finds its person however it’s typed: “7060408”, “2037060408”, “706 0408” (only “706-0408” did)', all(g == (1, 'Alexa Marucci') for g in got), got)
+    ok('a phone number finds its person however it’s typed: “5551003”, “2035551003”, “555 1003” (only “555-1003” did)', all(g == (1, 'Alexa Marucci') for g in got), got)
     await search(pg, '306')
     ok('an extension still finds its people', await pg.evaluate(CNT) >= 1, await pg.evaluate(CNT))
     await pg.evaluate("EMPLOYEES.find(e=>e.id===10).name='Zoë Ángel';render()"); await pg.wait_for_timeout(300)

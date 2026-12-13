@@ -69,6 +69,9 @@ async def s_t502(br):
 
     # ── Layout ──
     ctx, pg, errs = await dir502(br, vp=(320, 568), touch=True)
+    # Dec 12 2026: signed in, the shared roster now replaces the page's copy as it opens (it carries the phone numbers), and the
+    # top bar fits itself to the width once that work is done, so wait for the page to settle before measuring
+    await until(pg, SIDE502 + '<=0', 2500)
     side = await pg.evaluate(SIDE502); cut = await pg.evaluate(CUT502, '.emp-visual-kicker,.emp-contact-item')
     ok('320 pt (an iPhone with Display Zoom): nothing scrolls sideways (the page was 13 pt too wide)', side <= 0, side)
     ok('320 pt: no department or address is cut on a card', not cut, cut[:4]); await ctx.close()

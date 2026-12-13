@@ -21,11 +21,11 @@ def seed(roster=True, role='owner', uid='u1'):
     return json.dumps(d)
 
 
-async def page(br, user=OWNER, sd=None):
+async def page(br, user=OWNER, sd=None, no_roster=False):
     c = await br.new_context(viewport={'width': 1440, 'height': 900}, timezone_id='America/Los_Angeles', locale='en-US')
-    for s in (INIT.replace('@@USER@@', user).replace('@@SEED@@', sd or seed()), FAKE, WRAP,
+    for s in ('window.__noDirRoster=true;' if no_roster else '', INIT.replace('@@USER@@', user).replace('@@SEED@@', sd or seed()), FAKE, WRAP,
               "try{ sessionStorage.setItem('T_loads', String(1+Number(sessionStorage.getItem('T_loads')||0))); }catch(e){}"):
-        await c.add_init_script(s)
+        if s: await c.add_init_script(s)
     async def route(r):
         u = r.request.url
         if u.startswith('https://www.gstatic.com/'): await r.fulfill(status=200, content_type='application/javascript', body='')
@@ -62,6 +62,8 @@ async def s_directory_private(br):
     saved = await p.evaluate("localStorage.getItem('dir_employees')")
     ok('…held in memory only: nothing with a phone number is saved on this computer', not saved or '555-1' not in saved, (saved or '')[:120])
     ok('…and the owner can publish changes (the same membership the database rule checks)', await p.evaluate(PUB) is True, await p.evaluate(STATE))
+    await p.keyboard.press('Meta+z' if 'Mac' in await p.evaluate('navigator.platform') else 'Control+z'); await p.wait_for_timeout(600)
+    ok('…and Undo can’t bring back the copy without phone numbers (getting the shared roster isn’t a step to undo)', await p.evaluate(PHONES) == len(ROSTER), await p.evaluate(PHONES))
     await p.evaluate("localStorage.setItem('dir_employees', JSON.stringify([{id:1,phone:'(203) 555-0999'}]))")
     await p.evaluate("firebase.auth().signOut()"); await until(p, "sessionStorage.getItem('T_loads')==='2'", 8000); await p.wait_for_timeout(1500)
     left = await p.evaluate("localStorage.getItem('dir_employees')")
@@ -77,7 +79,7 @@ async def s_directory_private(br):
     await c.close()
 
     # the shared roster doesn't exist yet
-    c, p, e = await page(br, sd=seed(roster=False))
+    c, p, e = await page(br, sd=seed(roster=False), no_roster=True)
     await until(p, STATE + ".indexOf('one-time import')>-1", 8000)
     ok('No shared roster yet · the page says so and Publish stays off, so a roster without phones is never created', 'one-time import' in await p.evaluate(STATE) and await p.evaluate(PUB) is False, (await p.evaluate(STATE), await p.evaluate(PUB)))
     await c.close()
