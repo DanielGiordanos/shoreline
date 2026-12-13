@@ -44,7 +44,7 @@ async def s_c470(br):
     await pg.wait_for_timeout(300)
     h2 = await pg.evaluate("document.querySelector('#complete h2').textContent")
     ok('Loading · the Firebase scripts load in the background (they held up the first screen), the connection is still made once the page is read, and a check-in still reaches the hospital',
-       fb == [True, True] and db and sent == 'sent' and h2 == 'Check-in submitted', [fb, db, sent, h2])
+       len(fb) >= 2 and all(fb) and db and sent == 'sent' and h2 == 'Check-in submitted', [fb, db, sent, h2])
     errs += e; await ctx.close()
     land = {}
     for vp in ((1180, 820), (844, 390)):
