@@ -1728,3 +1728,17 @@ try{(function(){
   window.addEventListener('resize',function(){ if(box.classList.contains('open')&&box.querySelector('.pvx-hwrap')&&!phone()&&box.classList.contains('pvx-hsheet')){ box.classList.remove('pvx-hsheet'); if(grab&&grab.parentNode) grab.remove(); } });
 })();
 }catch(__e){ console.warn('[n326]',__e); }
+
+/* Session guard (Dec 12 2026, security audit of Dec 7, finding H3): signing out removes the offline copy and reloads; Pravix asks
+   "Still working?" after 15 minutes without activity, then signs out. The code is /assets/pvx-session-guard.js. */
+(function(){
+  if(typeof pvxSessionGuard!=='function'||typeof AUTH==='undefined'||!AUTH||typeof DB==='undefined'||!DB) return;
+  pvxSessionGuard({ auth:AUTH, db:DB, unsyncedEvent:'pvx:persist',
+    signOut:function(){ if(typeof logout==='function') logout(); else AUTH.signOut(); },
+    note:function(t){ try{ pvxAuthNote(t,true); }catch(e){} },
+    ask:function(q){
+      var done=pvxAuthAlert({title:q.title,msg:q.msg,ok:q.ok,cancel:q.cancel}), all=document.querySelectorAll('.pvx-aa'), box=all[all.length-1];
+      if(box) box.id='pvxIdleAsk';
+      return { done:done, close:function(keep){ var b=box&&box.querySelector('button[data-v="'+(keep?1:0)+'"]'); if(b) b.click(); } };
+    } });
+})();

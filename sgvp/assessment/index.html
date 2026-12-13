@@ -1342,6 +1342,7 @@ fromStore();live();window.addEventListener("load",function(){live();setTimeout(l
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="/assets/pvx-session-guard.js?v=a367d40232"></script>
 <script id="asm-framework">
 /* SGVP intern assessment — the framework (10 domains, 36 competency statements, entrustment) and the
    program facts the page needs. Wording from the Sept 2026 prototype, cut from 55 to 4 per domain on Oct 30 2026; change wording here only
@@ -2347,7 +2348,7 @@ function buildPrintRecord(r) {
     fb = firebase;
     try { db = firebase.firestore();
       try { db.settings && db.settings({ experimentalAutoDetectLongPolling: true, merge: true }); } catch (e) {}   // asm1: Safari and filtering proxies stall the stream (Flow n92)
-      db.enablePersistence && db.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) { console.warn('fs', e); }
+      db.enablePersistence && (window.pvxFsOpen || ((d, f) => f()))(db, () => db.enablePersistence({ synchronizeTabs: true }).catch(() => {})); } catch (e) { console.warn('fs', e); }   // session guard: a copy left over from a sign-out goes first
     return fb;
   }
   const ts = () => firebase.firestore.FieldValue.serverTimestamp();
@@ -3675,6 +3676,20 @@ function buildPrintRecord(r) {
       try { history.replaceState(null, '', location.pathname + location.search + '#mine'); } catch (e) {}
       if (b) b.disabled = false;
     };
+    /* Session guard (Dec 12 2026, security audit of Dec 7, finding H3): signing out removes the offline copy and reloads; after
+       15 minutes without activity the page asks "Still working?", then saves the open review and signs out.
+       The code is /assets/pvx-session-guard.js. */
+    if (typeof window.pvxSessionGuard === 'function' && db) window.pvxSessionGuard({ auth: firebase.auth(), db,
+      signOut: () => window.logout(),
+      note: t => { let k = 0; const put = () => { const n = document.querySelector('.pvx-si-note'); if (!n) return false; n.textContent = t; n.hidden = false; return true; };
+        if (!put()) { const iv = setInterval(() => { if (put() || ++k > 40) clearInterval(iv); }, 250); } },
+      ask: q => {
+        const done = window.pvxConfirm({ title: q.title, message: q.msg, action: q.ok });
+        const all = document.querySelectorAll('.pvx-al'), box = all[all.length - 1];
+        if (box) { box.id = 'pvxIdleAsk'; const c = box.querySelector('.pvx-al-c'); if (c) c.textContent = q.cancel;
+          const ov = box.previousElementSibling; if (ov && ov.classList.contains('pvx-al-ov')) ov.onclick = () => { const a = box.querySelector('.pvx-al-a'); if (a) a.click(); }; }   // a click outside is activity
+        return { done, close: keep => { const b = box && box.querySelector(keep ? '.pvx-al-a' : '.pvx-al-c'); if (b) b.click(); } };
+      } });
     firebase.auth().onAuthStateChanged(async u => {
       closeEditor();
       S.ready = false;

@@ -230,7 +230,7 @@ const DB   = (window.firebase && firebase.firestore) ? firebase.firestore() : nu
 /* Offline: keep a local copy of the board so Flow opens and keeps working without a connection. */
 try{try{ if(DB && DB.settings) DB.settings({experimentalAutoDetectLongPolling:true, merge:true}); }catch(e){}
 }catch(__e){window.__n305Skip&&__n305Skip(__e,7309)}   /* n92: Safari and SSL-inspection proxies stall Firestore's stream; long-polling keeps it live */
-try{try{ if(DB && DB.enablePersistence && !(window.pvxFsMem&&pvxFsMem())) DB.enablePersistence({synchronizeTabs:true}).catch(function(){}); else if(window.pvxFsMem&&pvxFsMem()) console.warn('[flow-n249] running without the offline copy for this session'); }catch(e){}
+try{try{ if(DB && DB.enablePersistence && !(window.pvxFsMem&&pvxFsMem())) (window.pvxFsOpen||function(d,f){ f(); })(DB,function(){ DB.enablePersistence({synchronizeTabs:true}).catch(function(){}); });   /* session guard: a copy left over from a sign-out goes first */ else if(window.pvxFsMem&&pvxFsMem()) console.warn('[flow-n249] running without the offline copy for this session'); }catch(e){}
 }catch(__e){window.__n305Skip&&__n305Skip(__e,7310)}   /* n249: not after Safari lost its local database */
 const AUTH = (window.firebase && firebase.auth)      ? firebase.auth()      : null;
 const SB   = DB;
