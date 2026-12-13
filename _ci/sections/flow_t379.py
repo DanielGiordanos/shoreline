@@ -5,6 +5,7 @@ import os, re, hashlib, base64
 from core import ok, section, PORT, BUILD
 
 V = {'firebase-10.12.5/firebase-app-compat.js': 'mLD+wdwynYnAhgHAkdPP5hroWJXJTNy5C2OhPKM55zuiV2vjzFD1LtBohaHq2Ex8',
+     'firebase-10.12.5/firebase-app-check-compat.js': 'Ybv3lGuy/hHZj1VLzE7e+sawyrFSbMuEQaKRSfC9W4Q8MK+k/zQKNrxNVagHhXAj',   # App Check, Dec 13 2026 (npm firebase@10.12.5)
      'firebase-10.12.5/firebase-firestore-compat.js': '/SBCyt0JELVRyyrOp+QG5CdnpVoAry+uw9hdherLgyZxxePtHjOvQmJU5CHymUhT',
      'firebase-10.12.5/firebase-auth-compat.js': 'NiuRnBs5Z0OgJ12kYJLSeWxANeJN369zH3+Zn0TGVPaCH/TKmbPFqfOmmLtrj+wg',
      'qrcode-generator-1.4.4/qrcode.js': '8FWZA6BGMXhsfO+BLtrJK0We6gg5o1JyO8xQm6peWDEUs17ACA5ziE/NIAkl9z2k'}
@@ -19,9 +20,9 @@ async def s_t379(br):
     for f in V:
         try: got[f] = base64.b64encode(hashlib.sha384(open(os.path.join(VD, f), 'rb').read()).digest()).decode()
         except Exception as x: got[f] = str(x)
-    ok('The files are the publishers’ own, byte for byte: Firebase 10.12.5 (app, Firestore, Auth) and qrcode-generator 1.4.4 match their published SHA-384', got == V, got)
+    ok('The files are the publishers’ own, byte for byte: Firebase 10.12.5 (app, App Check, Firestore, Auth) and qrcode-generator 1.4.4 match their published SHA-384', got == V, got)
     srcs = re.findall(r'<script[^>]*\ssrc="([^"]+)"', html)
-    ok('The page loads each from /assets/vendor/ (Firebase in order: app, Firestore, Auth; the QR library deferred), with no integrity attribute to fail at the bedside',
+    ok('The page loads each from /assets/vendor/ (Firebase in order: app, App Check, Firestore, Auth; the QR library deferred), with no integrity attribute to fail at the bedside',
        [s for s in srcs if '/vendor/' in s] == ['/assets/vendor/' + f for f in V] and 'integrity=' not in html and re.search(r'<script defer src="/assets/vendor/qrcode-generator-1\.4\.4/qrcode\.js">', html) is not None,
        [s for s in srcs if '/vendor/' in s])
     ok('…and takes no script from another site, nor warms a connection to gstatic', not [s for s in srcs if re.match(r'https?://', s)] and 'gstatic.com/firebasejs' not in html and 'preconnect" href="https://www.gstatic.com' not in html and 'jsdelivr' not in html,

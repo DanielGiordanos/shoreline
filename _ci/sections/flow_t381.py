@@ -8,7 +8,7 @@ from core import ok, section, PORT, INIT, FAKE, WRAP, SEED, BUILD
 FU = '{"uid":"u1","email":"rounds.tester@vca.com","displayName":"Rounds Tester"}'
 newerr = lambda e: [x for x in e if 'cb is not a function' not in x and 'collectionGroup' not in x]
 VD = os.path.join(BUILD, 'assets', 'vendor')
-VF = ['firebase-10.12.5/firebase-app-compat.js', 'firebase-10.12.5/firebase-firestore-compat.js', 'firebase-10.12.5/firebase-auth-compat.js', 'qrcode-generator-1.4.4/qrcode.js']
+VF = ['firebase-10.12.5/firebase-app-compat.js', 'firebase-10.12.5/firebase-app-check-compat.js', 'firebase-10.12.5/firebase-firestore-compat.js', 'firebase-10.12.5/firebase-auth-compat.js', 'qrcode-generator-1.4.4/qrcode.js']
 
 
 async def ctx(br, fake=True, seed=True, **kw):
@@ -83,7 +83,7 @@ async def s_t381(br):
     idx = open(os.path.join(BUILD, 'rounds', 'index.html'), encoding='utf-8').read()
     app = open(os.path.join(BUILD, 'rounds', 'app.js'), encoding='utf-8').read()
     srcs = re.findall(r'<script[^>]*\ssrc="([^"]+)"', idx)
-    ok('Libraries · Rounds loads Firebase (app, Firestore, Auth) and the QR library from this site (assets/vendor/), in order, and takes no script from another site',
+    ok('Libraries · Rounds loads Firebase (app, App Check, Firestore, Auth) and the QR library from this site (assets/vendor/), in order, and takes no script from another site',
        [s for s in srcs if '/vendor/' in s] == ['/assets/vendor/' + f for f in VF] and not [s for s in srcs if re.match(r'https?://', s)] and 'gstatic.com/firebasejs' not in idx and 'jsdelivr' not in idx,
        [s for s in srcs if '/vendor/' in s or re.match(r'https?://', s)])
     v = re.search(r'/rounds/app\.js\?v=([0-9a-f]{10})', idx)
