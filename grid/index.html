@@ -2,6 +2,30 @@
 <html lang="en" data-theme="light">
 <head>
 <script src="/assets/pvx-appearance.js?v=110011ea35"></script>
+<script id="pvx-n225-text">
+/* PVX-N225 (Grid joins it in PVX-N600) - Dynamic Type: on iPhone and iPad the page's text follows the system text size
+   (-apple-system-body is 17 pt at the default size), re-read when the app comes back. Elsewhere the browser's own text size
+   applies. Grid's sheet is drawn by its engine and keeps its own zoom (View); the gate, the messages and the weekly report follow. */
+(function(){
+  var de=document.documentElement;
+  function ios(){ return /iPhone|iPad|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1); }
+  function probe(){
+    try{
+      if(!ios()||!(window.CSS&&CSS.supports&&CSS.supports('font','-apple-system-body'))) return;
+      var d=document.createElement('div'); d.style.cssText='position:absolute;visibility:hidden;pointer-events:none;font:-apple-system-body';
+      de.appendChild(d); var f=parseFloat(getComputedStyle(d).fontSize); d.remove();
+      if(!f) return; var pct=Math.max(82,Math.min(235,f/17*100));
+      de.style.fontSize=Math.abs(pct-100)<1?'':pct.toFixed(1)+'%';
+    }catch(e){}
+  }
+  function mark(){ var sc=parseFloat(getComputedStyle(de).fontSize)/16; de.classList.toggle('pvx-text-l',sc>=1.25); }
+  probe(); mark();
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden){ probe(); mark(); } });
+  window.addEventListener('resize',mark);
+  try{ new MutationObserver(mark).observe(de,{attributes:true,attributeFilter:['style']}); }catch(e){}
+  window.pvxTextScale=function(){ return parseFloat(getComputedStyle(de).fontSize)/16; };
+})();
+</script>
   <meta charset="utf-8">
 <script id="pvx-n223-guard-js">
 /* PVX-N223: the managers' shared account (au733@vca.com) can open https://shoreline.pravix.app/sgvp/ only.
@@ -112,7 +136,13 @@
 </script>
   <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Grid · Pravix</title>
-  <link rel="icon" href="assets/pvx-icon-plogo-light.png">
+  <!-- PVX-N600: Grid's own icon (HIG App icons) -->
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=93b6d2e55b">
+  <link rel="apple-touch-icon" href="icon-180.png?v=a217b68da9">
+  <link rel="manifest" href="manifest.webmanifest?v=df7a123e86">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Grid">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="theme-color" content="#F2F4F8">
   <script>
     // One theme across Pravix: Flow, Treatment Sheets and Kura keep it in the pvx_theme cookie on .pravix.app.
@@ -131,35 +161,37 @@
     html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:var(--bg); font-family:var(--font); -webkit-font-smoothing:antialiased; }
     .stage { position:fixed; inset:0; }
     #gridcraft_canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
-    #gridcraft_loading { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; color:var(--ink2); font-size:14px; pointer-events:none; }
+    #gridcraft_loading { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; color:var(--ink2); font-size:0.875rem; pointer-events:none; }
     #gridcraft_loading img { width:40px; height:39px; }
     #gridcraft_loading .is-dark { display:none; } :root[data-theme="dark"] #gridcraft_loading .is-dark { display:block; } :root[data-theme="dark"] #gridcraft_loading .is-light { display:none; }
     .spin { width:22px; height:22px; border-radius:50%; border:2.5px solid var(--hair); border-top-color:var(--accent); animation:spin .9s linear infinite; }
     @keyframes spin { to { transform:rotate(360deg); } }
-    @media (prefers-reduced-motion: reduce) { .spin { animation:none; } }
+    /* PVX-N603: with Reduce Motion the spinner fades in and out (a still ring reads as stalled) */
+    @keyframes pvx-n603-wait { 50% { opacity:.3; } }
+    @media (prefers-reduced-motion: reduce) { .spin { animation:pvx-n603-wait 1.6s ease-in-out infinite; } }
     /* Sign-in gate: Grid only opens for allowed Pravix accounts (Daniel only, for now). */
     #gate { position:fixed; inset:0; z-index:10; display:none; align-items:center; justify-content:center; padding:16px; background:var(--bg); }
     #gate.on { display:flex; }
     .gate-card { width:100%; max-width:360px; background:var(--card); border:1px solid var(--hair); border-radius:16px; padding:28px 24px; box-shadow:0 1px 2px rgba(30,45,90,.05), 0 18px 40px -26px rgba(30,45,90,.35); color:var(--ink); }
     .gate-card img { width:36px; height:35px; display:block; margin-bottom:14px; }
     .gate-card .is-dark { display:none; } :root[data-theme="dark"] .gate-card .is-dark { display:block; } :root[data-theme="dark"] .gate-card .is-light { display:none; }
-    .gate-card h1 { font-size:20px; margin:0 0 6px; letter-spacing:-.01em; }
-    .gate-card p { margin:0 0 18px; font-size:14px; line-height:1.45; color:var(--ink2); }
-    .gate-card label { display:block; font-size:12.5px; font-weight:600; color:var(--ink2); margin:12px 0 6px; }
-    .gate-card input { width:100%; box-sizing:border-box; height:44px; border-radius:10px; border:1px solid var(--line); background:var(--field); color:var(--ink); font:inherit; font-size:15px; padding:0 12px; }
+    .gate-card h1 { font-size:1.25rem; margin:0 0 6px; letter-spacing:-.01em; }
+    .gate-card p { margin:0 0 18px; font-size:0.875rem; line-height:1.45; color:var(--ink2); }
+    .gate-card label { display:block; font-size:0.78125rem; font-weight:600; color:var(--ink2); margin:12px 0 6px; }
+    .gate-card input { width:100%; box-sizing:border-box; height:44px; border-radius:10px; border:1px solid var(--line); background:var(--field); color:var(--ink); font:inherit; font-size:0.9375rem; padding:0 12px; }
     .gate-card input:focus { outline:3px solid var(--ring); outline-offset:1px; border-color:var(--accent); }
-    .gate-card button { margin-top:18px; width:100%; height:44px; border:0; border-radius:10px; background:var(--primary); color:#fff; font:inherit; font-size:15px; font-weight:600; cursor:pointer; }
+    .gate-card button { margin-top:18px; width:100%; height:44px; border:0; border-radius:10px; background:var(--primary); color:#fff; font:inherit; font-size:0.9375rem; font-weight:600; cursor:pointer; }
     .gate-card button:disabled { opacity:.6; cursor:default; }
     .gate-card .link { background:none; color:var(--accent); height:auto; margin-top:14px; font-weight:600; }
-    .gate-err { min-height:18px; margin-top:12px; font-size:13px; color:var(--danger); }
+    .gate-err { min-height:18px; margin-top:12px; font-size:0.8125rem; color:var(--danger); }
     /* PVX-N143 GRD-02/04 */
     #grid-fail { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:24px; text-align:center; color:var(--ink); background:var(--bg); z-index:5; }
     #grid-fail[hidden] { display:none; }
     #grid-fail img { width:40px; height:39px; margin-bottom:6px; }
     #grid-fail .is-dark { display:none; } :root[data-theme="dark"] #grid-fail .is-dark { display:block; } :root[data-theme="dark"] #grid-fail .is-light { display:none; }
-    #grid-fail h2 { margin:0; font-size:20px; letter-spacing:-.01em; }
-    #grid-fail p { margin:0 0 10px; max-width:380px; font-size:14px; line-height:1.45; color:var(--ink2); }
-    #grid-fail button { min-width:160px; height:44px; border:0; border-radius:10px; background:var(--primary); color:#fff; font:inherit; font-size:15px; font-weight:600; cursor:pointer; }
+    #grid-fail h2 { margin:0; font-size:1.25rem; letter-spacing:-.01em; }
+    #grid-fail p { margin:0 0 10px; max-width:380px; font-size:0.875rem; line-height:1.45; color:var(--ink2); }
+    #grid-fail button { min-width:160px; height:44px; border:0; border-radius:10px; background:var(--primary); color:#fff; font:inherit; font-size:0.9375rem; font-weight:600; cursor:pointer; }
     #grid-fail button:focus-visible { outline:3px solid var(--ring); outline-offset:2px; }
     .sr { position:absolute !important; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); clip-path:inset(50%); white-space:nowrap; }
   </style>
@@ -171,6 +203,63 @@ nav.topnav,#pvxSubnav{margin-left:calc(-1 * env(safe-area-inset-left,0px));margi
 .stage{top:env(safe-area-inset-top,0px);right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px);left:env(safe-area-inset-left,0px)}
 body{padding:0}
 </style>
+<!-- PVX-N600: HIG Design principles, Accessibility, App icons (Grid round 1) -->
+<!-- PVX-N601: HIG Branding, Color, Dark Mode (Grid round 2) -->
+<!-- PVX-N602: HIG Icons, Layout, Materials (Grid round 3) -->
+<!-- PVX-N603: HIG Motion, Privacy, SF Symbols (Grid round 4) -->
+<!-- PVX-N604: HIG Typography, Writing, Charting data (Grid round 5) -->
+<!-- PVX-N605: HIG Collaboration and sharing, Drag and drop, Entering data (Grid round 6) -->
+<!-- PVX-N606: HIG Feedback, File management, Going full screen (Grid round 7) -->
+<!-- PVX-N607: HIG Launching, Loading, Managing accounts (Grid round 8) -->
+<style id="pvx-n607-css">
+/* PVX-N607 - HIG Loading: how far the engine has come down */
+#grid-bar{width:180px;height:4px;border:0;border-radius:2px;overflow:hidden;background:var(--hair);color:var(--accent);-webkit-appearance:none;appearance:none}
+#grid-bar::-webkit-progress-bar{background:var(--hair);border-radius:2px} #grid-bar::-webkit-progress-value{background:var(--accent);border-radius:2px} #grid-bar::-moz-progress-bar{background:var(--accent)}
+#grid-bar[hidden],#grid-amt:empty{display:none}
+#grid-amt{font-size:0.75rem;font-variant-numeric:tabular-nums}
+/* PVX-N607 - HIG Managing accounts: why, show password, Caps Lock, Forgot password?, which account */
+.gate-card .gate-sub{margin:-12px 0 14px;font-size:0.8125rem;line-height:1.4;color:var(--ink2)} .gate-card .gate-sub[hidden],.gate-card .gate-caps[hidden],.gate-card .gate-who[hidden]{display:none}
+.gate-card .gate-who{margin:-10px 0 16px;font-size:0.875rem;font-weight:600;overflow-wrap:anywhere}
+.gate-pw{position:relative} .gate-pw input{padding-right:48px}
+.gate-card .gate-eye{position:absolute;top:0;right:0;width:44px;height:100%;min-height:44px;margin:0;padding:0;border:0;border-radius:0 10px 10px 0;background:none;color:var(--ink2);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.gate-card .gate-eye svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.gate-card .gate-eye .slash{display:none} .gate-card .gate-eye[aria-pressed=true] .slash{display:inline}
+.gate-card .gate-eye:focus-visible{outline:3px solid var(--ring);outline-offset:-3px}
+.gate-card .gate-caps{margin:6px 0 0;font-size:0.8125rem;color:var(--ink2)}
+.gate-card #gate-forgot{margin-top:10px}
+.gate-err.ok{color:var(--ink2)}
+</style>
+<script id="pvx-n605-drop">
+/* PVX-N605 - HIG Drag and drop: the sheet takes a dropped workbook (the engine's own handler on the canvas). Anywhere else
+   on the page a dropped file used to make the browser leave Grid and show the file. Now a workbook dropped on the report,
+   its button or a message opens in Grid like one dropped on the sheet; any other file is refused with a message; where
+   nothing can be dropped the pointer says so before the drop. Text dragged into a field is left to the browser. */
+(function(){
+  function files(e){ var t=e.dataTransfer&&e.dataTransfer.types; return !!t&&Array.prototype.indexOf.call(t,'Files')>=0; }
+  function onSheet(e){ return !!e.target&&e.target.id==='gridcraft_canvas'; }
+  function open(){ var g=document.getElementById('gate'); return !!window.__gridStart&&!!window.__rpSay&&!!g&&!g.classList.contains('on'); }
+  function book(f){ return /\.(xlsx|csv)$/i.test(f.name||''); }
+  addEventListener('dragover',function(e){ if(!files(e)||onSheet(e)) return; e.preventDefault(); e.dataTransfer.dropEffect=open()?'copy':'none'; });
+  addEventListener('drop',function(e){
+    if(!files(e)||onSheet(e)) return; e.preventDefault(); if(!open()) return;
+    var all=Array.prototype.slice.call(e.dataTransfer.files||[]), f=all.filter(book)[0];
+    if(!f){ window.__rpSay('Grid can’t open that file. Drop an .xlsx or .csv file.','error'); return; }
+    if(window.__gridMayReplace&&!window.__gridMayReplace('“'+f.name+'”')) return;   /* PVX-N606 */
+    var r=new FileReader();
+    r.onload=function(){ var b=new Uint8Array(r.result),s=''; for(var i=0;i<b.length;i+=0x8000) s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));
+      window.__gridOpen={name:f.name,base64:btoa(s)}; window.__gridStart(); if(window.__rpClose) window.__rpClose(); window.__rpSay('Opening '+f.name+' in Grid…'); };
+    r.onerror=function(){ window.__rpSay('Grid can’t read that file. Drop it again.','error'); };
+    r.readAsArrayBuffer(f);
+  });
+})();
+</script>
+<style id="pvx-n604-css">
+/* PVX-N604 - HIG Typography: SF keeps its own tracking (n229); the gate's fields and buttons grow with their text
+   instead of cutting it at a fixed height; a tall card scrolls instead of losing its top */
+.gate-card h1,#grid-fail h2{letter-spacing:0}
+.gate-card input,.gate-card button:not(.link),#grid-fail button{height:auto;min-height:44px;padding:.45em 12px}
+#gate{overflow-y:auto} .gate-card{margin:auto}
+</style>
 <style id="pvx-n229-type">
 /* PVX-N229 - HIG Typography: SF sets its own tracking at every size, so the page isn't tightened (the shared top bar keeps
    what it had); controls use the page's font; iPhone Safari doesn't enlarge text by itself in landscape */
@@ -178,6 +267,53 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :where(button,input,select,textarea):not(:where(#pvxTopnav *,nav.topnav *)){font-family:inherit}
 
 </style>
+<style id="pvx-n600-css">
+/* PVX-N600 - HIG Accessibility: 44 pt targets on touch (the gate's "Sign in with another account" was 21-24 pt). */
+@media (pointer:coarse){ .gate-card .link{min-height:44px} }
+</style>
+<style id="pvx-n601-css">
+/* PVX-N601 - HIG Dark Mode and Color: the browser's own controls follow the look; placeholders in the secondary ink;
+   Increase Contrast deepens (light) or lifts (dark) the page's ink, lines and fills so small text reads at 7 : 1. */
+:root{color-scheme:light} :root[data-theme="dark"]{color-scheme:dark}
+::placeholder{color:var(--ink2);opacity:1}
+@media (prefers-contrast:more){
+  :root{--ink2:#3E4559;--hair:rgba(30,45,90,.38);--line:#5D6680;--accent:#1B3478;--primary:#1B3478;--ring:rgba(27,52,120,.55)}
+  :root[data-theme="dark"]{--ink2:#C6D7E6;--hair:rgba(166,200,224,.42);--line:#8EA3C0;--accent:#6FD3E3;--primary:#1A4F78;--ring:rgba(111,211,227,.6)}
+  .gate-card{border-color:var(--line)} .gate-card input{border-color:var(--line)}
+}
+</style>
+<style id="pvx-n602-css">
+/* PVX-N602 - HIG Materials: the suite's one glass for Grid's floating layer (the report button and messages); the
+   values are the suite's (n226), declared for Grid's own look switch (html data-theme). */
+:root{--pvx-glass-strong:rgba(255,255,255,.86);--pvx-glass-edge:rgba(0,0,0,.06);--pvx-glass-hi:rgba(255,255,255,.7);--pvx-glass-shadow:0 8px 32px rgba(0,0,0,.10),0 1px 2px rgba(0,0,0,.06);--pvx-glass-ink:#1D1D1F;--pvx-glass-solid:#FFFFFF;--pvx-glass-blur:blur(12px) saturate(160%);--pvx-warn:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3.5 2.6 19.5h18.8L12 3.5Z'/%3E%3Cpath d='M12 9.5v5M12 17.4v.1'/%3E%3C/svg%3E");--pvx-warn-ink:#B3261E}
+:root[data-theme="dark"]{--pvx-glass-strong:rgba(23,35,56,.86);--pvx-glass-edge:rgba(255,255,255,.08);--pvx-glass-hi:rgba(255,255,255,.08);--pvx-glass-shadow:0 8px 32px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.3);--pvx-glass-ink:#EEF1F6;--pvx-glass-solid:#172440;--pvx-warn-ink:#FF8A80}
+</style>
+<script id="pvx-n602-guard">
+/* PVX-N602 - the suite's glass guard (n226, as n502), shared on this device (same key): blur stays on only while the device keeps up. */
+(function(){
+  var KEY='anesia:v1:blur', root=document.documentElement;
+  function get(){ try{ return localStorage.getItem(KEY); }catch(e){ return null; } }
+  function set(v){ try{ localStorage.setItem(KEY,v); }catch(e){} }
+  if(get()==='0'){ root.classList.add('pvx-noblur'); return; }
+  var busy=false, rounds=0;
+  function sample(){
+    if(busy||root.classList.contains('pvx-noblur')||rounds>=6) return;
+    busy=true; rounds++;
+    var d=[], last=0, t0=0;
+    requestAnimationFrame(function f(t){
+      if(!t0){ t0=last=t; return requestAnimationFrame(f); }
+      d.push(t-last); last=t;
+      if(t-t0<1000) return requestAnimationFrame(f);
+      busy=false;
+      if(d.length>10 && d.filter(function(x){ return x>25; }).length/d.length>0.1){ root.classList.add('pvx-noblur'); set('0'); window.__pvxBlurOff={frames:d.length,at:Date.now()}; }
+      else if(rounds>=3) set('1');
+    });
+  }
+  window.addEventListener('scroll',sample,{passive:true,capture:true});
+  document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('button,[role=button],summary,input')) sample(); },true);
+  window.pvxGlass={sample:sample};
+})();
+</script>
 </head>
 <body>
   <div id="gate" role="dialog" aria-labelledby="gate-title">
@@ -185,10 +321,13 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <img class="is-light" src="assets/pvx-icon-plogo-light.png" alt=""><img class="is-dark" src="assets/pvx-icon-plogo-dark.png" alt="">
       <h1 id="gate-title">Grid</h1>
       <p id="gate-text">Sign in with your Pravix account.</p>
+      <p class="gate-who" id="gate-who" hidden></p>
+      <p class="gate-sub" id="gate-sub">Grid holds the hospital’s weekly figures, so it opens only for signed-in staff.</p>
       <div id="gate-fields">
-        <label for="gate-email">Email</label><input id="gate-email" type="email" autocomplete="username" required>
-        <label for="gate-pass">Password</label><input id="gate-pass" type="password" autocomplete="current-password" required>
+        <label for="gate-email">Email</label><input id="gate-email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next" required>
+        <label for="gate-pass">Password</label><div class="gate-pw"><input id="gate-pass" type="password" autocomplete="current-password" enterkeyhint="go" required><button type="button" class="gate-eye" id="gate-eye" aria-label="Show password" aria-pressed="false" aria-controls="gate-pass"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></div><p class="gate-caps" id="gate-caps" hidden>Caps Lock is on.</p>
         <button type="submit" id="gate-go">Sign in</button>
+        <button type="button" class="link" id="gate-forgot">Forgot password?</button>
       </div>
       <button type="button" class="link" id="gate-out" hidden>Sign in with another account</button>
       <div class="gate-err" id="gate-err" role="alert"></div>
@@ -198,7 +337,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     <canvas id="gridcraft_canvas" aria-label="Grid by Pravix spreadsheet"></canvas>
     <div id="gridcraft_loading" role="status">
       <img class="is-light" src="assets/pvx-icon-plogo-light.png" alt=""><img class="is-dark" src="assets/pvx-icon-plogo-dark.png" alt="">
-      <span class="spin" aria-hidden="true"></span><span id="grid-msg">Opening Grid…</span>
+      <span class="spin" aria-hidden="true"></span><span id="grid-msg">Opening Grid…</span><progress id="grid-bar" max="1" value="0" hidden aria-label="Opening Grid"></progress><span id="grid-amt" aria-hidden="true"></span>
     </div>
     <div id="grid-fail" role="alert" hidden>
       <img class="is-light" src="assets/pvx-icon-plogo-light.png" alt=""><img class="is-dark" src="assets/pvx-icon-plogo-dark.png" alt="">
@@ -220,10 +359,10 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       addEventListener('beforeunload', function (e) { if (window.__gridDirty) { e.preventDefault(); e.returnValue = ''; } });
     })();
   </script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
-  <script src="reports.js?v=c864b72431"></script>
+  <script src="/assets/vendor/firebase-10.12.5/firebase-app-compat.js"></script>
+  <script src="/assets/vendor/firebase-10.12.5/firebase-auth-compat.js"></script>
+  <script src="/assets/vendor/firebase-10.12.5/firebase-firestore-compat.js"></script>
+  <script src="reports.js?v=0235a537d4"></script>
   <script type="module">
     // The same Pravix sign-in (and session) as Flow, Treatment Sheets and Kura. Grid only opens for
     // the accounts below; nothing else (not even the 13 MB engine) loads until then.
@@ -238,12 +377,24 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       if (started) return; started = true;
       gate.classList.remove('on'); loading.style.display = ''; $('grid-fail').hidden = true; $('grid-msg').textContent = 'Opening Grid…';
       /* PVX-N143 GRD-04: a slow first open says so instead of spinning silently */
-      const slow = setTimeout(() => { $('grid-msg').textContent = 'Still opening — the first time takes longer on a slow connection.'; }, 15000);
+      const slow = setTimeout(() => { $('grid-msg').textContent = 'Still opening. The first time takes longer on a slow connection.'; }, 15000);
       try {
         const { default: init } = await import('./gridcraft_web.js?v=' + V);
         // The engine ships in two parts (GitHub's upload limit); join them, then start.
-        const parts = await Promise.all(['engine.part0', 'engine.part1'].map(p =>
-          fetch('./' + p + '?v=' + V).then(r => { if (!r.ok) throw new Error(p + ' ' + r.status); return r.arrayBuffer(); })));
+        /* PVX-N607 (HIG Loading): how far the download has come. The parts' size is known for this engine version;
+           another version shows the spinner alone. */
+        const SIZE = { 'f6e0cf4428': 13374519 }, total = SIZE[V] || 0, got = [0, 0], bar = $('grid-bar'), amt = $('grid-amt');
+        const tick = () => { if (!total) return; const n = got[0] + got[1]; bar.max = total; bar.value = Math.min(n, total); bar.hidden = false;
+          amt.textContent = Math.min(Math.floor(n / 1048576), Math.round(total / 1048576)) + ' of ' + Math.round(total / 1048576) + ' MB'; };
+        bar.hidden = true; amt.textContent = '';
+        const parts = await Promise.all(['engine.part0', 'engine.part1'].map((p, i) =>
+          fetch('./' + p + '?v=' + V).then(async r => {
+            if (!r.ok) throw new Error(p + ' ' + r.status);
+            if (!total || !r.body || !r.body.getReader) return r.arrayBuffer();
+            const rd = r.body.getReader(), ch = []; let n = 0;
+            for (;;) { const { done, value } = await rd.read(); if (done) break; ch.push(value); n += value.length; got[i] = n; tick(); }
+            const out = new Uint8Array(n); let at = 0; for (const c of ch) { out.set(c, at); at += c.length; } return out.buffer;
+          })));
         const bytes = new Uint8Array(parts.reduce((n, b) => n + b.byteLength, 0));
         let at = 0; for (const b of parts) { bytes.set(new Uint8Array(b), at); at += b.byteLength; }
         await init({ module_or_path: bytes });
@@ -255,31 +406,74 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       }
     }
     $('grid-retry').addEventListener('click', () => start());
-    function show(text, fields) {
+    /* PVX-N603 (HIG Privacy): while the sign-in card is up, the canvas is inert and the weekly report is closed, emptied
+       and forgotten; a different account than the one that opened Grid starts from a fresh page. */
+    let WHO = null;
+    function lock(on) { if (on && window.__gridReportsOff) window.__gridReportsOff(); const st = document.querySelector('main.stage'); if (st) st.inert = on; }
+    function show(text, fields, who) {
+      lock(true);
       loading.style.display = 'none'; gate.classList.add('on');
       $('gate-text').textContent = text; $('gate-fields').hidden = !fields; $('gate-out').hidden = fields;
+      /* PVX-N607: why Grid asks, and which account is signed in when it can't open Grid */
+      $('gate-sub').textContent = fields ? 'Grid holds the hospital’s weekly figures, so it opens only for signed-in staff.' : 'Grid opens for a few accounts while it’s being tested. Sign in with another account, or ask for access.';
+      $('gate-who').hidden = !who; $('gate-who').textContent = who ? 'Signed in as ' + who + '.' : '';
       if (fields) setTimeout(() => $('gate-email').focus(), 50);
     }
     window.__gridStart = () => start();
     auth.onAuthStateChanged(u => {
       if (!u) return show('Sign in with your Pravix account.', true);
       if (ALLOWED.includes((u.email || '').toLowerCase())) {
+        if (WHO && WHO !== u.uid) { location.reload(); return; }
+        WHO = u.uid; lock(false);
         // Weekly reports: the panel, its links (#report / #visits / #trend) and "Mark reviewed". A link to visits or a
         // trend opens without the 13 MB engine; Open in Grid starts it.
         if (window.__gridReports) window.__gridReports(u);
         if (!window.__gridReportsWantsEngine || window.__gridReportsWantsEngine()) return start();
         gate.classList.remove('on'); loading.style.display = 'none'; return;
       }
-      show('This account can’t open Grid yet.', false);
+      show('This account can’t open Grid yet.', false, u.email || '');
     });
     $('gate-form').addEventListener('submit', async e => {
-      e.preventDefault(); $('gate-err').textContent = ''; $('gate-go').disabled = true;
+      e.preventDefault(); $('gate-err').textContent = ''; $('gate-go').disabled = true; if (pw.type === 'text') eye.click();
       try { await auth.signInWithEmailAndPassword($('gate-email').value.trim(), $('gate-pass').value); }
-      catch (err) { $('gate-err').textContent = /network/i.test(err.code || '') ? 'Grid could not reach Pravix. Check your connection.' : 'That email or password didn’t work.'; }
+      catch (err) { $('gate-err').textContent = /network/i.test(err.code || '') ? 'Grid couldn’t reach Pravix. Check the connection, then try again.' : (/too-many-requests/.test(err.code || '') ? 'Sign-in is paused after too many tries. Wait a minute, or choose Forgot password?' : 'That email or password didn’t work.'); $('gate-err').classList.remove('ok'); }
       $('gate-go').disabled = false;
     });
     $('gate-out').addEventListener('click', () => auth.signOut());
+    /* PVX-N607 (HIG Managing accounts): Show password, Caps Lock and Forgot password?, as in the suite's other sign-ins */
+    const pw = $('gate-pass'), eye = $('gate-eye'), caps = $('gate-caps');
+    eye.addEventListener('click', () => { const on = pw.type === 'password'; pw.type = on ? 'text' : 'password'; eye.setAttribute('aria-pressed', String(on)); eye.setAttribute('aria-label', on ? 'Hide password' : 'Show password'); pw.focus(); });
+    const capsCheck = e => { if (e.getModifierState) caps.hidden = !e.getModifierState('CapsLock'); };
+    pw.addEventListener('keydown', capsCheck); pw.addEventListener('keyup', capsCheck); pw.addEventListener('blur', () => { caps.hidden = true; });
+    $('gate-forgot').addEventListener('click', async () => {
+      const em = $('gate-email').value.trim(), out = $('gate-err'), b = $('gate-forgot'); out.classList.remove('ok');
+      if (!em) { out.textContent = 'Enter your email above, then choose Forgot password?'; $('gate-email').focus(); return; }
+      b.disabled = true;
+      try { await auth.sendPasswordResetEmail(em); out.classList.add('ok'); out.textContent = 'If ' + em + ' has a Pravix account, a reset link is on its way. Check your inbox and spam.'; }
+      catch (err) { out.textContent = /invalid-email/.test(err.code || '') ? 'Enter the full email address, like name@vca.com.' : /network/i.test(err.code || '') ? 'Grid couldn’t reach Pravix. Check the connection, then try again.' : 'The reset email didn’t send. Try again in a minute.'; }
+      b.disabled = false;
+    });
+    $('gate-form').addEventListener('input', () => { $('gate-err').textContent = ''; $('gate-err').classList.remove('ok'); });
   </script>
+<button type="button" class="theme-toggle" id="pvx-n601-theme" hidden aria-hidden="true" tabindex="-1"></button>
+<script id="pvx-n601-theme-js">
+/* PVX-N601 - HIG Dark Mode: Grid's day/night switch is drawn by its engine, which writes <html data-theme>. The suite keeps a
+   person's look in their account (assets/pvx-appearance.js, n258), which hears presses of a .theme-toggle. When the look
+   changes right after the person's own click or key, and it isn't what pvx-appearance wants, this presses the hidden
+   relay above, so pvx-appearance records it: the person's choice, or "follow my device" when it matches the device. */
+(function(){
+  var de=document.documentElement, relay=document.getElementById('pvx-n601-theme'), last=0, prev=de.dataset.theme;
+  function act(){ last=Date.now(); }
+  addEventListener('pointerdown',act,true); addEventListener('keydown',act,true);
+  new MutationObserver(function(){
+    var t=de.dataset.theme; if(t===prev) return; prev=t;
+    var A=window.pvxAppearance; if(!A||!relay) return;
+    if(Date.now()-last>2500) return;                 /* not a person's press: start-up, Auto, an account's saved choice */
+    if(t===A.want()) return;                         /* already what pvx-appearance asked for */
+    relay.click();
+  }).observe(de,{attributes:true,attributeFilter:['data-theme']});
+})();
+</script>
 <script id="pvx-n227-a11y">
 /* PVX-N227 - an icon beside its label is decorative: VoiceOver reads the label, not "image". Icons that stand alone keep
    whatever name they have (their button's name). Runs on icons drawn later too. The shared top bar is left as it is. */
