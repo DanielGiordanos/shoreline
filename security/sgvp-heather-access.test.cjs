@@ -71,20 +71,14 @@ async function main() {
     assert.ok(page.includes("window.pvxAssessmentApprovedReviewer(S.email)"));
     assert.ok(page.includes("reviewer-access.js?v=20261105-approved-reviewers"));
   });
-  await check('helper is valid JavaScript and matches the current server-side enrollment values',async()=>{
+  await check('helper is valid JavaScript, and the server refuses browser enrolment since the window closed',async()=>{
     new Function(helper);
-    assert.ok(rules.includes("heatherPasswordPilot(uid)"));
-    assert.ok(rules.includes("validPilotMembership('management', false)"));
-    assert.ok(rules.includes("request.auth.token.get('email', '').lower() == 'heather.galano@vca.com'"));
-    assert.ok(rules.includes("get('sign_in_provider', '') == 'password'"));
     assert.ok(flow.includes("const heatherPasswordLogin = email==='heather.galano@vca.com'"));
     assert.ok(flow.includes("if(!user.emailVerified && !heatherPasswordLogin)"));
-    assert.ok(rules.includes('timestamp.date(2026, 11, 16)'));
-    assert.ok(rules.includes("approvedReviewerPilot(uid)"));
-    assert.ok(rules.includes("validReviewerPilotMembership()"));
-    assert.ok(rules.includes("'sarah.schiff@vca.com'"));
-    assert.ok(rules.includes("request.resource.data.role == 'reviewer'"));
-    assert.ok(rules.includes("request.resource.data.review_manager == false"));
+    // Dec 12 2026: the enrolment window ended Nov 16 and its rule was removed, so the server now refuses every browser
+    // create; the helper's own create attempt fails like any refused write (the checks below cover that path).
+    assert.ok(/match \/staff_members\/\{uid\}[\s\S]{0,600}?allow create, list, update, delete: if false;/.test(rules));
+    assert.ok(!rules.includes('Pilot('));
   });
   await check('verified Heather can activate her missing UID membership',async()=>{
     const f=make();
