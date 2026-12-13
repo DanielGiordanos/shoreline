@@ -378,8 +378,8 @@ async def s_n222(br):
     ok('n222: every control has a name', not bad, bad)
     bad = {k: v['small44S'] for k, v in agg.items() if k.endswith('@390') and v['small44']}
     ok('n222: on iPhone every control is 44 pt to touch (the plan’s initials grow an invisible touch area)', not bad, bad)
-    bad = {k: (v['viewport'], v['themeColor']) for k, v in agg.items() if 'viewport-fit=cover' not in (v['viewport'] or '') or v['themeColor'] != ['#0A1222']}
-    ok('n222: safe areas (viewport-fit) and a theme colour that matches the dark theme', not bad, bad)
+    bad = {k: (v['viewport'], v['themeColor']) for k, v in agg.items() if 'viewport-fit=cover' not in (v['viewport'] or '') or v['themeColor'] != ['#0D1730']}
+    ok('n222: safe areas (viewport-fit) and a theme colour that matches the dark top bar (n541: #0D1730)', not bad, bad)
     bad = {k: v['drop'] for k, v in agg.items() if not v['drop']}
     ok('n222: a file dropped on any SGVP page doesn’t replace it', not bad, bad)
     bad = {k: (v['apos'], v['longTips']) for k, v in agg.items() if v['apos'] or v['longTips']}
@@ -393,7 +393,7 @@ async def s_n222(br):
     lt = await pg.evaluate("[document.querySelector('meta[name=theme-color]').content, getComputedStyle(document.body).backgroundColor]")
     await pg.evaluate("document.body.classList.add('dark')"); await pg.wait_for_timeout(300)
     lt.append(await pg.evaluate("document.querySelector('meta[name=theme-color]').content"))
-    ok('n222: the theme colour follows the theme (light #F2F4F8, then dark #0A1222)', lt == ['#F2F4F8', 'rgb(242, 244, 248)', '#0A1222'], lt)
+    ok('n222: the theme colour follows the theme (n541: the top bar’s, light #FFFFFF, then dark #0D1730)', lt == ['#FFFFFF', 'rgb(242, 244, 248)', '#0D1730'], lt)
     await ctx.close()
     rm = {}
     for path in PG222:
