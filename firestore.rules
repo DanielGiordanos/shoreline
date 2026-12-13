@@ -43,91 +43,11 @@ service cloud.firestore {
         && membership().get('role', '') in
           ['owner', 'admin', 'management', 'doctor', 'technician', 'liaison', 'intern', 'staff'];
     }
-    // Temporary, exact-email bootstrap for two privileged accounts and the
-    // approved review-only accounts. This is not general signup or admin provisioning.
-    // Remove the exception after these UID memberships have been created.
-    function verifiedPilot(uid, approvedEmail) {
-      return request.auth != null
-        && request.auth.uid == uid
-        && request.auth.token.get('email_verified', false) == true
-        && request.auth.token.get('email', '').lower() == approvedEmail;
-    }
-    // Narrow prelaunch exception for the existing Heather email/password
-    // account: a successful Firebase password login can complete onboarding
-    // without a separate mailbox-verification email. This does NOT bypass
-    // authentication, and never applies to another address or auth provider.
-    // Treat this as a temporary reduction in email-ownership assurance;
-    // remove this helper after Heather's UID membership exists.
-    function heatherPasswordPilot(uid) {
-      return request.auth != null
-        && request.auth.uid == uid
-        && request.auth.token.get('email', '').lower() == 'heather.galano@vca.com'
-        && request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'password';
-    }
-    // Owner-approved evaluators use the same temporary onboarding as Sarah.
-    // Each can create only their own fixed reviewer membership, after Firebase
-    // authentication. Unverified non-password providers remain blocked.
-    function approvedReviewerPilot(uid) {
-      return request.auth != null
-        && request.auth.uid == uid
-        && request.auth.token.get('email', '').lower() in [
-          'sarah.schiff@vca.com',
-          'jessica.giannetto@vca.com',
-          'kelley.harpin@vca.com',
-          'amber.koch@vca.com',
-          'marissa.marinaccio@vca.com',
-          'dianne.kittrell@vca.com',
-          'dawn.nolte@vca.com',
-          'kate.taikowski@vca.com',
-          'shaylan.meyer@vca.com',
-          'michael.mccann@vca.com'
-        ]
-        && (request.auth.token.get('email_verified', false) == true
-          || request.auth.token.get('firebase', {}).get('sign_in_provider', '') == 'password');
-    }
-    function validPilotMembership(roleName, kuraOwner) {
-      return request.resource.data.keys().hasOnly(
-           ['active','tenant_id','role','kura_owner','review_manager'])
-        && request.resource.data.keys().hasAll(
-           ['active','tenant_id','role','kura_owner','review_manager'])
-        && request.resource.data.active == true
-        && request.resource.data.tenant_id == 'shoreline'
-        && request.resource.data.role == roleName
-        && request.resource.data.kura_owner == kuraOwner
-        && request.resource.data.review_manager == true;
-    }
-    // Approved reviewers can enroll only as assessment evaluators, never as a Shoreline
-    // staff member, review manager, or Kura owner.
-    function validReviewerPilotMembership() {
-      return request.resource.data.keys().hasOnly(
-           ['active','tenant_id','role','kura_owner','review_manager'])
-        && request.resource.data.keys().hasAll(
-           ['active','tenant_id','role','kura_owner','review_manager'])
-        && request.resource.data.active == true
-        && request.resource.data.tenant_id == 'shoreline'
-        && request.resource.data.role == 'reviewer'
-        && request.resource.data.kura_owner == false
-        && request.resource.data.review_manager == false;
-    }
     match /staff_members/{uid} {
       allow get: if (staff() || reviewOnly()) && uid == request.auth.uid;   // ro1: a reviewer reads her own record
-      // Create-only, UID-bound, fixed tenant/role. Daniel retains verified
-      // ownership; Heather and approved reviewers may use existing password sign-in.
-      // Existing records cannot self-update.
-      // The temporary window ends automatically on 2026-11-16 UTC.
-      allow create: if request.time < timestamp.date(2026, 11, 16)
-        && (
-          (verifiedPilot(uid, 'daniel.giordano@pravix.app')
-            && validPilotMembership('owner', true))
-          ||
-          ((verifiedPilot(uid, 'heather.galano@vca.com')
-              || heatherPasswordPilot(uid))
-            && validPilotMembership('management', false))
-          ||
-          (approvedReviewerPilot(uid)
-            && validReviewerPilotMembership())
-        );
-      allow list, update, delete: if false;
+      // Dec 12 2026: the self-enrolment window (ended Nov 16) and its helpers are removed. Memberships are created
+      // by the owner with the Admin SDK only; no browser can create or change one.
+      allow create, list, update, delete: if false;
     }
     // ro1 (Nov 4 2026): an evaluator who may open Intern reviews and nothing else in Pravix (Daniel creates the record)
     function reviewOnly() {
@@ -187,6 +107,10 @@ match /client_intakes/{docId} {
                 && request.resource.data.record.keys().hasAll([
                      'id','submittedAt','status','patient','client','reason',
                      'additionalProblems','priority','doctor','location'])
+                && request.resource.data.record.keys().hasOnly([
+                     'id','submittedAt','status','patient','client','reason',
+                     'additionalProblems','cpr','stabilization','resuscitation',
+                     'sourceLanguage','priority','doctor','location'])   // Dec 12 2026: nothing else rides along
                 && request.resource.data.record.id == docId
                 && request.resource.data.record.submittedAt == request.resource.data.submittedAt
                 && request.resource.data.record.status == 'awaiting_csr_review'
@@ -316,7 +240,8 @@ match /client_intakes/{docId} {
 
     // Oct 7 — voice command counts (Flow and Treatment Sheets, voice_stats/{tenant}_{day}).
     match /voice_stats/{id} {
-      allow read, write: if staff();
+      allow read, create, update: if staff();
+      allow delete: if false;   // Dec 12 2026: no page deletes these
     }
     // Oct 7 — shared staff directory roster (Flow reads tenants/shoreline/directory/roster; the Directory app edits it).
     match /tenants/{tenant}/directory/{doc} {
@@ -377,10 +302,12 @@ match /client_intakes/{docId} {
       allow read, write: if staff() && request.auth.uid == uid;
     }
     match /ts_usage/{id} {
-      allow read, write: if staff();
+      allow read, create, update: if staff();
+      allow delete: if false;   // Dec 12 2026: no page deletes these
     }
     match /ts_stats/{id} {
-      allow read, write: if staff();
+      allow read, create, update: if staff();
+      allow delete: if false;   // Dec 12 2026: no page deletes these
     }
     // Oct 9 2026 — Kura stock link (Treatment Sheets store/kura.js → Kura's pull connector). Each recorded dose is one event
     // kura_outbox/{hospital}/events/{eventId}: staff create it once (server time, no Kura field); Kura's own staff account reads
@@ -612,6 +539,29 @@ match /client_intakes/{docId} {
         && id == 'announcement'
         && request.resource.data.keys().hasOnly(['text','updatedAt','updatedBy'])
         && request.resource.data.text is string && request.resource.data.text.size() <= 2000;
+    }
+    // Dec 12 2026 — Grid (shoreline.pravix.app/grid, reports.js). The Monday job writes each week's report with the Admin
+    // SDK; the page reads them, marks a week reviewed, and keeps the commitments and the recipients. Owner only, as the
+    // page's own list. Until now these paths had no rule, so the reports panel was refused.
+    function gridOwner() { return staff() && membership().get('role', '') == 'owner'; }
+    match /grid_reports/{week} {
+      allow read: if gridOwner();
+      allow update: if gridOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['review', 'status'])
+        && request.resource.data.status in ['ready', 'reviewed'];
+      allow create, delete: if false;
+      match /files/{fid} {
+        allow read: if gridOwner();
+        allow write: if false;
+        match /chunks/{c} {
+          allow read: if gridOwner();
+          allow write: if false;
+        }
+      }
+    }
+    match /grid_config/{doc} {
+      allow read, create, update: if gridOwner() && doc in ['commitments', 'recipients'];
+      allow delete: if false;
     }
     // Oct 15 (n148, decision #7) — Rounds' Tomorrow list (Rechecks, Drop-offs, OP Ultrasound), shared by everyone on Rounds.
     // One document per item. Staff of this hospital only; the hospital, the list and who created the item never change.

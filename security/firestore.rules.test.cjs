@@ -51,9 +51,11 @@ async function main() {
   // same create must be refused. After a refusal the record is seeded with rules off, as Daniel creating it by
   // hand, so the checks of what an activated member can and cannot do still run against the rules.
   const pilotWindow = rules.match(/match \/staff_members\/\{uid\}[\s\S]*?allow create: if request\.time < timestamp\.date\((\d+),\s*(\d+),\s*(\d+)\)/);
-  assert.ok(pilotWindow, 'staff_members create rule must keep an end date');
-  const pilotWindowEnds = Date.UTC(+pilotWindow[1], +pilotWindow[2] - 1, +pilotWindow[3]);
-  const pilotWindowOpen = Date.now() < pilotWindowEnds;
+  // Dec 12 2026: the window ended Nov 16 and the rule was removed; with no dated rule, no browser may create a membership.
+  assert.ok(pilotWindow || /match \/staff_members\/\{uid\}[\s\S]{0,600}?allow create, list, update, delete: if false;/.test(rules),
+    'staff_members must either keep a dated create rule or refuse create outright');
+  const pilotWindowEnds = pilotWindow ? Date.UTC(+pilotWindow[1], +pilotWindow[2] - 1, +pilotWindow[3]) : Date.UTC(2026, 10, 16);
+  const pilotWindowOpen = !!pilotWindow && Date.now() < pilotWindowEnds;
   process.stdout.write('NOTE self-provisioning window ' + (pilotWindowOpen ? 'is open until ' : 'closed on ')
     + new Date(pilotWindowEnds).toISOString().slice(0, 10) + ' UTC\n');
   const pilotCreate = async (name, ctx, uid, payload) => {
@@ -708,6 +710,70 @@ async function main() {
       const db = ctx.firestore ? ctx.firestore() : ctx;
       await check(nm + ' account cannot read Yakuri\'s library', () => assertFails(getDoc(doc(db, 'yakuri', 'current'))));
     }
+    // Dec 12 2026 — security audit follow-up (claude/security-audit-2026-12-07.md: M1, L1, L2, L4)
+    await check('a public check-in with every key the check-in page sends is accepted', () => {
+      const x = validSyntheticIntake('INT-allkeys-123456');
+      Object.assign(x.record, {cpr: 'CPR', stabilization: 'yes', sourceLanguage: 'es',
+        resuscitation: {preference: 'CPR', source: 'client_checkin', selectedAt: x.submittedAt, authorizedByClient: true}});
+      return assertSucceeds(setDoc(doc(anon, 'client_intakes', x.id), x));
+    });
+    await check('a public check-in cannot carry a key the check-in page never sends', () => {
+      const x = validSyntheticIntake('INT-extrakey-123456');
+      x.record.note_for_staff = 'x'.repeat(2000);
+      return assertFails(setDoc(doc(anon, 'client_intakes', x.id), x));
+    });
+    await check('no browser can create a staff membership any more, the owner included', async () => {
+      await assertFails(setDoc(doc(verifiedDaniel, 'staff_members', 'someone-new-uid'),
+        {active: true, tenant_id: 'shoreline', role: 'staff', kura_owner: false, review_manager: false}));
+      await assertFails(setDoc(doc(verifiedOther, 'staff_members', 'pilot-outsider-uid'),
+        {active: true, tenant_id: 'shoreline', role: 'reviewer', kura_owner: false, review_manager: false}));
+    });
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore();
+      await setDoc(doc(db, 'grid_reports', '2026-12-07'), {week_id: '2026-12-07', status: 'ready'});
+      await setDoc(doc(db, 'grid_reports', '2026-12-07', 'files', 'f1'), {name: 'packet-ER'});
+      await setDoc(doc(db, 'grid_reports', '2026-12-07', 'files', 'f1', 'chunks', '0'), {i: 0, d: 'abc'});
+      await setDoc(doc(db, 'grid_config', 'recipients'), {list: []});
+      await setDoc(doc(db, 'voice_stats', 'shoreline_2026-12-12'), {n: 1});
+      await setDoc(doc(db, 'ts_usage', 'u1'), {n: 1});
+      await setDoc(doc(db, 'ts_stats', 's1'), {n: 1});
+    });
+    await check('Grid: the owner reads the weekly reports, their files and the settings', async () => {
+      await assertSucceeds(getDoc(doc(verifiedDaniel, 'grid_reports', '2026-12-07')));
+      await assertSucceeds(getDoc(doc(verifiedDaniel, 'grid_reports', '2026-12-07', 'files', 'f1')));
+      await assertSucceeds(getDoc(doc(verifiedDaniel, 'grid_reports', '2026-12-07', 'files', 'f1', 'chunks', '0')));
+      await assertSucceeds(getDoc(doc(verifiedDaniel, 'grid_config', 'recipients')));
+    });
+    await check('Grid: the owner marks a week reviewed and undoes it, and saves recipients and commitments', async () => {
+      await assertSucceeds(updateDoc(doc(verifiedDaniel, 'grid_reports', '2026-12-07'), {review: {by: 'D', email: 'd@x', at: 't'}, status: 'reviewed'}));
+      await assertSucceeds(updateDoc(doc(verifiedDaniel, 'grid_reports', '2026-12-07'), {review: null, status: 'ready'}));
+      await assertSucceeds(setDoc(doc(verifiedDaniel, 'grid_config', 'recipients'), {list: ['a@x'], updated_at: 't', updated_by: 'd@x'}));
+      await assertSucceeds(setDoc(doc(verifiedDaniel, 'grid_config', 'commitments'), {weeks: {}, updated_at: 't', updated_by: 'd@x'}));
+    });
+    await check('Grid: the owner cannot rewrite a report, create one, delete one, or save another settings document', async () => {
+      await assertFails(updateDoc(doc(verifiedDaniel, 'grid_reports', '2026-12-07'), {week_id: 'x'}));
+      await assertFails(updateDoc(doc(verifiedDaniel, 'grid_reports', '2026-12-07'), {status: 'sent'}));
+      await assertFails(setDoc(doc(verifiedDaniel, 'grid_reports', '2026-12-14'), {week_id: '2026-12-14', status: 'ready'}));
+      await assertFails(deleteDoc(doc(verifiedDaniel, 'grid_reports', '2026-12-07')));
+      await assertFails(setDoc(doc(verifiedDaniel, 'grid_config', 'other'), {a: 1}));
+      await assertFails(setDoc(doc(verifiedDaniel, 'grid_reports', '2026-12-07', 'files', 'f1', 'chunks', '1'), {i: 1}));
+    });
+    for (const [nm, db] of [['management', verifiedHeather], ['staff', staff], ['admin', admin], ['signed-out', anon], ['lobby', lobby]]) {
+      await check('Grid: a ' + nm + ' account reads no report and no setting, and changes nothing', async () => {
+        await assertFails(getDoc(doc(db, 'grid_reports', '2026-12-07')));
+        await assertFails(getDoc(doc(db, 'grid_config', 'recipients')));
+        await assertFails(setDoc(doc(db, 'grid_config', 'recipients'), {list: ['me@x']}));
+      });
+    }
+    await check('counters: staff still read and add to them, and nobody deletes them', async () => {
+      for (const [c, id] of [['voice_stats', 'shoreline_2026-12-12'], ['ts_usage', 'u1'], ['ts_stats', 's1']]) {
+        await assertSucceeds(getDoc(doc(staff, c, id)));
+        await assertSucceeds(setDoc(doc(staff, c, id), {n: 2}, {merge: true}));
+        await assertSucceeds(setDoc(doc(staff, c, id + '-new'), {n: 1}));
+        await assertFails(deleteDoc(doc(staff, c, id)));
+        await assertFails(deleteDoc(doc(verifiedDaniel, c, id)));
+      }
+    });
     process.stdout.write('Passed ' + seen.length + ' emulator authorization tests.\n');
   } finally {
     await env.cleanup();

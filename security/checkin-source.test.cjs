@@ -84,6 +84,25 @@ async function verify(path) {
   assert.equal(settled, true);
   store.removePending('INT-synthetic');
   assert.equal(store.getPending().length, 0);
+  {
+  // Dec 12 2026: the database refuses a public check-in that carries a key it doesn't list, so a key added to the
+  // page's payload must be added to firestore.rules in the same change (or every check-in is refused).
+  const payload = html.match(/const payload=\{([\s\S]*?)\};window\.__ciPendingSubmit=true/);
+  assert.ok(payload, path + ' must build its check-in payload in submit()');
+  const sent = []; let depth = 0, from = 0, body = payload[1], quote = '';
+  for (let i = 0; i <= body.length; i++) {
+    const c = body[i];
+    if (quote) { if (c === '\\') i++; else if (c === quote) quote = ''; continue; }
+    if (c === "'" || c === '"' || c === '`') { quote = c; continue; }
+    if (c === '{' || c === '(' || c === '[') depth++; else if (c === '}' || c === ')' || c === ']') depth--;
+    if ((c === ',' && depth === 0) || i === body.length) { const k = body.slice(from, i).match(/^\s*([A-Za-z_$][\w$]*)\s*:/); assert.ok(k, path + ': unreadable payload entry'); sent.push(k[1]); from = i + 1; }
+  }
+  const rules = fs.readFileSync('firestore.rules', 'utf8');
+  const listed = rules.match(/record\.keys\(\)\.hasOnly\(\[([^\]]*)\]\)/);
+  assert.ok(listed, 'firestore.rules must list the keys a public check-in may carry');
+  const allowed = listed[1].match(/'([^']+)'/g).map(x => x.slice(1, -1));
+  assert.deepEqual(sent.filter(k => !allowed.includes(k)), [], path + ' sends a key the database rule does not list');
+  }
   process.stdout.write('PASS check-in confirmation and record enrichment: ' + path + '\n');
 }
 (async () => {
