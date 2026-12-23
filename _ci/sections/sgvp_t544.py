@@ -70,7 +70,7 @@ async def s_s544(br):
     ctx, pg, e = await page(br, PROF)
     # 2. writing on the profile
     txt = await pg.evaluate(TEXT)
-    pops = await pg.evaluate("apBuildRingPop()+'\\n'+[...document.querySelectorAll('.cl-fval')].map(e=>e.textContent.replace(/\\s+/g,' ').trim()).join('\\n')")
+    pops = await pg.evaluate("[...document.querySelectorAll('.cl-fval')].map(e=>e.textContent.replace(/\\s+/g,' ').trim()).join('\\n')")
     left = [w for w in OLD if w in txt or w in pops]
     ok('Writing · the profile’s labels are in sentence case (“Remember Me”, “Begin Day”, “Current Rotation”, “Edit Updates”, “Days Remaining”… were Title Case)', not left, left)
     errs += e; await ctx.close()

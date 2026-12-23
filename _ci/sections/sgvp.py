@@ -39,47 +39,22 @@ async def s_n181(br):
 
 
 
-@section(id='n218', title="n218: LIU students' real dates in the curriculum",
+@section(id='n218', title="n218 → n550: LIU is out of the curriculum (Daniel removed it, Dec 16 2026)",
          apps=['sgvp'], topics=['behaviour'])
 async def s_n218(br):
+    # n218 gave LIU students their real dates; n550 removed LIU from the Shoreline curriculum altogether (Daniel).
     FU218 = '{"uid":"u1","email":"daniel.giordano@pravix.app","displayName":"Daniel Giordano"}'
-    LIUQ = """(()=>{const out={};document.querySelectorAll('#currTbody tr').forEach((tr,ri)=>{const svc=(tr.querySelector('.svc-name')||{}).dataset; tr.querySelectorAll('td.block-col').forEach((td,ci)=>{
-        const l=[...td.querySelectorAll('.cell-initials')].find(x=>x.textContent.trim().startsWith('LIU')); if(!l) return;
-        const chip=td.querySelector('.status-chip'); out[(svc&&svc.id)+'-'+String(ci+1).padStart(2,'0')]={when:(l.querySelector('.pvx-liu-d')||{}).textContent||'',title:l.getAttribute('title')||'',
-          chip:chip?chip.className.replace('status-chip','').trim():'',aria:(td.querySelector('.block-cell')||{getAttribute(){return ''}}).getAttribute('aria-label')||''}; }); }); return out; })()"""
-    async def liu_page(path, date=None):
-        c, p, e = await new_page(br, user=FU218, vp=(1440, 900))
-        if date:
-            await c.add_init_script("(()=>{const D=Date,T=new D('%s').getTime(),o=D.now();class F extends D{constructor(...a){ if(a.length) super(...a); else super(T+(D.now()-o)); } static now(){ return T+(D.now()-o); }} window.Date=F; })()" % date)
-        await p.goto(f'http://127.0.0.1:{PORT}/' + path); await p.wait_for_timeout(2500)
-        return c, p, e
-    # n219: the Overview now starts with the March group's three blocks, so Block 04 is its 7th column
-    ctx, pg, errs = await liu_page('sgvp/')
-    lq = await pg.evaluate(LIUQ)
-    ok('n218: Block 04 Internal Medicine shows LIU “from Oct 26” and as upcoming today (it showed current from Oct 18)', lq.get('im-07', {}).get('when') == 'from Oct 26' and lq['im-07']['chip'] == 'upcoming', lq)
-    ok('n218: the other LIU cells carry their dates — to Jan 17 (Emergency, from the block’s first day), from Mar 29 and to Apr 25 (Internal Medicine)', lq.get('em1-09', {}).get('when') == 'to Jan 17' and lq.get('im-11', {}).get('when') == 'from Mar 29' and lq.get('im-12', {}).get('when') == 'to Apr 25', lq)
-    ok('n218: hovering or VoiceOver gives the student, rotation and dates (Caroline Smith (LIU, Year 4) · Small Animal Medicine · Oct 26 – Nov 22; under 75 characters since n222)',
-       lq['im-07']['title'] == 'Caroline Smith (LIU, Year 4) · Small Animal Medicine · Oct 26 – Nov 22' and 'Caroline Smith' in lq['im-07']['aria'] and lq['im-07']['aria'].endswith('upcoming'), lq['im-07'])
-    cu = await pg.evaluate("""(async()=>{ document.querySelector('#currProgChips [data-f=current]').click(); await new Promise(r=>setTimeout(r,250));
-        const cur=[...document.querySelectorAll('#currTbody .cell-initials')].map(x=>x.textContent.trim()).filter(t=>t.startsWith('LIU'));
-        document.querySelector('#currProgChips [data-f=upcoming]').click(); await new Promise(r=>setTimeout(r,250));
-        const up=[...document.querySelectorAll('#currTbody .cell-initials')].map(x=>x.textContent.trim()).filter(t=>t.startsWith('LIU')); return {cur,up}; })()""")
-    ok('n218: the Current filter no longer lists LIU this week; Upcoming does', cu['cur'] == [] and len(cu['up']) >= 1, cu)
-    ok('n218: no page errors on the Overview', not errs, errs[:3])
-    await ctx.close()
-    ctx, pg, errs = await liu_page('sgvp/', '2026-10-27T10:00:00')
-    lq2 = await pg.evaluate(LIUQ)
-    ok('n218: from Oct 26 the LIU cell is current', lq2.get('im-07', {}).get('chip') == 'current', lq2.get('im-07'))
-    await ctx.close()
-    ctx, pg, errs = await liu_page('sgvp/interns/kristi-wenger/curriculum/')
-    await pg.evaluate("(document.getElementById('btnAllCurr')||{click(){}}).click()"); await pg.wait_for_timeout(400)
-    lq3 = await pg.evaluate(LIUQ)
-    c4 = [v for k, v in lq3.items() if k.endswith('-04')]
-    ok('n218: an intern’s curriculum (Entire class) shows the same LIU dates', len(c4) == 1 and c4[0]['when'] == 'from Oct 26' and c4[0]['chip'] == 'upcoming' and 'Caroline Smith' in c4[0]['title'], lq3)
-    ok('n218: no page errors on an intern’s curriculum', not errs, errs[:3])
-    await pg.locator('#currTbody').screenshot(path=os.path.join(SHOTS, 'n218-curriculum.png'))
-    await ctx.close()
-
+    Q = """(()=>({cells:[...document.querySelectorAll('#currTbody .cell-initials')].filter(x=>/LIU/.test(x.textContent+(x.dataset.init||'')+(x.title||''))).length,
+        text:/\\bLIU\\b|Long Island/.test(document.body.innerText), liu:(window.PVX_LIU||[]).length, map:typeof INTERN_MAP!=='undefined'&&'LIU' in INTERN_MAP,
+        data:JSON.stringify(PVX_CURR.gridByDate).indexOf('LIU')}))()"""
+    for path in ('sgvp/', 'sgvp/interns/kristi-wenger/curriculum/'):
+        ctx, pg, errs = await new_page(br, user=FU218, vp=(1440, 900))
+        await pg.goto(f'http://127.0.0.1:{PORT}/' + path); await pg.wait_for_timeout(2500)
+        await pg.evaluate("(document.getElementById('btnAllCurr')||{click(){}}).click()"); await pg.wait_for_timeout(400)
+        r = await pg.evaluate(Q)
+        ok(f'n550: {path} — no LIU cell, student, legend entry or text anywhere (Entire class)', r == {'cells': 0, 'text': False, 'liu': 0, 'map': False, 'data': -1}, r)
+        ok(f'n550: {path} — no page errors', not errs, errs[:3])
+        await ctx.close()
 
 @section(id='n219', title='n219: one curriculum (the Overview takes the intern layout; Monday-to-Sunday schedule)',
          apps=['sgvp', 'topbar'], topics=['layout'])
@@ -140,7 +115,7 @@ async def s_n219(br):
     await pg.evaluate("openSvcDrawer('gp')"); await pg.wait_for_timeout(400)
     gp = await pg.evaluate("(()=>{const b=document.getElementById('svcDrawerBody'); return {t:b.innerText.replace(/\\s+/g,' '), tel:b.querySelector('a[href^=\"tel:\"]')?.getAttribute('href'), prof:b.querySelector('a[href*=\"lee-lipsitz\"]')?.getAttribute('target')}; })()")
     ok('n219: General Practice is at VCA Baybrook — Medical Director Dr. Lee Lipsitz (profile), 56 Quirk Road, Milford, 203-882-8600 (tap to call)',
-       'medical director dr. lee lipsitz, dvm, phd' in gp['t'].lower() and 'March group Block 01 Mar 16 – Apr 19 RE' in gp['t'] and 'Block M1' not in gp['t'] and 'VCA Baybrook Animal Hospital' in gp['t'] and '56 Quirk Road, Milford, CT 06460' in gp['t'] and gp['tel'] == 'tel:+12038828600' and gp['prof'] == '_blank', gp)
+       'medical director dr. lee lipsitz, dvm, phd' in gp['t'].lower() and 'March group Block 01 Mar 16 – Apr 19 Rachel Eberle' in gp['t'] and 'Block M1' not in gp['t'] and 'VCA Baybrook Animal Hospital' in gp['t'] and '56 Quirk Road, Milford, CT 06460' in gp['t'] and gp['tel'] == 'tel:+12038828600' and gp['prof'] == '_blank', gp)
     rg = await pg.evaluate("document.getElementById('pvxPlanRange').textContent")
     ok('n219: the plan opens on the July group’s Block 01 and says what is shown by date', rg.startswith('Jul 6 – ') and rg.endswith(' shown · scroll for more'), rg)
     # an admin's saved move counts under the Monday date only; the old Sunday-dated record is ignored
@@ -163,7 +138,7 @@ async def s_n219(br):
     bf = await pg.evaluate("['.legend-card','.table-card','#pvxTimeline','.curr-hero','.svc-drawer','.svc-drawer-overlay'].map(q=>{const e=document.querySelector(q); return e?getComputedStyle(e).backdropFilter:'missing';})")
     ok('n219: content is flat — no blur on the cards, the hero, the service panel or its backdrop', all(x == 'none' for x in bf), bf)
     await pg.evaluate("openSvcDrawer('em1')"); await pg.wait_for_timeout(400)
-    ic = await pg.evaluate("(()=>{const b=document.getElementById('svcDrawerBody'); return {svg:b.querySelectorAll('.drawer-field-icon svg').length, emoji:/[\\u{1F300}-\\u{1FAFF}]/u.test(b.textContent), st:[...b.querySelectorAll('div')].filter(d=>/^(✓|●|◦) /.test(d.textContent)).map(d=>parseFloat(getComputedStyle(d).fontSize))}; })()")
+    ic = await pg.evaluate("(()=>{const b=document.getElementById('svcDrawerBody'); return {svg:b.querySelectorAll('.drawer-field-icon svg').length, emoji:/[\\u{1F300}-\\u{1FAFF}]/u.test(b.textContent), st:[...b.querySelectorAll('.pvx-dt td.st')].map(d=>parseFloat(getComputedStyle(d).fontSize))}; })()")
     ok('n219: the service panel uses Pravix line icons (no emoji) and 11 pt status words', ic['svg'] == 3 and not ic['emoji'] and ic['st'] and min(ic['st']) >= 11, ic)
     await pg.evaluate("closeSvcDrawer()"); await pg.wait_for_timeout(300)
     quiet = await pg.evaluate("(()=>{const t=document.body.innerText; return !/Admin mode|Schedule saved/.test(t); })()")
@@ -282,7 +257,7 @@ async def s_n220(br):
     td = await pg.evaluate("[...document.querySelectorAll('#pvxTodayTiles .pvx-td')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())")
     ok('n220: Today at Shoreline — a tile per service: who is on it now, until when, who is next',
        len(td) == 8 and td[0] == 'Emergency Medicine I Kristi Wenger until Nov 22 Next: Marissa from Nov 23' and td[1] == 'Emergency Medicine II Alexa Vander Ploeg Sarah Herron until Nov 22 Next: Jordan, Rachel from Nov 23'
-       and td[2].startswith('Internal Medicine LIU student Caroline Smith from Oct 26') and td[7] == 'Elective No intern Next block: no intern yet', td)
+       and td[2] == 'Internal Medicine No intern Next: Sarah from Nov 23' and td[7] == 'Elective No intern Next block: no intern yet', td)
     wh = await pg.evaluate("document.getElementById('pvxTodayWhen').textContent")
     ok('n220: …dated, with the block in both numberings', wh == 'Monday, October 19 · Block 04 (March group 07), Oct 19 – Nov 22', wh)
     await pg.locator('#pvxTodayTiles .pvx-td').nth(3).click(); await pg.wait_for_timeout(400)
@@ -291,7 +266,7 @@ async def s_n220(br):
     QA = [("Who’s on Surgery?", 'Now (Block 04 · March group 07, Oct 19 – Nov 22): Surgery has Rachel Eberle. Next, from Nov 23: Benjamin Kerns.', 2),
           ('When is Kristi on Oncology?', 'Kristi Wenger is on Oncology in Block 05 (Nov 23 – Jan 3, 2027).', 1),
           ('Where is Jordan on Dec 7?', 'On Mon, Dec 7, Jordan Hanson will be on Emergency Medicine II (Block 08, Nov 23 – Jan 3).', 1),
-          ('Is there a student on IM next week?', 'Yes. LIU student Caroline Smith (Year 4) is on Internal Medicine, Oct 26 – Nov 22, 2026.', 1),
+          ('Is there a student on IM next week?', 'No visiting student on Internal Medicine next week (Oct 26 – Nov 1).', 0),   # n550: LIU removed
           ('Who’s in the ER the week of Dec 7?', 'The week of Dec 7 (Block 05 · March group 08, Nov 23 – Jan 3): Emergency Medicine I — Marissa Peck; Emergency Medicine II — Jordan Hanson and Rachel Eberle.', 2),
           ('When is Rachel in the ER?', 'Rachel Eberle is on Emergency Medicine I in Block 05 (Aug 10 – Sep 13, 2026) and Emergency Medicine II in Block 08 (Nov 23 – Jan 3, 2027).', 2),
           ('Where was Marissa in block 1?', 'In Block 01 (Jul 6 – Aug 9), Marissa Peck was on Cardiology at Newtown Veterinary Specialists (elective).', 1),
@@ -313,15 +288,14 @@ async def s_n220(br):
     ok('n220: an example question asks itself; Esc clears the question, the answer and the highlights', ex[1] == 'Kristi Wenger is on Oncology in Block 05 (Nov 23 – Jan 3, 2027).' and esc_ == ['', '', 0], (ex, esc_))
     ck = await pg.evaluate("(()=>({k:document.querySelector('#pvxCheck .pvx-tl-key').textContent, items:[...document.querySelectorAll('#pvxCheck .pvx-ck-i')].map(x=>x.querySelector('span').textContent), gaps:[...document.querySelectorAll('#currTbody td.pvx-gap')].map(td=>td.dataset.svc+'-'+td.dataset.block)}))()")
     ok('n220: Schedule check — 7 things: ER II empty in Block 06 (Jordan moved to Neurology, Nov 11), ER II and Surgery empty in Block 07, the March group’s Feb 8 – 23, ER I empty in Blocks 09 and 10, Surgery in Block 10',
-       ck['k'] == '7 things to look at' and ck['items'] == ['No intern on Emergency Medicine II · Block 06 (March group 09), Jan 4 – Feb 7', 'No intern on Emergency Medicine II · Block 07, Feb 8 – Mar 14', 'No intern on Surgery · Block 07, Feb 8 – Mar 14',
-                                                         'March group (Jordan, Rachel, Alexa) · Feb 8 – Feb 23: no rotation assigned yet'], ck)
+       ck['k'] == '10 things to look at' and ck['items'] == ['No intern on Internal Medicine · Block 04 (March group 07), Oct 19 – Nov 22', 'No intern on Emergency Medicine II · Block 06 (March group 09), Jan 4 – Feb 7', 'No intern on Emergency Medicine II · Block 07, Feb 8 – Mar 14', 'No intern on Surgery · Block 07, Feb 8 – Mar 14'], ck)
     ok('n223: the plan no longer marks uncovered cells “Not covered” (the gaps stay in the Schedule check)', ck['gaps'] == [] and 'Not covered' not in await pg.evaluate('document.getElementById("currTbody").innerText'), ck['gaps'])
     await pg.locator('#pvxCheck .pvx-ck-more').click(); await pg.wait_for_timeout(200)
     n_all = await pg.evaluate("[document.querySelectorAll('#pvxCheck .pvx-ck-i').length, document.querySelector('#pvxCheck .pvx-ck-more').getAttribute('aria-expanded'), document.activeElement.className]")
-    ok('n220: “Show all 7” opens the full list (and keeps focus on it)', n_all == [7, 'true', 'pvx-ck-more'], n_all)
+    ok('n220: “Show all” (10 since n550) opens the full list (and keeps focus on it)', n_all == [10, 'true', 'pvx-ck-more'], n_all)   # n550: + Internal Medicine in Blocks 04, 11, 12 (LIU removed)
     await pg.locator('#pvxCheck .pvx-ck-b').first.click(); await pg.wait_for_timeout(300)
     hl = await pg.evaluate("[...document.querySelectorAll('#currTbody td.pvx-hit')].map(td=>td.dataset.svc+'-'+td.dataset.block)")
-    ok('n220: Show highlights that cell in the plan', hl == ['em2-06'], hl)
+    ok('n220: Show highlights that cell in the plan', hl == ['im-04'], hl)
     await pg.evaluate("pvxCurrMove('SH','neuro','07','em2','07')"); await pg.wait_for_timeout(500)
     ck2 = await pg.evaluate("[...document.querySelectorAll('#pvxCheck .pvx-ck-i')].map(x=>x.querySelector('span').textContent)")
     ok('n220: the check follows the schedule — moving Sarah to ER II in Block 07 clears that gap and flags Neurology instead',

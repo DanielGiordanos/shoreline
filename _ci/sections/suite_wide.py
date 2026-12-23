@@ -176,7 +176,7 @@ async def s_n225(br):
     ctx, pg, errs = await new_page(br, user=FU225, vp=(390, 844), touch=True)
     await pg.goto(f'http://127.0.0.1:{PORT}/sgvp/interns/kristi-wenger/'); await pg.wait_for_timeout(2200)
     r = await pg.evaluate("(()=>{const W=innerWidth;const c=[...document.querySelectorAll('.dashboard-grid > *')].map(e=>Math.round(e.getBoundingClientRect().right));const b=[...document.querySelectorAll('#pvxSubnav .pvx-actions > button')].filter(e=>e.getClientRects().length).map(e=>Math.round(e.getBoundingClientRect().right));return [W,Math.max(...c),Math.max(...b),c.length,b.length]})()")
-    ok('n225: on iPhone the intern profile fits — every dashboard card and toolbar button ends inside the screen (cards were 35 pt too wide, Save was cut)', r[1] <= r[0] - 8 and r[2] <= r[0] and r[3] >= 4 and r[4] >= 4, r)
+    ok('n225: on iPhone the intern profile fits — every dashboard card and toolbar button ends inside the screen (cards were 35 pt too wide, Save was cut)', r[1] <= r[0] - 8 and r[2] <= r[0] and r[3] >= 4 and r[4] >= 3, r)   # n561: Print, Export and New intern are in More
     ok('n225: the iPhone profile has no page errors', not errs, errs[:2])
     await ctx.close()
     # 2. no floating controls: Edit and Customize… are in the page toolbar
