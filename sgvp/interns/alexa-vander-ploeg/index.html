@@ -134,12 +134,12 @@
   })();
 })();
 </script>
-<meta name="theme-color" content="#0A1222">
+<meta name="theme-color" content="#0D1730">
 <script>(function(){try{if(/(?:^|;\s*)pvx_theme=light/.test(document.cookie))document.querySelector('meta[name="theme-color"]').content="#F2F4F8";}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Profile — Alexa Vander Ploeg — VCA Shoreline SGVP</title>
+<!-- PVX-N560 --><title>Alexa Vander Ploeg · Profile</title>
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap');
+/* PVX-N543: the Google Fonts import of Inter is removed (nothing here uses Inter; it only told Google who opened the page) */
 
 /* ═══ TOKENS ═══ */
 :root {
@@ -972,6 +972,13 @@ body.ap-anim .hero-week-strip > *:nth-child(5){animation-delay:.50s}
 body.ap-anim .hero-week-strip > *:nth-child(6){animation-delay:.54s}
 body.ap-anim .glass-card{animation:apUp .25s cubic-bezier(.32,.72,0,1) both}
 .ap-done{animation:none !important}
+/* PVX-N547 - HIG Launching / Loading: the profile is drawn once; it doesn't hide and fade back in after it appears */
+body.ap-anim .hero-profile,body.ap-anim .avatar-wrap,body.ap-anim .hero-name-block,body.ap-anim .hero-specialty-tag,
+body.ap-anim .hero-progress-block,body.ap-anim .hero-week-strip > *,body.ap-anim .glass-card{animation:none !important}
+body.ap-anim .timeline-item::before{animation:none !important;transform:none !important}
+body.ap-anim .tl-dot{opacity:1 !important}
+body.ap-anim .tl-dot:not(.current){animation:none !important;transform:none !important}
+.pvx-login-sub{margin:-14px 0 22px;text-align:center;font-size:0.875rem;line-height:1.45;color:rgba(255,255,255,.82)}
 
 /* progress draw */
 #heroRingFill{transition:stroke-dashoffset .4s cubic-bezier(.32,.72,0,1)}
@@ -1591,6 +1598,7 @@ function _apRun(rec, dur){
   requestAnimationFrame(step);
 }
 function apCountUpAll(){
+  return;   /* PVX-N547 - HIG Loading: figures show their real value from the first frame (no count-up from 0) */
   if(AP_REDUCED) return;
   if(Date.now() - AP_LOADED > 6000) return;      /* intro window only — never re-animates on save */
   _apCU.forEach(function(r){
@@ -1634,7 +1642,7 @@ function apCountUpAll(){
       }
     });
   }
-  function apStart(){ apBoot(); try{ apInitPops(); }catch(e){ console.warn('pops', e); } try{ fxInitScrim(); }catch(e){} try{ initMentorParallax(); }catch(e){} }
+  function apStart(){ apBoot(); try{ fxInitScrim(); }catch(e){} try{ initMentorParallax(); }catch(e){} }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apStart);
   else apStart();
 })();
@@ -2009,37 +2017,301 @@ sup,sub{font-size:max(.6875rem,11px)}</style>
 <link rel="manifest" href="/sgvp/manifest.webmanifest">
 <script id="pvx-n540-ink">
 /* PVX-N540 - HIG Accessibility: text keeps 4.5:1 against what's actually behind it (Dec 9 2026).
-   pvxInk540.fix(root): for the listed text (initials, badges, labels whose colour comes from a service or the brand), measure
-   the colour against the composited background; under 4.5:1 it is mixed toward white (dark) or black (light) until it reaches
-   4.6:1, keeping its hue. Runs after every redraw and theme change. Dimmed initials (a highlight, opacity < 1) are left as they are. */
+   PVX-N541 - HIG Color and Dark Mode (Dec 10 2026): with Increase Contrast every small text keeps 7:1 (large text 4.5:1);
+   when the appearance switches while the page is open, colour transitions pause for that frame so everything is measured in
+   the new appearance; the page tells the browser its appearance (color-scheme), so the system's own controls match.
+   pvxInk540.fix(root): for the listed text (initials, badges, labels whose colour comes from a service or the brand), and with
+   Increase Contrast for every text, measure the colour against the composited background; under the goal it is mixed toward
+   white (dark) or black (light) until it passes, keeping its hue. Dimmed initials (opacity < 1) are left as they are. */
 (function(){
-  var SEL='.cell-initials,.intern-init,.rotation-badge,.tl-badge,.card-action,.week-chip,.hero-prog-bar-label,.hero-prog-bar-label *,.mn-readbio,.cl-banner-t,.subnav-title,.pvx-liu-d,.next-rotation-chip,.next-rotation-chip *,.feed-add,.ann-add';
+  var SEL='.cell-initials,.intern-init,.rotation-badge,.tl-badge,.card-action,.week-chip,.hero-prog-bar-label,.hero-prog-bar-label *,.mn-readbio,.cl-banner-t,.subnav-title,.pvx-liu-d,.next-rotation-chip,.next-rotation-chip *,.feed-add,.ann-add,#mnSchedStatus,#mnStatusTxt,[id^="qhSt"]';   /* n541: + the mentor's "In office" status (green, 3.3:1 in light) */
+  var de=document.documentElement, icq=null; try{ icq=window.matchMedia('(prefers-contrast: more)'); }catch(e){}
+  function IC(){ return !!(icq&&icq.matches); }
+  function isDark(){ return !!(document.body&&document.body.classList.contains('dark')); }
+  function scheme(){ if(document.body){ var v=isDark()?'dark':'light'; if(de.style.colorScheme!==v) de.style.colorScheme=v; } }
   function rgba(c){ var m=String(c).match(/rgba?\(([^)]+)\)/); if(!m) return null; var p=m[1].split(/[\s,\/]+/).filter(Boolean).map(parseFloat); return [p[0],p[1],p[2],p.length>3?p[3]:1]; }
   function lum(c){ var v=c.slice(0,3).map(function(x){ x/=255; return x<=.03928?x/12.92:Math.pow((x+.055)/1.055,2.4); }); return .2126*v[0]+.7152*v[1]+.0722*v[2]; }
   function ratio(a,b){ var x=lum(a),y=lum(b); return (Math.max(x,y)+.05)/(Math.min(x,y)+.05); }
-  function bgOf(el){ var layers=[], x=el;
-    while(x&&x.nodeType===1){ var cs=getComputedStyle(x); if(cs.backgroundImage&&cs.backgroundImage!=='none') return null;
-      var c=rgba(cs.backgroundColor); if(c&&c[3]>0){ layers.push(c); if(c[3]>=.99) break; } x=x.parentElement; }
-    var base=layers.length&&layers[layers.length-1][3]>=.99?layers.pop():(document.body.classList.contains('dark')?[10,18,34,1]:[255,255,255,1]);
+  /* a positioned layer painted under the text (an earlier positioned sibling, a ::before or ::after) with an image or a colour:
+     what's behind the text can't be read from its ancestors, so it's left as it is (Assets' "Coming soon" cards) */
+  function paints(s){ var bi=s.backgroundImage;   /* an image, or a gradient with a colour more than a faint sheen; a faint watermark doesn't count */
+    if(+s.opacity<=.3) return false;
+    if(bi&&bi!=='none'){ if(/url\(/.test(bi)) return true; var m=bi.match(/rgba?\([^)]+\)/g)||[]; for(var i=0;i<m.length;i++){ if((rgba(m[i])||[0,0,0,0])[3]>.35) return true; } }
+    return (rgba(s.backgroundColor)||[0,0,0,0])[3]>.3; }
+  function layered(x, child, r){ var i, p, s, c, q, R;   /* only a layer that covers the text counts (not a 1 pt highlight line) */
+    for(i=0;i<2;i++){ p=getComputedStyle(x, i?'::after':'::before');
+      if(p.content&&p.content!=='none'&&(p.position==='absolute'||p.position==='fixed')&&paints(p)){ R=x.getBoundingClientRect();
+        if(parseFloat(p.width)>=R.width*.9&&parseFloat(p.height)>=R.height*.9) return true; } }
+    if(child) for(c=x.firstElementChild;c&&c!==child;c=c.nextElementSibling){ s=getComputedStyle(c);
+      if((s.position==='absolute'||s.position==='fixed')&&s.visibility!=='hidden'&&+s.opacity>.05&&paints(s)){ q=c.getBoundingClientRect(); if(q.left<=r.left+1&&q.right>=r.right-1&&q.top<=r.top+1&&q.bottom>=r.bottom-1) return true; } }
+    return false; }
+  function bgOf(el){ var layers=[], x=el, child=null, r=el.getBoundingClientRect();
+    while(x&&x.nodeType===1){ var cs=getComputedStyle(x); if(cs.backgroundImage&&cs.backgroundImage!=='none') return null; if(layered(x, child, r)) return null;
+      var c=rgba(cs.backgroundColor); if(c&&c[3]>0){ layers.push(c); if(c[3]>=.99) break; } child=x; x=x.parentElement; }
+    var base=layers.length&&layers[layers.length-1][3]>=.99?layers.pop():(isDark()?[10,18,34,1]:[255,255,255,1]);
     var out=base.slice(0,3); for(var i=layers.length-1;i>=0;i--){ var l=layers[i]; out=[0,1,2].map(function(k){ return l[k]*l[3]+out[k]*(1-l[3]); }); } return out; }
+  function large(cs){ var f=parseFloat(cs.fontSize), w=parseFloat(cs.fontWeight)||400; return f>=24||(f>=18.66&&w>=700); }
+  var DIM='.cell-initials,.intern-init';
   function fix1(el){
+    holdEl(el);
     if(el.dataset.ink540!=null){ el.style.removeProperty('color'); if(el.dataset.ink540) el.style.setProperty('color', el.dataset.ink540); delete el.dataset.ink540; }
-    var cs=getComputedStyle(el); if(+cs.opacity<.99) return; var fg=rgba(cs.color); if(!fg||fg[3]<.5) return;
+    if(el.dataset.op541){ el.style.removeProperty('opacity'); delete el.dataset.op541; }
+    var cs=getComputedStyle(el), op=+cs.opacity;
+    if(op<.99){ /* faded text: with Increase Contrast it is drawn at full strength (a highlight's dimmed initials and hidden things stay) */
+      if(!IC()||op<.4||el.matches(DIM)||el.closest('[disabled],[aria-disabled="true"]')) return;
+      el.dataset.op541='1'; el.style.setProperty('opacity','1','important'); cs=getComputedStyle(el); }
+    var fg=rgba(cs.color); if(!fg||fg[3]<.5) return;
     if(!el.textContent.trim()) return; var bg=bgOf(el); if(!bg) return;
-    if(ratio(fg,bg)>=4.5) return;
+    var need=IC()&&!large(cs)?7:4.5;
+    if(ratio(fg,bg)>=need) return;
     var toward=lum(bg)<.2?[255,255,255]:[0,0,0], c=fg.slice(0,3), t=0;
-    while(t<1&&ratio(c,bg)<4.6){ t+=.04; c=[0,1,2].map(function(k){ return Math.round(fg[k]+(toward[k]-fg[k])*t); }); }
+    while(t<1&&ratio(c,bg)<need+.1){ t+=.04; c=[0,1,2].map(function(k){ return Math.round(fg[k]+(toward[k]-fg[k])*t); }); }
     el.dataset.ink540=el.style.getPropertyValue('color')||''; el.style.setProperty('color','rgb('+c.join(',')+')','important');
   }
-  function fix(root){ (root||document).querySelectorAll(SEL).forEach(fix1); }
+  function texts(){ var out=[], seen=new Set(), w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT), n;
+    while((n=w.nextNode())){ if(!n.nodeValue.trim()) continue; var p=n.parentElement; if(!p||seen.has(p)) continue; seen.add(p);
+      if(p.closest('script,style,noscript,svg,textarea,select,option')) continue; out.push(p); } return out; }
+  /* while measuring, the text being measured doesn't transition (this guard's own corrections would otherwise be read half-way),
+     and when the appearance or Increase Contrast switches nothing on the page does; transitions return two frames later */
+  var nt=0, again=false, held=[], lt=0, isHeld=new WeakSet();
+  function unhold(el){ el.style.removeProperty('transition'); if(el.dataset.tr541) el.style.setProperty('transition', el.dataset.tr541); delete el.dataset.tr541; }
+  function holdEl(el){ if(isHeld.has(el)) return; if(el.dataset.tr541!=null) unhold(el);   /* a copy made while its original was held */
+    el.dataset.tr541=el.style.getPropertyValue('transition')||''; el.style.setProperty('transition','none','important'); held.push(el); isHeld.add(el); }
+  function release(){ held.forEach(function(el){ unhold(el); isHeld.delete(el); }); held=[];
+    if(!lt) de.classList.remove('pvx-n541-nt'); }
+  function later(){ if(nt) return; nt=requestAnimationFrame(function(){ nt=requestAnimationFrame(function(){ nt=0; if(again){ again=false; fix(); } else release(); }); }); }
+  function fix(root){ if(!document.body) return; later(); scheme(); var set=new Set();
+    (root||document).querySelectorAll(SEL+',[data-ink540],[data-op541]').forEach(function(e){ set.add(e); });
+    if(IC()) texts().forEach(function(e){ set.add(e); });
+    set.forEach(fix1); }
   var T=0; function soon(){ if(T) return; T=requestAnimationFrame(function(){ T=0; fix(); }); }   /* before the next paint */
+  /* the appearance switched while the page is open: pause colour transitions for this frame, so the flattened glass (n222)
+     and this guard read the new appearance's colours, not a half-way one; let them run again two frames later */
+  var lastDark=null;
+  function landing(){ de.classList.add('pvx-n541-nt'); again=true; fix(); clearTimeout(lt);
+    lt=setTimeout(function(){ lt=0; fix(); }, 260); }   /* n222 flattens the glass again 120 ms after a change: transitions stay paused until it has */
+  try{ new MutationObserver(function(){ if(!document.body) return; var d=isDark(); if(d===lastDark) return; var first=lastDark===null; lastDark=d; if(first) scheme(); else landing(); })
+    .observe(de,{subtree:true,attributes:true,attributeFilter:['class']}); }catch(e){}
+  try{ icq&&(icq.addEventListener?icq.addEventListener('change',landing):icq.addListener(landing)); }catch(e){}
   window.pvxInk540={fix:fix, ratio:ratio};
-  function start(){ fix(); try{ new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ if(ms[i].type==='childList'||ms[i].target===document.body){ soon(); return; } } })
+  function start(){ lastDark=isDark(); fix(); try{ new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ if(ms[i].type==='childList'||ms[i].target===document.body){ soon(); return; } } })
       .observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']}); }catch(e){}
     window.addEventListener('load', soon); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
 </script>
+<style id="pvx-n541-nt">/* PVX-N541: the frame the appearance switches in, nothing transitions */
+html.pvx-n541-nt,html.pvx-n541-nt *,html.pvx-n541-nt *::before,html.pvx-n541-nt *::after{transition:none!important}</style>
+<style id="pvx-n547-css">/* PVX-N547 - HIG Managing accounts: the account button appears once sign-in is known */
+html:not(.pvx-auth-known) #logoutBtn{visibility:hidden}
+</style>
+<style id="pvx-n548-css">/* PVX-N548 - HIG Modality: "Discard your changes?" over a form with typing in it */
+.pvx-n548-ask{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2147483000;width:min(92vw,340px);box-sizing:border-box;padding:22px 20px 18px;border-radius:18px;text-align:center;
+  background:#FFFFFF;color:#0E1A2B;border:1px solid rgba(12,41,82,.12);box-shadow:0 18px 40px -12px rgba(20,30,60,.35)}
+body.dark .pvx-n548-ask{background:#172338;color:#E6EEF6;border-color:rgba(150,185,220,.18);box-shadow:0 18px 40px -12px rgba(0,0,0,.6)}
+.pvx-n548-ask p{margin:0;font-size:1rem;font-weight:700}
+.pvx-n548-ask .pvx-n548-sub{margin:6px 0 16px;font-size:0.875rem;font-weight:500;opacity:.82}
+.pvx-n548-ask div{display:flex;gap:10px;justify-content:center}
+.pvx-n548-ask button{appearance:none;-webkit-appearance:none;min-height:44px;padding:0 18px;border-radius:12px;border:1px solid rgba(12,41,82,.16);background:#F4F7FB;color:inherit;font:600 0.9375rem/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;cursor:pointer}
+body.dark .pvx-n548-ask button{background:#16223A;border-color:rgba(150,185,220,.22)}
+.pvx-n548-ask .pvx-n548-drop{color:#BE3A2E}
+body.dark .pvx-n548-ask .pvx-n548-drop{color:#FF8A80}
+.pvx-n548-ask button:focus-visible{outline:2px solid #38BDD2;outline-offset:2px}
+</style>
+<style id="pvx-n553-css">/* PVX-N553 - the undo bar (the floating layer, like Mentors' n545 bar): names the change, offers Undo or Redo */
+#pvxUndoBar{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:10001;display:none;align-items:center;gap:14px;max-width:calc(100vw - 32px);padding:10px 12px 10px 18px;border-radius:12px;background:#1C2433;color:#F5F7FA;font:500 0.875rem/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#pvxUndoBar.on{display:flex}
+#pvxUndoBar .pvx-ub-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pvxUndoBar button{appearance:none;border:0;background:none;color:#7FD8EC;font:700 0.875rem/1 inherit;min-height:32px;padding:0 8px;cursor:pointer;flex:none}
+#pvxUndoBar button[hidden]{display:none}
+@media print{#pvxUndoBar{display:none!important}}
+</style>
+<script id="pvx-n553">/* PVX-N553 - HIG Undo and redo: one undo history for a page. Every change that can be undone is named ("Request removed"),
+   the bar offers Undo (then Redo), ⌘Z / Ctrl+Z undoes and ⇧⌘Z / Ctrl+Y redoes as many times as there are changes,
+   and the bar says what was undone. Text fields keep the browser's own undo. */
+(function(){
+  if (window.PvxUndo) return;
+  var H = [], R = [], bar, timer;
+  function el(){
+    if (bar) return bar;
+    bar = document.createElement('div'); bar.id = 'pvxUndoBar'; bar.setAttribute('role', 'status'); bar.setAttribute('aria-live', 'polite');
+    bar.innerHTML = '<span class="pvx-ub-t"></span><button type="button" class="pvx-ub-b"></button>';
+    document.body.appendChild(bar); return bar;
+  }
+  function show(text, label, run){
+    var b = el(), t = document.getElementById('toast'); if (t) t.classList.remove('show');
+    b.querySelector('.pvx-ub-t').textContent = text;
+    var btn = b.querySelector('.pvx-ub-b'); btn.textContent = label; btn.hidden = !run; btn.onclick = function(){ run && run(); };
+    b.classList.add('on'); clearTimeout(timer); timer = setTimeout(function(){ b.classList.remove('on'); }, 8000);
+  }
+  function undo(){ var h = H.pop(); if (!h) return false; R.push(h); Promise.resolve(h.undo()).then(function(){ show('Undone: ' + h.text, 'Redo', redo); }); return true; }
+  function redo(){ var h = R.pop(); if (!h) return false; H.push(h); Promise.resolve(h.redo()).then(function(){ show('Redone: ' + h.text, 'Undo', undo); }); return true; }
+  function dialogOpen(){
+    return [].some.call(document.querySelectorAll('[aria-modal="true"],[role=dialog],[role=alertdialog],[role=menu]'), function(e){
+      if (e.hidden) return false; var cs = getComputedStyle(e), r = e.getBoundingClientRect();
+      return cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity) > 0.01 && r.width > 0 && r.height > 0 && r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight; });
+  }
+  window.PvxUndo = {
+    add: function(text, u, r){ H.push({ text: text, undo: u, redo: r }); R = []; show(text, 'Undo', undo); },
+    undo: undo, redo: redo,
+    count: function(){ return [H.length, R.length]; }
+  };
+  document.addEventListener('keydown', function(e){
+    if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+    var k = (e.key || '').toLowerCase(); if (k !== 'z' && k !== 'y') return;
+    var t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;   /* the text's own undo */
+    if (dialogOpen()) return;   /* Brand §9.8: never while a dialog or menu is open */
+    var isRedo = k === 'y' || e.shiftKey;
+    if (isRedo ? !R.length : !H.length) return;
+    e.preventDefault(); if (isRedo) redo(); else undo();
+  });
+})();
+</script>
+<script id="pvx-n554">/* PVX-N554 - HIG Image views: a photo is an image, named for who's in it; it's a button only while the coordinator is
+   editing (to change it). The hero cutout repeats the profile photo, so VoiceOver skips it. */
+(function(){
+  if (window.pvxN554Images) return; window.pvxN554Images = true;
+  function txt(sel){ var e = document.querySelector(sel); return e ? (e.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
+  function sync(){
+    var editing = document.body.classList.contains('edit-mode');
+    [['.avatar-wrap', '.hero-name', 'Change profile photo'], ['#mentorAvatar', '[data-key="mentorName"]', 'Change mentor photo']].forEach(function(x){
+      var w = document.querySelector(x[0]); if (!w) return; var who = txt(x[1]);
+      var img = w.querySelector('img'); if (img && img.getAttribute('alt') !== who) img.setAttribute('alt', who);
+      if (editing) { w.setAttribute('role', 'button'); w.setAttribute('tabindex', '0'); w.setAttribute('aria-label', x[2]); w.style.cursor = 'pointer'; }
+      else { w.removeAttribute('tabindex'); w.style.cursor = 'default';
+             if (img) { w.setAttribute('role', 'none'); w.removeAttribute('aria-label'); } else { w.setAttribute('role', 'img'); w.setAttribute('aria-label', who); } }   /* a role keeps the page's button helper away */
+    });
+    var c = document.getElementById('heroCutoutImg'); if (c && c.getAttribute('alt') !== '') c.setAttribute('alt', '');
+  }
+  var t; function soon(){ clearTimeout(t); t = setTimeout(sync, 60); }
+  function boot(){
+    sync();
+    if (!window.MutationObserver) return;
+    new MutationObserver(soon).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    ['.avatar-wrap', '#mentorAvatar', '.hero-name', '[data-key="mentorName"]', '#heroCutout'].forEach(function(s){ var e = document.querySelector(s); if (e) new MutationObserver(soon).observe(e, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['src'] }); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+<style id="pvx-n555-css">/* PVX-N555 - HIG Boxes: a card's title is sentence case, as on the Overview (13 pt, heavy, the main ink) */
+.glass-card .card-title,.card-h .ttl,.tc-head .ttl{font-size:0.8125rem!important;font-weight:800!important;letter-spacing:normal!important;text-transform:none!important;color:var(--text-primary)!important}
+</style>
+<script id="pvx-n555">/* PVX-N555 - HIG Boxes: each card is a group VoiceOver names by its title */
+(function(){
+  if (window.pvxN555Boxes) return; window.pvxN555Boxes = true;
+  var n = 0;
+  function sync(){
+    document.querySelectorAll('.glass-card,.table-card,.card').forEach(function(c){
+      if (c.hasAttribute('role') || c.closest('[role=dialog]')) return;
+      var t = c.querySelector('.card-title,.tc-head .ttl,.card-h .ttl'); if (!t || !t.textContent.trim()) return;
+      if (t.closest('.glass-card,.table-card,.card') !== c) return;
+      if (!t.id || document.getElementById(t.id) !== t) t.id = 'pvxBox' + (++n) + '-' + Date.now().toString(36);
+      if (!t.hasAttribute('role')) { t.setAttribute('role', 'heading'); t.setAttribute('aria-level', '2'); }
+      c.setAttribute('role', 'group'); c.setAttribute('aria-labelledby', t.id);
+    });
+  }
+  var q; function soon(){ clearTimeout(q); q = setTimeout(sync, 80); }
+  function boot(){ sync(); if (window.MutationObserver) new MutationObserver(soon).observe(document.getElementById('editArea') || document.body, { childList: true, subtree: true }); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+<style id="pvx-n556-css">/* PVX-N556 - HIG Lists and tables: a row that doesn't open anything doesn't light up under the pointer */
+.timeline-item:hover{background:none}
+</style>
+<script id="pvx-n556">/* PVX-N556 - HIG Lists and tables: rows that look like a list are a list to VoiceOver; the current rotation says so.
+   The Overview's and curricula's legends are named groups, like n555's cards. */
+(function(){
+  if (window.pvxN556Lists) return; window.pvxN556Lists = true;
+  function set(e, a, v){ if (e.getAttribute(a) !== v) e.setAttribute(a, v); }
+  function sync(){
+    ['#timelineContainer', '.qh-list', '.tox-list', '.legend-list'].forEach(function(s){ document.querySelectorAll(s).forEach(function(l){
+      var k = [].filter.call(l.children, function(c){ return /timeline-item|qh-person|tox-row|\bleg\b/.test(c.className); });
+      if (!k.length || k.length !== l.children.length) return;
+      set(l, 'role', 'list'); k.forEach(function(c){ set(c, 'role', 'listitem'); if (c.classList.contains('is-current')) set(c, 'aria-current', 'true'); else c.removeAttribute('aria-current'); }); }); });
+    document.querySelectorAll('div.legend-card:not([role])').forEach(function(c, i){ var t = c.querySelector('.legend-title'); if (!t) return; if (!t.id) t.id = 'pvxLeg' + i; set(c, 'role', 'group'); set(c, 'aria-labelledby', t.id); });
+  }
+  var q; function soon(){ clearTimeout(q); q = setTimeout(sync, 80); }
+  function boot(){ sync(); if (window.MutationObserver) new MutationObserver(soon).observe(document.body, { childList: true, subtree: true }); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+})();
+</script>
+<style id="pvx-n558-css">
+/* PVX-N558 · Buttons (HIG): every button answers a press: darker, and 97 % for 0.1 s. Cells, tiles, rows and tabs only
+   darken. Reduce Motion keeps the darkening */
+html body :is(button,[role=button],.fa-btn,.qa-btn,.qh-act,.card-action,.drawer-act,.pvx-tbtn,.nav-btn,.pvx-dlink):active:not(#pvxTopnav *,:disabled,[aria-disabled=true],.pvx-cx *){filter:brightness(.88);transition:filter .1s ease,scale .1s ease}
+@media (prefers-reduced-motion:no-preference){html body :is(button,.fa-btn,.qa-btn,.qh-act,.drawer-act,.pvx-tbtn,.nav-btn):active:not(#pvxTopnav *,:disabled,[aria-disabled=true],.pvx-cx *,.svc-name,.vt-btn,.block-cell){scale:.97}}
+/* tools that aren't the main action are neutral: one accent button at a time */
+html body .cc-btn:not(.alt){background:var(--surface-1,rgba(148,163,184,.12))!important;color:var(--text-primary)!important;border:1px solid var(--border)!important}
+html body .ann-add{background:transparent;border-color:var(--border-strong,var(--border));color:var(--text-primary)}
+html body .ann-add:hover{background:rgba(148,163,184,.12)}
+@media (pointer:coarse){html body .fa-btn{min-height:44px;box-sizing:border-box}}
+</style>
+<style id="pvx-n561-css">
+/* PVX-N561 · Toolbars (HIG): the sections come first. When they don't fit, the bar gives way in order: the program's name,
+   button labels (or, while editing a profile, Print, Export and New intern into More), the Live note, then padding */
+#pvxSubnav.tb-1 .subnav-title{display:none}
+#pvxSubnav.tb-2 .pvx-actions>.pvx-ic{display:inline-flex!important;align-items:center;width:40px;min-width:40px;padding:0 0 0 10px!important;justify-content:flex-start;gap:32px;overflow:hidden;white-space:nowrap}
+#pvxSubnav.tb-2 .pvx-actions>.pvx-ic svg{width:18px;height:18px;margin:0!important;flex:none}
+#pvxSubnav.tb-3 .pvx-actions>:not(button,a){display:none!important}
+#pvxSubnav.tb-4 .seg{padding-left:8px;padding-right:8px}
+#pvxSubnav .pvx-tb-in{display:none!important}
+#pvxSubnav .pvx-tb-more[hidden]{display:none!important}
+#pvxSubnav .pvx-tb-more{display:inline-flex;align-items:center;justify-content:center;width:40px;padding:0!important}#pvxSubnav .pvx-tb-more svg{width:20px;height:20px;fill:currentColor;stroke:none}
+#pvxSubnav.tb-2 .pvx-actions{gap:8px}
+@media (pointer:coarse){#pvxSubnav.tb-2 .pvx-actions>.pvx-ic,#pvxSubnav .pvx-tb-more{width:44px;min-width:44px}#pvxSubnav.tb-2 .pvx-actions>.pvx-ic{padding-left:12px!important}}
+@media (max-width:760px){#pvxSubnav.tb-2:not(.tb-two){flex-wrap:nowrap}#pvxSubnav.tb-2:not(.tb-two) .switcher{flex:1 1 0;min-width:0;width:auto}#pvxSubnav.tb-two{flex-wrap:wrap;row-gap:8px}#pvxSubnav.tb-two .switcher{flex:1 1 100%}#pvxSubnav.tb-two .pvx-spacer{display:none}#pvxSubnav.tb-two .pvx-actions{flex-wrap:nowrap}}
+#pvxSubnav.tb-3 .pvx-spacer{display:none}#pvxSubnav.tb-3 .pvx-actions{margin-left:auto}#pvxSubnav.tb-3{gap:8px}
+@media (max-width:760px){#pvxSubnav.tb-2 .pvx-spacer{display:none}}
+/* measured, so nothing in it may be mid-animation */
+#pvxSubnav .seg,#pvxSubnav .pvx-actions>button{transition-property:background-color,color,border-color,filter!important}
+</style>
+<style id="pvx-n562-css">/* PVX-N562 · Tab bars (HIG): the sections stay in reach while the page scrolls. The app bar above them scrolls away, as it
+   has been doing: body was its own scroller (overflow-x:hidden inside a clipped page), so nothing could stick */
+@media screen{
+:is(.page-content,.page) :is(a,button,input,select,textarea,summary,[tabindex],[id]){scroll-margin-top:80px}
+html body{overflow-x:clip!important;overflow-y:visible!important}
+html body #pvxTopnav.topnav{position:relative}
+html body #pvxSubnav.subnav{position:sticky;top:0;z-index:200}
+html body.dark #pvxSubnav.subnav{background:#101A32!important}html body:not(.dark) #pvxSubnav.subnav{background:#F5F6F8!important}
+html body .edit-banner{top:var(--pvx-sub,63px)!important;z-index:190!important}
+}
+</style>
+<style id="pvx-n563-css">/* PVX-N563 · Scroll views, Popovers (HIG) */
+@media screen{
+/* a sheet holds the page behind it still (n453; since n562 the page itself scrolls, not body) */
+html:has(:is(.svc-drawer,.drawer).open:not(.pvx-pane),.fx-scrim.show){overflow:hidden!important}
+html.pvx-sb:has(:is(.svc-drawer,.drawer).open:not(.pvx-pane),.fx-scrim.show){scrollbar-gutter:stable}
+/* a sheet or pane doesn't pass its scroll on to the page */
+#svcDrawerBody,#drawerBody,.fx-scrim,.fx-scrim *{overscroll-behavior-y:contain}
+#pvxSubnav .switcher,.tbl-wrap{overscroll-behavior-x:contain}
+/* an edge fades while there's more past it */
+.pvx-more-r{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),rgba(0,0,0,.12));mask-image:linear-gradient(90deg,#000 calc(100% - 36px),rgba(0,0,0,.12))}
+.pvx-more-l{-webkit-mask-image:linear-gradient(270deg,#000 calc(100% - 36px),rgba(0,0,0,.12));mask-image:linear-gradient(270deg,#000 calc(100% - 36px),rgba(0,0,0,.12))}
+.pvx-more-l.pvx-more-r{-webkit-mask-image:linear-gradient(90deg,rgba(0,0,0,.12),#000 36px,#000 calc(100% - 36px),rgba(0,0,0,.12));mask-image:linear-gradient(90deg,rgba(0,0,0,.12),#000 36px,#000 calc(100% - 36px),rgba(0,0,0,.12))}
+.pvx-more-d{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 40px),rgba(0,0,0,.12));mask-image:linear-gradient(180deg,#000 calc(100% - 40px),rgba(0,0,0,.12))}
+:is(.pvx-more-l,.pvx-more-r,.pvx-more-d):is(:focus-visible,:has(:focus-visible)){-webkit-mask-image:none;mask-image:none}
+.tbl-wrap:focus-visible{outline:3px solid #2CB8D2;outline-offset:-3px;border-radius:10px}
+/* the rotation timeline shows every rotation: two columns where there's room, never a scroller inside the page */
+#timelineContainer{max-height:none;overflow:visible;padding-right:0;columns:2 260px;column-gap:28px}
+#timelineContainer .timeline-item{break-inside:avoid;-webkit-column-break-inside:avoid}
+/* the ring only reports, so it doesn't light up under the pointer */
+.prog-ring:hover{transform:none;filter:none}.prog-ring:hover .prog-ring-fill{stroke-width:inherit;filter:none}
+}
+/* the check in a finished rotation was cut to a speck: an older mask was still on it */
+.tl-dot.done::after{background:none!important;-webkit-mask:none!important;mask:none!important}
+@media (forced-colors:active){.pvx-more-l,.pvx-more-r,.pvx-more-d{-webkit-mask-image:none!important;mask-image:none!important}}
+/* pending time-off request: a popover beside its button; on iPhone a sheet */
+.to-pop{visibility:hidden}.to-pop.show{visibility:visible;pointer-events:auto}
+.to-pop .pvx-tp-done{display:none}
+.pvx-tp-dim{display:none}
+@media screen and (max-width:600px){
+.to-pop{left:0!important;right:0;top:auto!important;bottom:0;width:auto;max-width:none;max-height:85vh;overflow:auto;overscroll-behavior:contain;border-radius:20px 20px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));transform:translateY(24px)}
+.to-pop .pvx-tp-done{display:block;width:100%;min-height:44px;margin-top:18px;border-radius:12px;border:1px solid var(--border);background:var(--surface-1);color:var(--text-primary);font:600 1rem inherit;font-family:inherit;cursor:pointer}
+.pvx-tp-dim.show{display:block;position:fixed;inset:0;z-index:8999;background:rgba(2,6,14,.5)}
+html:has(.pvx-tp-dim.show){overflow:hidden!important}
+}
+@media (prefers-reduced-motion:reduce){.to-pop{transform:none!important}}
+</style>
 </head>
 <body class="">
 <script id="pvx-theme-js">
@@ -2066,23 +2338,24 @@ sup,sub{font-size:max(.6875rem,11px)}</style>
     </div>
   </div>
   <div class="login-card">
-    <div class="login-title">Login</div>
+    <div class="login-title" id="pvxLoginT">Sign in</div>
+    <p class="pvx-login-sub">Intern profiles are for VCA Shoreline staff. Sign in with your Pravix account.</p>
     <form id="loginForm" onsubmit="return doLogin(event)" autocomplete="on">
       <div class="login-field">
-        <input type="email" id="loginUser" placeholder="Email" autocomplete="email">
+        <input type="email" id="loginUser" placeholder="Email" aria-label="Email" autocomplete="email" autocapitalize="off" spellcheck="false">
         <svg class="login-ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></svg>
       </div>
       <div class="login-field">
-        <input type="password" id="loginPass" placeholder="Password" autocomplete="current-password">
+        <input type="password" id="loginPass" placeholder="Password" aria-label="Password" autocomplete="current-password">
         <svg class="login-ico" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>
       </div>
       <div class="login-row">
-        <label class="login-remember"><input type="checkbox" id="loginRemember" checked=""> Remember Me</label>
+        <label class="login-remember"><input type="checkbox" id="loginRemember" checked=""> Remember me</label>
         <a class="login-forgot" href="#" onclick="showInfo('Forgot your password?','For security, account access is managed by your Program Manager.','Please contact Daniel Giordano if you need assistance.');return false;">Forgot password?</a>
       </div>
-      <button type="submit" class="login-btn">Login</button>
-      <div class="login-error" id="loginError"></div>
-      <div class="login-register">Don't have an account? <strong onclick="showInfo('Create an account','Your account is created as part of your onboarding process.')">Register</strong></div>
+      <button type="submit" class="login-btn">Sign in</button>
+      <div class="login-error" id="loginError" role="alert"></div>
+      <div class="login-register">No account yet? Accounts are created during onboarding. Ask Daniel Giordano.</div>
     </form>
   </div>
 </div>
@@ -2102,18 +2375,18 @@ sup,sub{font-size:max(.6875rem,11px)}</style>
     </div>
     <div class="welcome-brand wl-line">L.U.N.A.</div>
     <div class="welcome-tagline wl-line">Powered by Giordano Intelligence</div>
-    <div class="welcome-greeting wl-line" id="welcomeGreeting">Good Afternoon, Dr. Herron</div>
+    <div class="welcome-greeting wl-line" id="welcomeGreeting">Good afternoon, Dr. Herron</div>
     <div class="welcome-sub wl-line">Welcome back.</div>
     <div class="wl-week wl-line" id="welcomeWeek">Week — of —</div>
     <div class="wl-grid wl-line">
-      <div class="wl-tile"><div class="wl-t-lab">Current Rotation</div><div class="wl-t-val" id="welcomeRotation">—</div></div>
+      <div class="wl-tile"><div class="wl-t-lab">Current rotation</div><div class="wl-t-val" id="welcomeRotation">—</div></div>
       <div class="wl-tile"><div class="wl-t-lab">Cases logged</div><div class="wl-t-val" id="welcomeCases">—</div></div>
       <div class="wl-tile"><div class="wl-t-lab">EPA Progress</div><div class="wl-t-val" id="welcomeEpa">—</div></div>
     </div>
-    <div class="welcome-detail wl-line"><span>Next Rotation</span><strong id="welcomeNext">—</strong></div>
+    <div class="welcome-detail wl-line"><span>Next rotation</span><strong id="welcomeNext">—</strong></div>
     <div class="welcome-detail wl-line"><span>Weather · Shelton, CT</span><strong id="welcomeWeather">—</strong></div>
     <div class="welcome-closing wl-line">Have a great day.</div>
-    <button class="welcome-btn wl-line" id="welcomeBtn" onclick="dismissWelcome()"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g transform="translate(14 11)"><path d="M0,-9 C0,-1.4 1.4,0 9,0 C1.4,0 0,1.4 0,9 C0,1.4 -1.4,0 -9,0 C-1.4,0 0,-1.4 0,-9 Z"></path></g><g transform="translate(5.5 6)"><path d="M0,-3.2 C0,-.5 .5,0 3.2,0 C.5,0 0,.5 0,3.2 C0,.5 -.5,0 -3.2,0 C-.5,0 0,-.5 0,-3.2 Z"></path></g><g transform="translate(6.5 15)"><path d="M0,-2.2 C0,-.35 .35,0 2.2,0 C.35,0 0,.35 0,2.2 C0,.35 -.35,0 -2.2,0 C-.35,0 0,-.35 0,-2.2 Z"></path></g></svg><span>Begin Day</span></button>
+    <button class="welcome-btn wl-line" id="welcomeBtn" onclick="dismissWelcome()"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g transform="translate(14 11)"><path d="M0,-9 C0,-1.4 1.4,0 9,0 C1.4,0 0,1.4 0,9 C0,1.4 -1.4,0 -9,0 C-1.4,0 0,-1.4 0,-9 Z"></path></g><g transform="translate(5.5 6)"><path d="M0,-3.2 C0,-.5 .5,0 3.2,0 C.5,0 0,.5 0,3.2 C0,.5 -.5,0 -3.2,0 C-.5,0 0,-.5 0,-3.2 Z"></path></g><g transform="translate(6.5 15)"><path d="M0,-2.2 C0,-.35 .35,0 2.2,0 C.35,0 0,.35 0,2.2 C0,.35 -.35,0 -2.2,0 C-.35,0 0,-.35 0,-2.2 Z"></path></g></svg><span>Begin day</span></button>
     <label class="welcome-again wl-line"><input type="checkbox" id="welcomeAgain"> Don't show this again today</label>
   </div>
 </div>
@@ -2122,10 +2395,10 @@ sup,sub{font-size:max(.6875rem,11px)}</style>
 <!-- ══ Today: update editor ══ -->
 <div class="fx-scrim" id="fxScrim" role="dialog" aria-modal="true" aria-label="Update editor">
   <div class="fx-panel" id="fxPanel">
-    <div class="fx-title" id="fxTitle">New Update</div>
+    <div class="fx-title" id="fxTitle">New update</div>
     <div class="fx-grid">
       <div class="fx-f wide"><label class="fx-lab" for="fxT">Title</label>
-        <input class="fx-in" id="fxT" type="text" placeholder="Business Cards Delivered"></div>
+        <input class="fx-in" id="fxT" type="text" placeholder="Business cards delivered"></div>
       <div class="fx-f wide"><label class="fx-lab" for="fxD">Details</label>
         <textarea class="fx-ta" id="fxD" placeholder="Optional supporting detail"></textarea></div>
       <div class="fx-f"><label class="fx-lab" for="fxDate">Date</label>
@@ -2165,7 +2438,7 @@ sup,sub{font-size:max(.6875rem,11px)}</style>
     <div class="fx-warn" id="fxWarn" style="display:none"></div>
     <div class="fx-foot">
       <button type="button" class="fa-btn fx-danger" id="fxDel" onclick="fxDelete()" style="display:none">Delete</button>
-      <span class="fx-confirm" id="fxConfirm" style="display:none">Click Delete again to confirm.</span>
+      <span class="fx-confirm" id="fxConfirm" style="display:none"><span class="pvx-tapword">Click</span> Delete again to confirm.</span>
       <span class="fx-spacer"></span>
       <button type="button" class="fa-btn" onclick="fxClose()">Cancel</button>
       <button type="button" class="fa-btn" id="fxDraft" onclick="fxSave('draft')">Save as draft</button>
@@ -2227,7 +2500,7 @@ sup,sub{font-size:max(.6875rem,11px)}</style>
         <div class="fx-f"><label class="fx-lab" for="toType">Request type</label>
           <select class="fx-sel" id="toType"><option value="Vacation">Vacation</option><option value="Sick">Sick</option><option value="Interview">Interview</option><option value="Continuing Education">Continuing education</option><option value="Other">Other</option></select></div>
         <div class="fx-f"><label class="fx-lab" for="toStatus">Status</label>
-          <select class="fx-sel" id="toStatus"><option value="Pending">Pending</option><option value="Needs Information">Needs Information</option><option value="Approved">Approved</option><option value="Declined">Declined</option></select></div>
+          <select class="fx-sel" id="toStatus"><option value="Pending">Pending</option><option value="Needs Information">Needs information</option><option value="Approved">Approved</option><option value="Declined">Declined</option></select></div>
         <div class="fx-f"><label class="fx-lab" for="toStart">Requested date off</label>
           <input class="fx-in" id="toStart" type="date"></div>
         <div class="fx-f"><label class="fx-lab" for="toEnd">End date (optional)</label>
@@ -2243,7 +2516,7 @@ sup,sub{font-size:max(.6875rem,11px)}</style>
       </div>
       <div class="fx-foot">
         <button type="button" class="fa-btn fx-danger" id="toDel" onclick="toDelete()" style="display:none">Remove</button>
-        <span class="fx-confirm" id="toDelConfirm" style="display:none">Click Remove again to confirm.</span>
+        <span class="fx-confirm" id="toDelConfirm" style="display:none"><span class="pvx-tapword">Click</span> Remove again to confirm.</span>
         <span class="fx-spacer"></span>
         <button type="button" class="fa-btn" onclick="toResetForm()" id="toCancelEdit" style="display:none">Cancel</button>
         <button type="button" class="fa-btn is-primary" id="toSaveBtn" onclick="toSave()">Add request</button>
@@ -2333,7 +2606,7 @@ fromStore();live();window.addEventListener("load",function(){live();setTimeout(l
     <span class="pvx-spacer"></span>
     <div class="pvx-actions">
       <button class="nav-btn" id="editBtn" type="button" onclick="toggleEditMode()" hidden><svg class="pvx-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>Edit</button>
-      <button class="nav-btn edit-only" onclick="window.print()" title="Print or save as PDF"><svg class="pvx-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v6H7z"/></svg>Print</button>
+      <button class="nav-btn" onclick="window.print()" title="Print or save as PDF"><svg class="pvx-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9V4h10v5M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2M7 14h10v6H7z"/></svg>Print</button>
       <button class="nav-btn edit-only" onclick="exportProfile()" title="Download a standalone copy of this profile"><svg class="pvx-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11M8 7.5l4-4 4 4M8.5 10.5H6v10h12v-10h-2.5"/></svg>Export</button>
       <button class="nav-btn edit-only" onclick="newInternTemplate()" title="Export a blank starter file for a new intern"><svg class="pvx-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>New intern</button>
       <button class="nav-btn" id="saveBtn" onclick="saveAll()" style="display: none; background: var(--brand-green); color: rgb(255, 255, 255); border-color: var(--brand-green);"><svg class="pvx-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Save</button>
@@ -2389,7 +2662,7 @@ fromStore();live();window.addEventListener("load",function(){live();setTimeout(l
       <div class="hero-meta">
         <div class="hero-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"></path></svg>Mentor: <strong data-editable="" data-key="mentorName" data-placeholder="Mentor" contenteditable="false">Mentor Name</strong></div>
         <div class="hero-meta-dot"></div>
-        <div class="hero-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>Started: <strong data-editable="" data-key="startDate" data-placeholder="Start Date" contenteditable="false">February 23, 2026</strong></div>
+        <div class="hero-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>Started: <strong data-editable="" data-key="startDate" data-placeholder="Start date" contenteditable="false">February 23, 2026</strong></div>
         <div class="hero-meta-dot"></div>
         <div class="hero-meta-item"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>Graduation: <strong data-editable="" data-key="gradDate" data-placeholder="Graduation" contenteditable="false">February 23, 2027</strong></div>
       </div>
@@ -2488,7 +2761,7 @@ fromStore();live();window.addEventListener("load",function(){live();setTimeout(l
             <span class="cl-ficon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="13" r="7.2"/><circle cx="11" cy="13" r="3.4"/><path d="M11 13l8.4-8.4M16.6 4.2l.5 2.7 2.7.5"/></svg></span>
             <div class="cl-fbody">
               <div class="cl-flab" data-editable="" data-key="clLabTarget" contenteditable="false">Target</div>
-              <div class="cl-fval"><span data-editable="" data-key="caseTarget" contenteditable="false">75</span> Cases</div>
+              <div class="cl-fval"><span data-editable="" data-key="caseTarget" contenteditable="false">75</span> cases</div>
             </div>
           </div>
           <div class="cl-fdiv"></div>
@@ -2564,11 +2837,11 @@ fromStore();live();window.addEventListener("load",function(){live();setTimeout(l
           </div>
         </div>
         <div class="to-req-bar">
-          <button type="button" class="pending-badge to-pill" id="toPill" style="display:none" onmouseenter="toPillHover(true)" onmouseleave="toPillHover(false)" onfocus="toPillHover(true)" onblur="toPillHover(false)">
+          <button type="button" class="pending-badge to-pill" id="toPill" style="display:none" aria-haspopup="dialog" aria-expanded="false" onmouseenter="toPillHover(true)" onmouseleave="toPillHover(false)" onclick="toPillClick()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5M12 16.5h.01M10.3 3.9 2.4 18a1.9 1.9 0 0 0 1.7 2.8h15.8a1.9 1.9 0 0 0 1.7-2.8L13.7 3.9a1.9 1.9 0 0 0-3.4 0Z"/></svg>
             <span id="toPillTxt">0 Pending Requests</span>
           </button>
-          <button type="button" class="to-manage" id="toManage" onclick="toOpen(null)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14.5 6.5l3 3"/></svg>Manage requests</button>
+          <button type="button" class="to-manage" id="toManage" onclick="toOpen(null)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14.5 6.5l3 3"/></svg>Manage requests…</button>
         </div>
         <a href="mailto:Daniel.Giordano@vca.com?subject=Time Off Request — Alexa Vander Ploeg&amp;body=Hi Daniel,%0A%0AI would like to request time off on the following date(s):%0A%0ADate(s): %0AReason: %0A%0AThank you,%0AAlexa Vander Ploeg" class="action-link" style="margin-top:14px;border:1px solid var(--border-subtle);width:100%;justify-content:center;border-radius:var(--radius-md);padding:9px 14px;">
           <span class="action-link-icon"><svg class="pvx-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16v12H4zM4 7l8 6 8-6"/></svg></span>Request time off by email
@@ -2649,15 +2922,15 @@ fromStore();live();window.addEventListener("load",function(){live();setTimeout(l
           <span class="feed-admin">
             <span class="fa-dirty" id="faDirty">Unsaved</span>
             <button type="button" class="fa-btn fa-only" id="faAdd" onclick="fxOpen(null)" style="display:none">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add Update</button>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add update…</button>
             <button type="button" class="fa-btn fa-only" id="faPreview" onclick="faTogglePreview()" title="See what interns see">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>Preview</button>
             <button type="button" class="fa-btn" id="faToggle" onclick="faToggleEdit()">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14.5 6.5l3 3"/></svg><span id="faToggleTxt">Edit Updates</span></button>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"/><path d="M14.5 6.5l3 3"/></svg><span id="faToggleTxt">Edit updates</span></button>
           </span>
         </div>
         <div id="annList" class="feed"></div>
-        <button class="ann-add feed-add" onclick="addFeedItem()"><svg class="pvx-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Add event</button>
+        <button class="ann-add feed-add" onclick="addFeedItem()"><svg class="pvx-ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>Add event…</button>
       </div>
     </div>
   </div>
@@ -3262,7 +3535,7 @@ function updateInitials() {
 function autoTagEditables() {
   const skipTags = new Set(['SCRIPT','STYLE','SVG','PATH','BUTTON','INPUT','TEXTAREA','SELECT','OPTION','IMG','BR','HR','CANVAS','LINE','CIRCLE','POLYLINE','POLYGON','RECT','G','DEFS','LINEARGRADIENT','RADIALGRADIENT','STOP','USE','LABEL']);
   const skipIds = new Set(['heroPct','caseProgressPct','heroProgFill','caseProgressBar','caseRemaining','caseUpdated','toxVacRem','toxSickRem','toxIntRem','toxCeRem','toxVacFill','toxSickFill','toxIntFill','toxCeFill','caseDelta','caseDeltaTxt','caseBanner','caseBannerT','caseBannerS','clDays','clSpark','qhIn1','qhIn2','qhIn3','qhSt1','qhSt2','qhSt3','qhHr1','qhHr2','qhHr3']);
-  const skipInside = ['.topnav','.pvx-subnav','.edit-banner','#editBanner','.toast','.cutout-controls','#loginOverlay','.login-settings','#welcomeOverlay','#annList','#editGate','#infoModal','#clDays','#clSpark','.cl-banner'];
+  const skipInside = ['.topnav','.pvx-subnav','.edit-banner','#editBanner','.toast','.cutout-controls','#loginOverlay','.login-settings','#welcomeOverlay','#annList','#editGate','#infoModal','#clDays','#clSpark','.cl-banner','.fx-scrim','.feed-admin','button','[role=button]','.fa-btn','.mn-upload'];   /* PVX-N558: buttons and dialogs aren't the page's text */
   let n = 0;
   document.querySelectorAll('body *').forEach(el => {
     if (el.childElementCount !== 0) return;                 // leaf text only — avoids clobbering nested fields
@@ -3274,7 +3547,7 @@ function autoTagEditables() {
     if (!txt) return;
     if (!/[A-Za-z0-9]/.test(txt)) return;                   // skip pure separators / icon glyphs
     el.setAttribute('data-editable','');
-    el.setAttribute('data-key','auto-' + n);
+    el.setAttribute('data-key','text-' + n);   /* PVX-N558: never a key a field already has */
     el.setAttribute('data-placeholder','Text');
     el.classList.add('auto-editable');
     n++;
@@ -3500,10 +3773,10 @@ function computeCurriculumRotation(){
   var sd=document.querySelector('[data-key="skillsDates"]');
   if(cur){var _sh=cur.svc.replace(/\s+I{1,3}$/,'');if(sr)sr.textContent=_sh;if(sd)sd.textContent=_fmtRotDate(cur.start)+' – '+_fmtRotEnd(cur.end);}
   else if(upIdx>=0){var _u=MY_ROTATIONS[upIdx];var _uh=_u.svc.replace(/\s+I{1,3}$/,'');if(sr)sr.textContent=_uh;if(sd)sd.textContent=_fmtRotDate(_u.start)+' – '+_fmtRotEnd(_u.end);}
-  else{if(sr)sr.textContent='Program Complete';if(sd)sd.textContent='—';}
+  else{if(sr)sr.textContent='Program complete';if(sd)sd.textContent='—';}
   if(cur){var _hdr=cur.svc.replace(/\s+I{1,3}$/,'');if(spec)spec.textContent=_hdr;if(cr)cr.textContent=_hdr;if(cd)cd.textContent=_fmtRotDate(cur.start)+' \u2013 '+_fmtRotEnd(cur.end);}
   else if(upIdx>=0){var u=MY_ROTATIONS[upIdx];if(spec)spec.textContent='Starts '+_fmtRotDate(u.start);if(cr)cr.textContent='\u2014';if(cd)cd.textContent='\u2014';}
-  else{if(spec)spec.textContent='Program Complete';if(cr)cr.textContent='\u2014';if(cd)cd.textContent='\u2014';}
+  else{if(spec)spec.textContent='Program complete';if(cr)cr.textContent='\u2014';if(cd)cd.textContent='\u2014';}
   if(nr){nr.textContent=nxt?(nxt.svc+' ('+_fmtRotDate(nxt.start)+' \u2013 '+_fmtRotEnd(nxt.end)+')'):'Program complete';}
 }
 
@@ -3615,8 +3888,9 @@ function updateCaseProgress() {
   var dTxt  = document.getElementById('caseDeltaTxt');
   if(dWrap && dTxt){
     var dv = _caseDelta();
-    if(dv > 0){ dWrap.classList.remove('is-flat'); dTxt.textContent = '+' + dv + ' This Week'; }
-    else      { dWrap.classList.add('is-flat');    dTxt.textContent = 'No change this week'; }
+    if(dv == null){ dWrap.style.display = 'none'; }   /* PVX-N544: not enough history to say */
+    else if(dv > 0){ dWrap.style.display = ''; dWrap.classList.remove('is-flat'); dTxt.textContent = '+' + dv + ' this week'; }
+    else      { dWrap.style.display = ''; dWrap.classList.add('is-flat');    dTxt.textContent = 'No change this week'; }
   }
 
   var ban = document.getElementById('caseBanner');
@@ -3633,43 +3907,16 @@ function updateCaseProgress() {
   }
 }
 
-// ══ PREMIUM HOVER POPOVERS ══
-var _apPop = null, _apPopT = null;
+// PVX-N563: no hover cards; the page already shows all of it
 function _apEsc(v){ return String(v == null ? '' : v).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
 function _apKey(key){ var e = document.querySelector('[data-key="' + key + '"]'); return e ? String(_apTrue(e)).trim() : ''; }
-function _apPopEl(){
-  if(!_apPop){ _apPop = document.createElement('div'); _apPop.className = 'ap-pop'; _apPop.setAttribute('role','tooltip'); document.body.appendChild(_apPop); }
-  return _apPop;
-}
-function apPopHide(){ clearTimeout(_apPopT); if(_apPop) _apPop.classList.remove('show'); }
-function apPopShow(anchor, html){
-  var el = _apPopEl();
-  el.innerHTML = html;
-  el.classList.add('show');
-  var r = anchor.getBoundingClientRect(), b = el.getBoundingClientRect();
-  var left = r.left + r.width / 2 - b.width / 2;
-  left = Math.max(12, Math.min(left, window.innerWidth - b.width - 12));
-  var top = r.bottom + 10;
-  if(top + b.height > window.innerHeight - 12) top = Math.max(12, r.top - b.height - 10);
-  el.style.left = left + 'px';
-  el.style.top  = top + 'px';
-}
-function apBindPop(sel, build){
-  var a = document.querySelector(sel);
-  if(!a) return;
-  a.addEventListener('mouseenter', function(){
-    clearTimeout(_apPopT);
-    _apPopT = setTimeout(function(){ try{ apPopShow(a, build()); }catch(e){} }, 500);
-  });
-  a.addEventListener('mouseleave', apPopHide);
-}
 function _apPace(){
   // Progress is driven by the rotation calendar, not case volume — he advances with the schedule.
   var wk  = parseInt(_apTrue(document.querySelector('[data-key="currentWeek"]')) || '0', 10) || 0;
   var tot = parseInt(_apTrue(document.querySelector('[data-key="totalWeeks"]')) || '0', 10) || 0;
   if(!wk || !tot) return '';
-  if(wk >= tot) return 'Program Complete';
-  return 'On Schedule';
+  if(wk >= tot) return 'Program complete';
+  return 'On schedule';
 }
 function _caseDelta(){
   var p = _caseSeries();
@@ -3679,70 +3926,7 @@ function _caseDelta(){
 function _apCasesThisWeek(){
   var d = _caseDelta();
   if(d <= 0) return '';
-  return '+' + d + (d === 1 ? ' Case This Week' : ' Cases This Week');
-}
-function apBuildRingPop(){
-  var pctEl = document.getElementById('heroPct');
-  var pct   = pctEl ? (pctEl.dataset.apFinal || pctEl.textContent) : '—';
-  var pace  = _apPace(), wkly = _apCasesThisWeek();
-  return '<div class="ap-pop-title">Internship progress</div>'
-    + '<div class="ap-pop-hero"><span class="ap-pop-big">' + _apEsc(pct) + '</span><span class="ap-pop-sub">complete</span></div>'
-    + '<div class="ap-pop-row"><span>Week</span><b>' + _apEsc(_apKey('currentWeek') || '—') + ' of ' + _apEsc(_apKey('totalWeeks') || '—') + '</b></div>'
-    + '<div class="ap-pop-row"><span>Days Remaining</span><b>' + _apEsc(_apKey('daysRemaining') || '—') + '</b></div>'
-    + '<div class="ap-pop-row"><span>Projected Graduation</span><b>' + _apEsc(_apKey('gradDate') || '—') + '</b></div>'
-    + (pace ? '<span class="ap-pop-flag">' + _apEsc(pace) + '</span>' : '')
-    + (wkly ? '<span class="ap-pop-flag" style="margin-left:6px">' + _apEsc(wkly) + '</span>' : '');
-}
-// ── timeline node tooltip ──
-function _apRotStats(name){
-  var d = {}; try{ d = loadData() || {}; }catch(e){}
-  var s = d.rotStats && d.rotStats[name];
-  return (s && typeof s === 'object') ? s : null;
-}
-function apBuildNodePop(it){
-  var nm = it.querySelector('.tl-title'), dt = it.querySelector('.tl-dates'), bg = it.querySelector('.tl-badge');
-  var name = nm ? nm.textContent.trim() : '';
-  var dates= dt ? dt.textContent.trim() : '';
-  var st   = bg ? bg.textContent.trim() : '';
-  var isCur = it.classList.contains('is-current');
-  var col  = _tlColor(name);
-
-  var rows = '<div class="ap-pop-row"><span>Status</span><b>' + _apEsc(st) + '</b></div>'
-           + '<div class="ap-pop-row"><span>Mentor</span><b>' + _apEsc(_apKey('mentorFullName') || _apKey('mentorName') || '—') + '</b></div>';
-
-  var s = _apRotStats(name);
-  if(isCur && !s){
-    // the live figures already belong to this rotation
-    var den = 0, max = 0;
-    for(var i = 1; i <= 5; i++){
-      den += (parseInt(_apKey('skill' + i + 'Den') || '0', 10) || 0);
-      max += (parseInt(_apKey('skill' + i + 'Max') || '0', 10) || 0);
-    }
-    s = { cases: _apKey('casesLogged'), epa: max > 0 ? Math.round(den / max * 100) + '%' : '' };
-  }
-  if(s){
-    if(s.cases)    rows += '<div class="ap-pop-row"><span>Cases logged</span><b>' + _apEsc(s.cases) + '</b></div>';
-    if(s.epa)      rows += '<div class="ap-pop-row"><span>EPA Progress</span><b>' + _apEsc(s.epa) + '</b></div>';
-    if(s.feedback) rows += '<div class="ap-pop-row"><span>Average Feedback</span><b>' + _apEsc(s.feedback) + '</b></div>';
-  }
-  return '<div class="ap-pop-title" style="color:' + col + ';opacity:.95">' + _apEsc(st || 'Rotation') + '</div>'
-    + '<div class="ap-pop-name">' + _apEsc(name) + '</div>'
-    + (dates ? '<div class="ap-pop-dates">' + _apEsc(dates) + '</div>' : '')
-    + rows;
-}
-function apBuildRotPop(){
-  var name  = _apKey('skillsRotation') || _apKey('currentRotation') || 'Current Rotation';
-  var dates = _apKey('skillsDates') || '';
-  var ends  = dates ? dates.split(/[\u2013\u2014-]/).pop().trim() : '—';
-  var epa   = document.querySelectorAll('[data-key^="skill"][data-key$="Den"]').length || 0;
-  var next  = _apKey('nextRotation') || '—';
-  var mentor= _apKey('mentorFullName') || _apKey('mentorName') || '—';
-  return '<div class="ap-pop-title">Current Rotation</div>'
-    + '<div class="ap-pop-name">' + _apEsc(name) + '</div>'
-    + '<div class="ap-pop-row"><span>Mentor</span><b>' + _apEsc(mentor) + '</b></div>'
-    + (epa ? '<div class="ap-pop-row"><span>Current Objectives</span><b>' + epa + ' EPA Competencies</b></div>' : '')
-    + '<div class="ap-pop-row"><span>Rotation Ends</span><b>' + _apEsc(ends || '—') + '</b></div>'
-    + '<div class="ap-pop-row"><span>Next Rotation</span><b>' + _apEsc(next) + '</b></div>';
+  return '+' + d + (d === 1 ? ' case this week' : ' cases this week');
 }
 function fxInitScrim(){
   var sc = document.getElementById('fxScrim');
@@ -3761,20 +3945,6 @@ function fxInitScrim(){
     if(ts && ts.classList.contains('show')) toClose();
   });
 }
-function apInitPops(){
-  apBindPop('.prog-ring', apBuildRingPop);
-  apBindPop('.hero-specialty-tag', apBuildRotPop);
-  document.querySelectorAll('.timeline-item').forEach(function(it){
-    it.addEventListener('mouseenter', function(){
-      clearTimeout(_apPopT);
-      _apPopT = setTimeout(function(){ try{ apPopShow(it, apBuildNodePop(it)); }catch(e){} }, 420);
-    });
-    it.addEventListener('mouseleave', apPopHide);
-  });
-  window.addEventListener('scroll', apPopHide, {passive:true});
-  window.addEventListener('resize', apPopHide);
-}
-
 // ── mentor portrait parallax (subtle, cursor-following) ──
 function initMentorParallax(){
   var el = document.getElementById('mentorAvatar');
@@ -3833,7 +4003,7 @@ function updateMentorCard(){
   if(hrsVal){
     var now = new Date(), dow = now.getDay();
     var open = MENTOR_SCHEDULE.days.indexOf(dow) >= 0;
-    if(hrsLab) hrsLab.textContent = open ? 'Office Today' : 'Office Hours';
+    if(hrsLab) hrsLab.textContent = open ? 'Office today' : 'Office hours';
     hrsVal.textContent = open
       ? (_qhTime(MENTOR_SCHEDULE.start) + ' – ' + _qhTime(MENTOR_SCHEDULE.end))
       : (MENTOR_SCHEDULE.label || (_qhTime(MENTOR_SCHEDULE.start) + ' – ' + _qhTime(MENTOR_SCHEDULE.end)));
@@ -3987,7 +4157,7 @@ function renderTimeOff(){
   if(!pill) return;
   var active = toLoad().filter(toIsActive);
   if(active.length){
-    if(txt) txt.textContent = active.length + (active.length===1?' Pending Request':' Pending Requests');
+    if(txt) txt.textContent = active.length + (active.length===1?' pending request':' pending requests');
     pill.style.display = 'inline-flex';
   } else {
     pill.style.display = 'none';
@@ -4000,34 +4170,44 @@ function renderTimeOff(){
   }
 }
 
-// ── hover popover (intern-safe: never shows internal notes) ──
-var _toPop=null, _toPopT=null;
-function _toPopEl(){ if(!_toPop){ _toPop=document.createElement('div'); _toPop.className='to-pop'; document.body.appendChild(_toPop); } return _toPop; }
-function toPillHover(on){
-  var pill = document.getElementById('toPill');
-  if(!on){ clearTimeout(_toPopT); if(_toPop) _toPop.classList.remove('show'); return; }
-  clearTimeout(_toPopT);
-  _toPopT = setTimeout(function(){
-    var active = toLoad().filter(toIsActive);
-    if(!active.length) return;
-    var el = _toPopEl();
-    el.innerHTML = active.map(function(r){
-      var when = _toFmtDate(r.startDate) + (r.endDate && r.endDate!==r.startDate ? ' – '+_toFmtDate(r.endDate) : '');
-      var note = r.internFacingNote ? '<div class="to-pop-k">Note</div><div class="to-pop-v">'+_toEsc(r.internFacingNote)+'</div>' : '';
-      return '<div class="to-pop-req">'
-        + '<div class="to-pop-k">Requested date off</div><div class="to-pop-v">'+_toEsc(when||'—')+'</div>'
-        + '<div class="to-pop-k">Reason</div><div class="to-pop-v">'+_toEsc(r.reason||'—')+'</div>'
-        + '<div class="to-pop-k">Submitted</div><div class="to-pop-v">'+_toEsc(_toFmtStamp(r.submittedAt)||'—')+'</div>'
-        + '<div class="to-pop-k">Status</div><div class="to-pop-v"><span class="to-pop-st '+_toStClass(r.status)+'">'+_toEsc(r.status||'Pending')+'</span></div>'
-        + note + '</div>';
-    }).join('');
-    el.classList.add('show');
-    var r = pill.getBoundingClientRect(), b = el.getBoundingClientRect();
-    var left = Math.max(12, Math.min(r.left, window.innerWidth-b.width-12));
-    var top = r.bottom+9; if(top+b.height>window.innerHeight-12) top = Math.max(12, r.top-b.height-9);
-    el.style.left=left+'px'; el.style.top=top+'px';
-  }, 450);
+// ── pending request details (intern-safe: never shows internal notes) ── PVX-N563
+// Popovers (HIG): hovering previews it; a click, a tap, Return or Space opens it and keeps it open. Esc, the button again or
+// anywhere outside closes it. On iPhone it's a sheet with Done.
+var _toPop=null, _toPopT=null, _toPin=false, _toDim=null;
+function _toPopEl(){ if(!_toPop){ _toPop=document.createElement('div'); _toPop.className='to-pop'; _toPop.id='toPop'; _toPop.setAttribute('role','dialog'); _toPop.setAttribute('aria-label','Pending time off');
+    _toDim=document.createElement('div'); _toDim.className='pvx-tp-dim'; document.body.appendChild(_toDim); document.body.appendChild(_toPop); } return _toPop; }
+function _toHide(back){ clearTimeout(_toPopT); var was=_toPin; _toPin=false; if(_toPop) _toPop.classList.remove('show'); if(_toDim) _toDim.classList.remove('show');
+  var pill=document.getElementById('toPill'); if(pill){ pill.setAttribute('aria-expanded','false'); if(back&&was) pill.focus({preventScroll:true}); } }
+function _toPlace(){ var pill=document.getElementById('toPill'), el=_toPop; if(!pill||!el||innerWidth<=600) return;
+  var r=pill.getBoundingClientRect(), b=el.getBoundingClientRect(), h=el.offsetHeight, w=el.offsetWidth;
+  var top=r.bottom+9; if(top+h>innerHeight-12) top=Math.max(12, r.top-h-9);
+  el.style.left=Math.max(12, Math.min(r.left, innerWidth-w-12))+'px'; el.style.top=top+'px'; }
+function _toShow(){
+  var pill=document.getElementById('toPill'), active=toLoad().filter(toIsActive); if(!pill||!active.length) return;
+  var el=_toPopEl();
+  el.innerHTML = active.map(function(r){
+    var when = _toFmtDate(r.startDate) + (r.endDate && r.endDate!==r.startDate ? ' – '+_toFmtDate(r.endDate) : '');
+    var note = r.internFacingNote ? '<div class="to-pop-k">Note</div><div class="to-pop-v">'+_toEsc(r.internFacingNote)+'</div>' : '';
+    return '<div class="to-pop-req">'
+      + '<div class="to-pop-k">Requested date off</div><div class="to-pop-v">'+_toEsc(when||'—')+'</div>'
+      + '<div class="to-pop-k">Reason</div><div class="to-pop-v">'+_toEsc(r.reason||'—')+'</div>'
+      + '<div class="to-pop-k">Submitted</div><div class="to-pop-v">'+_toEsc(_toFmtStamp(r.submittedAt)||'—')+'</div>'
+      + '<div class="to-pop-k">Status</div><div class="to-pop-v"><span class="to-pop-st '+_toStClass(r.status)+'">'+_toEsc(r.status||'Pending')+'</span></div>'
+      + note + '</div>';
+  }).join('') + '<button type="button" class="pvx-tp-done" onclick="_toHide(true)">Done</button>';
+  _toPlace(); el.classList.add('show'); pill.setAttribute('aria-expanded','true');
+  if(innerWidth<=600){ el.setAttribute('aria-modal','true'); _toDim.classList.add('show'); el.querySelector('.pvx-tp-done').focus({preventScroll:true}); } else el.removeAttribute('aria-modal');
 }
+function toPillHover(on){ if(_toPin||innerWidth<=600) return; clearTimeout(_toPopT); if(on) _toPopT=setTimeout(_toShow,450); else _toHide(); }
+function toPillClick(){ if(_toPin){ _toHide(true); return; } clearTimeout(_toPopT); _toPin=true; _toShow(); }
+addEventListener('scroll',function(){ if(_toPop&&_toPop.classList.contains('show')) _toPlace(); },{passive:true});
+addEventListener('resize',function(){ if(_toPop&&_toPop.classList.contains('show')) _toPlace(); });
+addEventListener('pointerdown',function(e){ if(_toPin&&!e.target.closest('#toPop,#toPill')) { e.target.closest('.pvx-tp-dim')&&e.preventDefault(); _toHide(); } },true);
+addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('.pvx-tp-dim')) _toHide(true); },true);
+addEventListener('keydown',function(e){ if(!_toPop||!_toPop.classList.contains('show')) return;
+  if(e.key==='Escape'){ e.preventDefault(); e.stopImmediatePropagation(); _toHide(true); }
+  else if(e.key==='Tab'&&innerWidth<=600){ e.preventDefault(); _toPop.querySelector('.pvx-tp-done').focus(); }
+  else if(e.key==='Tab') _toHide(); },true);
 
 // ── admin modal ──
 var TO_EDIT_ID=null, TO_DEL_ARM=false;
@@ -4068,7 +4248,7 @@ function toOpen(id){
       _toV('toReason').value=r.reason||'';
       _toV('toSubmitted').value=r.submittedAt?new Date(r.submittedAt).toISOString().slice(0,16):'';
       _toV('toInternNote').value=r.internFacingNote||''; _toV('toAdminNote').value=r.internalNote||'';
-      _toV('toSaveBtn').textContent='Save Changes';
+      _toV('toSaveBtn').textContent='Save changes';
       _toV('toDel').style.display='inline-flex'; _toV('toCancelEdit').style.display='inline-flex';
     }
   } else { toResetForm(); }
@@ -4104,10 +4284,13 @@ function toSave(){
 }
 function toDelete(){
   if(!toAdmin()||!TO_EDIT_ID) return;
-  if(!TO_DEL_ARM){ TO_DEL_ARM=true; _toV('toDelConfirm').style.display='block'; return; }
+  var pvxGone = toLoad().filter(function(x){return String(x.id)===String(TO_EDIT_ID);})[0];   /* PVX-N553: kept for Undo */
   toSaveAll(toLoad().filter(function(x){return String(x.id)!==String(TO_EDIT_ID);}));
   renderTimeOff(); toRenderList(); toResetForm();
-  showToast('Request removed');
+  if(pvxGone && window.PvxUndo){ var gid = String(pvxGone.id);
+    PvxUndo.add('Request removed', function(){ var l = toLoad(); if(!l.some(function(x){ return String(x.id) === gid; })) l.push(pvxGone); toSaveAll(l); renderTimeOff(); toRenderList(); },
+                                   function(){ toSaveAll(toLoad().filter(function(x){ return String(x.id) !== gid; })); renderTimeOff(); toRenderList(); });
+  } else showToast('Request removed');
 }
 
 // ══ QUICK HELP — people cards ══
@@ -4238,41 +4421,31 @@ function _caseSeries(){
   }
   if(cases <= 0) return null;
 
+  /* PVX-N544 (HIG Charting data): only recorded days. The last count before the week carries in; days before anything was
+     recorded are left off. Less than two recorded days: no trend (it used to draw a made-up rising curve). */
   var byDay = {};
   hist.forEach(function(h){ byDay[h.d] = h.v; });
   var out = [], real = 0, carry = null;
+  var wkISO = _clISO(new Date(today.getTime() - 6 * 86400000));
+  for(var b = hist.length - 1; b >= 0; b--){ if(hist[b].d < wkISO){ carry = hist[b].v; real = 1; break; } }
   for(var k = 6; k >= 0; k--){
     var dd = new Date(today.getTime() - k * 86400000);
     var key = _clISO(dd);
     if(byDay[key] != null){ carry = byDay[key]; real++; }
     out.push({ d:key, dow:CL_DOW[dd.getDay()], v:carry, today:(k === 0) });
   }
-  if(real < 3){
-    var prev = 0;
-    for(var j = 0; j < 7; j++){
-      var t = j / 6;
-      var base = cases * (0.06 + 0.94 * Math.pow(t, 1.22));
-      var wob  = cases * 0.035 * Math.sin(j * 1.9);
-      var v = Math.round(Math.max(prev, base + wob));
-      if(j === 6) v = cases;
-      prev = v;
-      out[j].v = v;
-    }
-    return out;
-  }
-  var firstKnown = cases;
-  for(var q = 0; q < out.length; q++){ if(out[q].v != null){ firstKnown = out[q].v; break; } }
-  out.forEach(function(o){ if(o.v == null) o.v = firstKnown; });
+  while(out.length && out[0].v == null) out.shift();
+  if(real < 2 || out.length < 2) return null;
   return out;
 }
 function _caseDelta(){
   var p = _caseSeries();
-  if(!p || p.length < 2) return 0;
+  if(!p || p.length < 2) return null;    /* PVX-N544: unknown, not "no change" */
   return p[p.length - 1].v - p[0].v;
 }
 function _apCasesThisWeek(){
   var d = _caseDelta();
-  return d > 0 ? ('+' + d + (d === 1 ? ' Case This Week' : ' Cases This Week')) : '';
+  return d > 0 ? ('+' + d + (d === 1 ? ' case this week' : ' cases this week')) : '';
 }
 function _caseBanner(){
   var cases  = parseInt(_apTrue(document.querySelector('[data-key="casesLogged"]')) || '0', 10) || 0;
@@ -4304,7 +4477,8 @@ function drawCaseSparkline(){
   var days = document.getElementById('clDays');
   if(!host) return;
   var pts = _caseSeries();
-  if(!pts || pts.length < 2){ host.innerHTML = ''; if(days) days.innerHTML = ''; return; }
+  if(!pts || pts.length < 2){ host.removeAttribute('role'); host.removeAttribute('aria-label');
+    host.innerHTML = '<div class="pvx-cl-wait">The weekly trend appears after two days of logging.</div>'; if(days) days.innerHTML = ''; return; }  /* PVX-N544 */
 
   if(days){
     days.innerHTML = pts.map(function(p){
@@ -4342,6 +4516,12 @@ function drawCaseSparkline(){
   +   '<circle class="cl-spark-halo" cx="' + last.x.toFixed(2) + '" cy="' + last.y.toFixed(2) + '" r="7" fill="#7C5CE6"/>'
   +   '<circle class="cl-spark-dot"  cx="' + last.x.toFixed(2) + '" cy="' + last.y.toFixed(2) + '" r="4.2" fill="#ffffff" stroke="#7C5CE6" stroke-width="2.2"/>'
   + '</svg>';
+  /* PVX-N544 (HIG Charting data): the line has a summary for VoiceOver; the day letters are part of it */
+  (function(){ var f = pts[0], l = pts[pts.length - 1];
+    var day = function(p){ var x = p.d.split('-'); return new Date(+x[0], +x[1] - 1, +x[2]).toLocaleDateString('en-US', {weekday:'long'}); };
+    host.setAttribute('role', 'img');
+    host.setAttribute('aria-label', 'Cases logged this week: ' + (f.v === l.v ? 'unchanged at ' + l.v : f.v + ' on ' + day(f) + ', ' + l.v + ' today'));
+    if(days) days.setAttribute('aria-hidden', 'true'); })();
 
   if(AP_REDUCED || _clDrawn) return;
   _clDrawn = true;
@@ -4378,7 +4558,7 @@ function updateTimeOff(){
     apDraw(function(){ if(f) f.style.width = pct + '%'; });
     var e = document.getElementById(r.rem);
     if(e){
-      var t = (r.money ? '$' + Math.round(rem).toLocaleString('en-US') : String(Math.round(rem))) + ' Remaining';
+      var t = (r.money ? '$' + Math.round(rem).toLocaleString('en-US') : String(Math.round(rem))) + ' remaining';
       if(e.dataset.apFinal) e.dataset.apFinal = t; else e.textContent = t;
     }
   });
@@ -4703,9 +4883,9 @@ function feedVisible(it){
   if(it.status !== 'published' && !admin) return false;
   var t = it.audience_type || 'all';
   if(t === 'admin')  return admin;
-  if(t === 'intern') return !it.audience_id || it.audience_id === PROFILE_SLUG;
+  if(t === 'intern') return it.audience_id ? it.audience_id === PROFILE_SLUG : admin;   /* PVX-N560: for one intern, but none chosen: never shown to everyone */
   if(t === 'rotation'){
-    if(!it.audience_id) return true;
+    if(!it.audience_id) return admin;
     var cur = (document.querySelector('[data-key="skillsRotation"]') || {}).textContent || '';
     return cur.trim().toLowerCase().indexOf(String(it.audience_id).trim().toLowerCase()) >= 0;
   }
@@ -4752,7 +4932,7 @@ function renderFeed(){
 
   if(!items.length){
     html = faIsAdmin() && !FA_PREVIEW
-      ? '<div class="feed-empty">No updates published.<div class="feed-empty-cta"><button type="button" class="fa-btn is-primary" onclick="fxOpen(null)">Add the first update</button></div></div>'
+      ? '<div class="feed-empty">No updates published.<div class="feed-empty-cta"><button type="button" class="fa-btn is-primary" onclick="fxOpen(null)">Add the first update…</button></div></div>'
       : '<div class="feed-empty">No new updates today.</div>';
   }
   list.innerHTML = html;
@@ -4806,7 +4986,7 @@ function faToggleEdit(){
   FA_EDITING = !FA_EDITING;
   document.body.classList.toggle('fa-editing', FA_EDITING);
   var t = document.getElementById('faToggleTxt');
-  if(t) t.textContent = FA_EDITING ? 'Done' : 'Edit Updates';
+  if(t) t.textContent = FA_EDITING ? 'Done' : 'Edit updates';
   var add = document.getElementById('faAdd');
   if(add) add.style.display = FA_EDITING ? 'inline-flex' : 'none';
   if(!FA_EDITING) document.body.classList.remove('fa-dirty-on');
@@ -4841,7 +5021,7 @@ function fxOpen(id){
   if(!faIsAdmin()){ showToast('Only a program director can change this.'); return; }
   FX_ID = id; FX_DEL_ARM = false;
   var it = id ? (FEED_CACHE.filter(function(x){ return String(x.id) === String(id); })[0] || null) : null;
-  _fxEl('fxTitle').textContent = it ? 'Edit Update' : 'New Update';
+  _fxEl('fxTitle').textContent = it ? 'Edit update' : 'New update';
   _fxEl('fxT').value     = it ? (it.title || '') : '';
   _fxEl('fxD').value     = it ? (it.details || '') : '';
   _fxEl('fxDate').value  = it ? (it.event_date || _feedOffset(0)) : _feedOffset(0);
@@ -4890,6 +5070,10 @@ async function fxSave(status){
   if(!faIsAdmin()){ showToast('Only a program director can change this.'); return; }
   var it = fxCollect(status);
   if(!it.title){ _fxEl('fxT').focus(); showToast('Enter a title.'); return; }
+  if((it.audience_type === 'intern' || it.audience_type === 'rotation') && !it.audience_id){   /* PVX-N560: it went to every intern */
+    var ae = _fxEl('fxAudErr'); if(!ae){ ae = document.createElement('p'); ae.id = 'fxAudErr'; ae.setAttribute('role', 'alert'); _fxEl('fxAudId').closest('.fx-f').appendChild(ae); }
+    ae.hidden = false; ae.textContent = it.audience_type === 'intern' ? 'Choose an intern.' : 'Choose a rotation.';
+    var ap = document.getElementById('pvxAudPick'); (it.audience_type === 'intern' && ap ? ap : _fxEl('fxAudId')).focus(); return; }
   faDirty(true);
   var r = await feedWrite(it, FX_ID ? 'update' : 'insert');
   if(r && r.error){ showToast('Not saved. ' + (r.error.message || 'Save rejected')); faDirty(false); return; }
@@ -4901,13 +5085,17 @@ async function fxSave(status){
 }
 async function fxDelete(){
   if(!faIsAdmin()) return;
-  if(!FX_DEL_ARM){ FX_DEL_ARM = true; _fxEl('fxConfirm').style.display = 'block'; return; }
+  if(!FX_ID) return;   /* PVX-N562: no second press; Undo follows */
+  var pvxGone = (FEED_CACHE || []).filter(function(x){ return x.id === FX_ID; })[0]; pvxGone = pvxGone ? JSON.parse(JSON.stringify(pvxGone)) : null;   /* PVX-N553: kept for Undo */
   var r = await feedWrite({ id:FX_ID }, 'delete');
   if(r && r.error){ showToast('Not saved. ' + (r.error.message || 'Delete rejected')); return; }
   await feedFetch();
   renderFeed();
   fxClose();
-  showToast('Update deleted');
+  if(pvxGone && window.PvxUndo){ var back = { id: null };
+    PvxUndo.add('Update deleted', async function(){ var c = JSON.parse(JSON.stringify(pvxGone)); var w = await feedWrite(c, 'insert'); back.id = (w && w.data && w.data.id) || c.id; await feedFetch(); renderFeed(); },
+                                  async function(){ if(back.id){ await feedWrite({ id: back.id }, 'delete'); await feedFetch(); renderFeed(); } });
+  } else showToast('Update deleted');
 }
 async function faQuickDelete(id){ fxOpen(id); }
 
@@ -5040,7 +5228,7 @@ async function doLogin(e) {
   const errEl = document.getElementById('loginError');
   errEl.textContent = 'Signing in…';
   const { data, error } = await sb.auth.signInWithPassword({ email: email, password: p });
-  if(error){ errEl.textContent = error.message || 'Incorrect email or password'; return false; }
+  if(error){ errEl.textContent = pvxN547Why(error.message); return false; }
   CURRENT_USER = data.user;
   IS_ADMIN = ADMIN_EMAILS.includes((CURRENT_USER.email || '').toLowerCase());
   try{ initFeed(); }catch(e){ console.warn('feed', e); }
@@ -5119,9 +5307,9 @@ document.getElementById('profileWallpaperInput').addEventListener('change', func
 // ══ SGVP AI WELCOME SCREEN ══
 function getGreeting() {
   const h = new Date().getHours();
-  if(h >= 5 && h < 12) return 'Good Morning';
-  if(h >= 12 && h < 17) return 'Good Afternoon';
-  return 'Good Evening';
+  if(h >= 5 && h < 12) return 'Good morning';
+  if(h >= 12 && h < 17) return 'Good afternoon';
+  return 'Good evening';
 }
 function welcomeTodayStr() {
   const n = new Date();
@@ -5521,8 +5709,8 @@ window.addEventListener('load', () => {
   }
 
   /* PVX-N219: the built-in schedule (one for every SGVP page); saved entries count only under the Monday start dates */
-  var BUILTIN = {"em1":{"2026-07-06":"BK","2026-08-10":"RE","2026-09-14":"SH","2026-10-19":"KW","2026-11-23":"MP","2027-01-04":"LIU|MP","2027-02-08":"KW","2027-03-15":"BK","2027-04-19":"","2027-05-24":"","2026-03-16":"","2026-04-20":"","2026-05-25":"JH"},"em2":{"2026-07-06":"JH","2026-08-10":"BK","2026-09-14":"JH","2026-10-19":"AV|SH","2026-11-23":"JH|RE","2027-01-04":"","2027-02-08":"","2027-03-15":"KW","2027-04-19":"SH","2027-05-24":"KW","2026-03-16":"","2026-04-20":"","2026-05-25":""},"im":{"2026-07-06":"RE","2026-08-10":"KW","2026-09-14":"MP","2026-10-19":"LIU","2026-11-23":"SH","2027-01-04":"AV","2027-02-08":"BK","2027-03-15":"LIU","2027-04-19":"LIU","2027-05-24":"MP","2026-03-16":"JH","2026-04-20":"AV","2026-05-25":""},"surg":{"2026-07-06":"KW","2026-08-10":"JH","2026-09-14":"AV","2026-10-19":"RE","2026-11-23":"BK","2027-01-04":"SH","2027-02-08":"","2027-03-15":"MP","2027-04-19":"KW","2027-05-24":"","2026-03-16":"AV","2026-04-20":"","2026-05-25":"RE"},"neuro":{"2026-07-06":"SH|VREC","2026-08-10":"MP","2026-09-14":"KW","2026-10-19":"BK","2026-11-23":"AV","2027-01-04":"RE|JH","2027-02-08":"SH","2027-03-15":"VREC","2027-04-19":"VREC","2027-05-24":"BK","2026-03-16":"","2026-04-20":"","2026-05-25":""},"onco":{"2026-07-06":"AV","2026-08-10":"SH","2026-09-14":"RE","2026-10-19":"JH","2026-11-23":"KW","2027-01-04":"BK","2027-02-08":"MP","2027-03-15":"SH","2027-04-19":"MP","2027-05-24":"SH","2026-03-16":"","2026-04-20":"","2026-05-25":""},"gp":{"2026-07-06":"","2026-08-10":"","2026-09-14":"BK","2026-10-19":"MP","2026-11-23":"","2027-01-04":"KW","2027-02-08":"","2027-03-15":"","2027-04-19":"","2027-05-24":"","2026-03-16":"RE","2026-04-20":"JH","2026-05-25":"AV"},"elec":{"2026-07-06":"MP","2026-08-10":"AV","2026-09-14":"","2026-10-19":"","2026-11-23":"","2027-01-04":"","2027-02-08":"","2027-03-15":"","2027-04-19":"BK","2027-05-24":"","2026-03-16":"","2026-04-20":"RE","2026-05-25":""}}, STARTS = ["2026-03-16", "2026-04-20", "2026-05-25", "2026-07-06", "2026-08-10", "2026-09-14", "2026-10-19", "2026-11-23", "2027-01-04", "2027-02-08", "2027-03-15", "2027-04-19", "2027-05-24"];
-  function pvxMerged(saved){ var out=JSON.parse(JSON.stringify(BUILTIN)); Object.keys(saved||{}).forEach(function(sid){ out[sid]=out[sid]||{}; Object.keys(saved[sid]||{}).forEach(function(dt){ if(STARTS.indexOf(dt)>=0) out[sid][dt]=saved[sid][dt]; }); }); return out; }
+  var BUILTIN = {"em1":{"2026-07-06":"BK","2026-08-10":"RE","2026-09-14":"SH","2026-10-19":"KW","2026-11-23":"MP","2027-01-04":"MP","2027-02-08":"KW","2027-03-15":"BK","2027-04-19":"","2027-05-24":"","2026-03-16":"","2026-04-20":"","2026-05-25":"JH"},"em2":{"2026-07-06":"JH","2026-08-10":"BK","2026-09-14":"JH","2026-10-19":"AV|SH","2026-11-23":"JH|RE","2027-01-04":"","2027-02-08":"","2027-03-15":"KW","2027-04-19":"SH","2027-05-24":"KW","2026-03-16":"","2026-04-20":"","2026-05-25":""},"im":{"2026-07-06":"RE","2026-08-10":"KW","2026-09-14":"MP","2026-10-19":"","2026-11-23":"SH","2027-01-04":"AV","2027-02-08":"BK","2027-03-15":"","2027-04-19":"","2027-05-24":"MP","2026-03-16":"JH","2026-04-20":"AV","2026-05-25":""},"surg":{"2026-07-06":"KW","2026-08-10":"JH","2026-09-14":"AV","2026-10-19":"RE","2026-11-23":"BK","2027-01-04":"SH","2027-02-08":"","2027-03-15":"MP","2027-04-19":"KW","2027-05-24":"","2026-03-16":"AV","2026-04-20":"","2026-05-25":"RE"},"neuro":{"2026-07-06":"SH|VREC","2026-08-10":"MP","2026-09-14":"KW","2026-10-19":"BK","2026-11-23":"AV","2027-01-04":"RE|JH","2027-02-08":"SH","2027-03-15":"VREC","2027-04-19":"VREC","2027-05-24":"BK","2026-03-16":"","2026-04-20":"","2026-05-25":""},"onco":{"2026-07-06":"AV","2026-08-10":"SH","2026-09-14":"RE","2026-10-19":"JH","2026-11-23":"KW","2027-01-04":"BK","2027-02-08":"MP","2027-03-15":"SH","2027-04-19":"MP","2027-05-24":"SH","2026-03-16":"","2026-04-20":"","2026-05-25":""},"gp":{"2026-07-06":"","2026-08-10":"","2026-09-14":"BK","2026-10-19":"MP","2026-11-23":"","2027-01-04":"KW","2027-02-08":"","2027-03-15":"","2027-04-19":"","2027-05-24":"","2026-03-16":"RE","2026-04-20":"JH","2026-05-25":"AV"},"elec":{"2026-07-06":"MP","2026-08-10":"AV","2026-09-14":"","2026-10-19":"","2026-11-23":"","2027-01-04":"","2027-02-08":"","2027-03-15":"","2027-04-19":"BK","2027-05-24":"","2026-03-16":"","2026-04-20":"RE","2026-05-25":""}}, STARTS = ["2026-03-16", "2026-04-20", "2026-05-25", "2026-07-06", "2026-08-10", "2026-09-14", "2026-10-19", "2026-11-23", "2027-01-04", "2027-02-08", "2027-03-15", "2027-04-19", "2027-05-24"];
+  function pvxMerged(saved){ var out=JSON.parse(JSON.stringify(BUILTIN)); Object.keys(saved||{}).forEach(function(sid){ out[sid]=out[sid]||{}; Object.keys(saved[sid]||{}).forEach(function(dt){ if(STARTS.indexOf(dt)>=0) out[sid][dt]=String(saved[sid][dt]||'').split('|').filter(function(x){return x.trim()!=='LIU';}).join('|'); }); }); return out; }
   function start(){
     wireFullScheduleLink();
     guardRestore();
@@ -5649,7 +5837,7 @@ window.addEventListener('load', () => {
   function themeColor() {
     var m = document.querySelector('meta[name="theme-color"]');
     if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); }
-    m.content = document.body && !document.body.classList.contains('dark') ? '#F2F4F8' : '#0A1222';
+    m.content = document.body && !document.body.classList.contains('dark') ? '#FFFFFF' : '#0D1730';   /* PVX-N541: the top bar's colour (Brand n493) */
   }
 
   /* ---------- 3. anything clickable is a real button ---------- */
@@ -6045,6 +6233,800 @@ html body.dark #saveBtn:hover{background-color:#196B4C!important}
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', run); else run();
   window.addEventListener('load', run);
+})();
+</script>
+<!-- PVX-N541 · SGVP against HIG Branding, Color, Dark Mode (Dec 10 2026) -->
+<style id="pvx-n541-css">
+/* PVX-N541 - HIG Color (Dec 10 2026): the sub-bar was drawn at 97 % opacity, which took its labels under 7:1 with Increase
+   Contrast (and the profile's title under 4.5:1); it is drawn solid */
+html body #pvxSubnav.subnav{opacity:1}
+
+/* Primary buttons follow Brand §3: dark ink on the bright cyan in dark, white on deep teal
+   in light, never white on the bright cyan (2.2:1). */
+html body.dark .pvx-ask-go{background:#38BDD2!important;color:#03242C!important}
+html body:not(.dark) .pvx-ask-go{background:#137E99!important;color:#fff!important}
+html body:not(.dark) .pvx-ask-go:hover{background:#0F6B82!important}
+@media (prefers-contrast:more){html body:not(.dark) .pvx-ask-go{background:#0C5E72!important}html body:not(.dark) .pvx-ask-go:hover{background:#0A5568!important}}
+/* text faded with opacity fell under 4.5:1 (the plan's LIU dates 3.2:1, past holidays 2.9:1): full strength, and past holidays
+   say "past" with the muted ink instead of a fade */
+html body .pvx-liu-d:not(.pvx-off){opacity:1}
+html body .pvx-ho.is-past{opacity:1}
+html body .pvx-ho.is-past,html body .pvx-ho.is-past *{color:var(--text-muted)!important}
+
+html body.dark .fa-btn.is-primary{background:#38BDD2!important;color:#03242C!important;border-color:transparent!important}
+html body.dark .fa-btn.is-primary:hover{background:#4FC6D8!important;color:#03242C!important}
+html body:not(.dark) .fa-btn.is-primary{background:#137E99!important;color:#fff!important;border-color:transparent!important}
+html body:not(.dark) .fa-btn.is-primary:hover{background:#0F6B82!important;color:#fff!important}
+/* the cyan is for what you press and for status; static figures take the primary ink */
+html body .hero-prog-bar-label span{color:var(--text-primary)!important}
+/* muted text that was also faded with opacity (time-off footers, feed dates, the empty feed, mentor status 3.0-4.4:1; the
+   sub-bar 4.35:1 in light): the muted ink alone, which reads at 4.5:1 */
+html body .tox-foot,html body .feed-date,html body .feed-empty,html body .qh-status{opacity:1}
+/* Increase Contrast: white text on the coloured fills reaches 7:1 (deeper teal, coral and green) */
+@media (prefers-contrast:more){
+  html body:not(.dark) .fa-btn.is-primary{background:#0C5E72!important}
+  html body:not(.dark) .fa-btn.is-primary:hover{background:#0A5568!important}
+  html body #editBanner{background-color:#983828!important}
+  html body.dark #saveBtn{background-color:#135E42!important}
+  html body.dark #saveBtn:hover{background-color:#104F37!important}
+}
+</style>
+<!-- PVX-N542 · SGVP against HIG Icons, Layout, Materials (Dec 11 2026) -->
+<style id="pvx-n542-css">
+/* PVX-N542 - HIG Icons and Layout (Dec 11 2026) */
+html body .pvx-n542-sym{width:1em;height:1em;vertical-align:-.125em;flex:none}
+html body .status-chip.current .pvx-n542-sym{width:.92em;height:.92em;vertical-align:-.1em}
+/* page titles hold about a tenth of the window per line, so with larger text words stay whole (and never overflow their card) */
+html body .hero-title,html body .hero-h1,html body .page-title,html body .hero-name{overflow-wrap:break-word;word-break:normal;hyphens:manual}
+
+html body .hero-name{font-size:min(2.125rem,10vw)}
+</style>
+<script id="pvx-n542">
+/* PVX-N542 - HIG Icons (Dec 11 2026): typed characters that stood in for symbols become the suite's symbols: the plan's
+   "‹" "›" scroll buttons (chevron.left / chevron.right, at the Bold label weight 2.25) and the current block's "●" (a filled
+   circle). Re-drawn plans get them too. */
+(function(){
+  var NS='http://www.w3.org/2000/svg';
+  function sym(d, fill, sw){ var s=document.createElementNS(NS,'svg'); s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('aria-hidden','true');
+    s.setAttribute('class','pvx-n542-sym'); s.setAttribute('fill',fill?'currentColor':'none'); if(!fill){ s.setAttribute('stroke','currentColor'); s.setAttribute('stroke-width',sw); s.setAttribute('stroke-linecap','round'); s.setAttribute('stroke-linejoin','round'); }
+    s.innerHTML=d; return s; }
+  function chars(root){
+    (root||document).querySelectorAll('.pvx-pn > span, .status-chip.current').forEach(function(el){
+      if(el.querySelector('.pvx-n542-sym')) return; var t=el.textContent.trim();
+      if(t==='‹'||t==='›'){ el.textContent=''; el.appendChild(sym(t==='‹'?'<path d="M15 5l-7 7 7 7"/>':'<path d="M9 5l7 7-7 7"/>', false, 2.25)); }
+      else if(t==='●'){ el.textContent=''; el.appendChild(sym('<circle cx="12" cy="12" r="8.5"/>', true)); }
+    }); }
+  var T=0; function run(){ T=0; try{ chars(); }catch(e){} }
+  function soon(){ if(!T) T=requestAnimationFrame(run); }
+  function start(){ run(); try{ new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ if(ms[i].type==='childList'){ soon(); return; } } }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
+    window.addEventListener('load', soon); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', start); else start();
+  window.pvxN542={run:run};
+})();
+</script>
+<!-- PVX-N543 · SGVP against HIG Motion, Privacy, SF Symbols (Dec 11 2026) -->
+<script id="pvx-n543">
+/* PVX-N543 - HIG Privacy (Dec 11 2026): writing fields don't go into the browser's form history, so on a shared computer what one
+   person typed (a time-off reason, the admin-only note) isn't offered to the next. Sign-in fields keep their own setting. */
+(function(){
+  function off(root){ (root||document).querySelectorAll('textarea,input:not([type]),input[type=text],input[type=url],input[type=search]').forEach(function(f){
+    if(!f.hasAttribute('autocomplete')) f.setAttribute('autocomplete','off'); }); }
+  function start(){ off(); try{ new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++) if(ms[i].addedNodes.length){ off(); return; } }).observe(document.body,{childList:true,subtree:true}); }catch(e){} }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
+})();
+</script>
+<!-- PVX-N544 · SGVP against HIG Typography, Writing, Charting data (Dec 11 2026) -->
+<style id="pvx-n544-css">
+/* PVX-N544 - HIG Charting data: the trend's waiting note */
+/* PVX-N544 - HIG Typography: with larger text the case log's trend moves under the count instead of being squeezed off the
+   card, and its footer values wrap instead of being cut ("Today • 1…"); at the normal size nothing moves */
+.cl-top{flex-wrap:wrap}
+.cl-chart{min-width:min(100%,9rem)}
+.cl-fval{white-space:normal}
+.pvx-cl-wait{height:100%;display:flex;align-items:center;justify-content:center;text-align:center;font-size:0.75rem;line-height:1.35;color:var(--text-secondary);padding:0 6px}
+</style>
+<script id="pvx-n544">
+/* PVX-N544 - HIG Typography (Dec 11 2026): icons beside text grow with the text (up to 1.5 times), like the text itself.
+   Every icon of 8-32 pt is sized in text units from its size at load: the same at the normal size, growing with the text up
+   to 1.5 times (icons that already grew with the text now stop at 1.5 times too). The shared top bar and the sub-nav stay
+   as they are (like tab bars). */
+(function(){
+  /* sizes go in a style sheet keyed by a data attribute, not in style attributes, so the page's own watchers (they react to
+     class and style changes) aren't woken, and the text size is never changed to measure; the measured size already includes
+     any shrinking, so a sized icon doesn't shrink further */
+  var st = document.createElement('style'), rules = {};
+  document.head.appendChild(st);
+  function mark(el, x, y){
+    var k = x.toFixed(2) + 'x' + y.toFixed(2);
+    if(!rules[k]){ rules[k] = 1; st.textContent += '[data-pvx-ic="' + k + '"]{width:min(' + (x/16).toFixed(4) + 'rem,' + (x*1.5).toFixed(2) + 'px)!important;height:min(' + (y/16).toFixed(4) + 'rem,' + (y*1.5).toFixed(2) + 'px)!important;flex-shrink:0!important}\n'; }
+    el.setAttribute('data-pvx-ic', k);
+  }
+  var done = new WeakSet(), SKIP = '#pvxTopnav,#pvxSubnav,.subnav,.seg,.pvx-n544-fixed';
+  function grow(){
+    /* sizes from layout, not the screen: an opening animation may be scaling an icon at this moment */
+    var box = function(s){ var c = getComputedStyle(s); return {width: parseFloat(c.width) || 0, height: parseFloat(c.height) || 0}; };
+    var R = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    [].forEach.call(document.querySelectorAll('svg'), function(s){
+      if(done.has(s) || s.closest(SKIP) || !s.getBoundingClientRect().width) return;
+      done.add(s);
+      var r = box(s), w = r.width, h = r.height;
+      /* with a larger system text size at load, an icon that already follows the text measures larger than its design size;
+         its design size is the one that comes out whole (icons are drawn at whole points) */
+      if(R !== 16){ var d = w * 16 / R; if(Math.abs(d - Math.round(d)) < 0.02 && Math.abs(w - Math.round(w)) > 0.02){ w = d; h = h * 16 / R; } }
+      if(w < 8 || w > 32 || h < 8 || h > 32) return;     /* decorative art and pictures stay as they are */
+      var p = s.parentElement, pr = p && box(p);
+      mark(s, w, h);
+      /* a wrapper sized to the icon grows with it */
+      if(p && p.children.length === 1 && Math.abs(pr.width - w) < 1 && Math.abs(pr.height - h) < 1 && !p.textContent.trim()) mark(p, w, h);
+    });
+  }
+  var t; function soon(){ clearTimeout(t); t = setTimeout(grow, 160); }
+  function start(){ grow(); try{ new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++) if(ms[i].addedNodes.length){ soon(); return; } }).observe(document.body,{childList:true,subtree:true}); }catch(e){} }
+  if(document.readyState === 'complete') setTimeout(start, 400); else window.addEventListener('load', function(){ setTimeout(start, 400); });
+})();
+
+/* PVX-N544 - HIG Charting data (Dec 11 2026): the profile's bars are progress bars with names and values for VoiceOver, like
+   the Overview's group bars; the ring repeats the internship bar, so VoiceOver reads the bar once. */
+(function(){
+  function pct(f){ var w = f && f.style.width; var n = parseFloat(w); return isNaN(n) ? 0 : Math.max(0, Math.min(100, Math.round(n))); }
+  function txt(el){ return el ? el.textContent.replace(/\s+/g, ' ').trim() : ''; }
+  function bar(track, fill, label, valuetext){
+    if(!track) return;
+    track.setAttribute('role', 'progressbar'); track.setAttribute('aria-label', label);
+    track.setAttribute('aria-valuemin', '0'); track.setAttribute('aria-valuemax', '100');
+    var v = pct(fill); track.setAttribute('aria-valuenow', String(v));
+    track.setAttribute('aria-valuetext', v + ' percent' + (valuetext ? ', ' + valuetext : ''));
+  }
+  function key(k){ return txt(document.querySelector('[data-key="' + k + '"]')); }
+  function refresh(){
+    var wk = key('currentWeek'), tot = key('totalWeeks');
+    bar(document.querySelector('.hero-prog-bar'), document.getElementById('heroProgFill'), 'Internship progress', wk && tot ? 'week ' + wk + ' of ' + tot : '');
+    var ring = document.querySelector('.prog-ring'); if(ring) ring.setAttribute('aria-hidden', 'true');
+    var c = key('casesLogged'), t = key('caseTarget');
+    bar(document.querySelector('.cl-track'), document.getElementById('caseProgressBar'), 'Cases toward the target', c && t ? c + ' of ' + t + ' cases' : '');
+    document.querySelectorAll('.tox-row').forEach(function(r){
+      /* these bars show what is left */
+      bar(r.querySelector('.tox-track'), r.querySelector('.tox-fill'), txt(r.querySelector('.tox-name')) + ' left', [txt(r.querySelector('.tox-rem')), txt(r.querySelector('.tox-foot'))].filter(Boolean).join(', '));
+    });
+  }
+  var t; function soon(){ clearTimeout(t); t = setTimeout(refresh, 120); }
+  function start(){ refresh();
+    try{ var mo = new MutationObserver(soon);
+      document.querySelectorAll('#heroProgFill,#caseProgressBar,.tox-fill').forEach(function(f){ mo.observe(f, {attributes:true, attributeFilter:['style']}); });
+      document.querySelectorAll('.hero-prog-bar-label,.cl-top,.tox-list,.cl-foot').forEach(function(n){ mo.observe(n, {childList:true, characterData:true, subtree:true}); });
+    }catch(e){} }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+<!-- PVX-N545 · SGVP against HIG Collaboration and sharing, Drag and drop, Entering data (Dec 13 2026) -->
+<style id="pvx-n545-css">
+/* PVX-N545 - HIG Drag and drop / Entering data */
+body.fa-editing .feed-row:focus-within .fr-tools{opacity:1}
+@media (pointer:coarse){body.fa-editing .feed-row .fr-tools{opacity:1}}
+.pvx-mv{appearance:none;border:0;background:none;color:var(--text-secondary);width:32px;height:32px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
+.pvx-mv:hover{background:var(--border-subtle,rgba(127,127,127,.12));color:var(--text-primary)}
+.pvx-mv:disabled{opacity:.3;cursor:default}
+.pvx-mv svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pvx-fe{display:none;margin-top:6px;font-size:0.75rem;line-height:1.35;color:#C0392B}
+body.dark .pvx-fe{color:#FF8A80}
+.pvx-fe.on{display:block}
+.fx-in[aria-invalid="true"]{border-color:#C0392B!important}
+body.dark .fx-in[aria-invalid="true"]{border-color:#FF8A80!important}
+.fa-btn:disabled{opacity:.45;cursor:not-allowed}
+</style>
+<script id="pvx-n545">
+/* PVX-N545 - HIG Drag and drop: the updates can be moved without dragging (Move up / Move down while editing) */
+(function(){
+  var UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>', DN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  function rows(g){ return [].slice.call(g.querySelectorAll('.feed-row')); }
+  function move(row, dir){
+    var g = row.closest('.feed-group'); if(!g) return;
+    var list = rows(g), i = list.indexOf(row), j = i + dir; if(j < 0 || j >= list.length) return;
+    if(dir < 0) g.insertBefore(row, list[j]); else g.insertBefore(list[j], row);
+    tools(); if(typeof faDirty === 'function') faDirty(true);
+    if(typeof faPersistOrder === 'function') faPersistOrder(rows(g).map(function(r){ return r.dataset.id; }));
+    var b = row.querySelector(dir < 0 ? '.pvx-mv-up' : '.pvx-mv-dn'); if(b && !b.disabled) b.focus(); else { b = row.querySelector('.pvx-mv:not(:disabled)'); if(b) b.focus(); }
+  }
+  function tools(){
+    if(typeof faIsAdmin === 'function' && !faIsAdmin()) return;
+    document.querySelectorAll('#annList .feed-group').forEach(function(g){
+      var list = rows(g);
+      list.forEach(function(r, i){
+        var t = r.querySelector('.fr-tools'); if(!t) return;
+        var name = (r.querySelector('.feed-title') || {}).textContent || 'this update';
+        var up = t.querySelector('.pvx-mv-up'), dn = t.querySelector('.pvx-mv-dn');
+        if(!up){
+          up = document.createElement('button'); up.type = 'button'; up.className = 'pvx-mv pvx-mv-up'; up.innerHTML = UP;
+          dn = document.createElement('button'); dn.type = 'button'; dn.className = 'pvx-mv pvx-mv-dn'; dn.innerHTML = DN;
+          up.addEventListener('click', function(e){ e.stopPropagation(); move(r, -1); });
+          dn.addEventListener('click', function(e){ e.stopPropagation(); move(r, 1); });
+          t.insertBefore(dn, t.firstChild); t.insertBefore(up, t.firstChild);
+        }
+        up.setAttribute('aria-label', 'Move “' + name.trim() + '” up'); up.title = 'Move up';
+        dn.setAttribute('aria-label', 'Move “' + name.trim() + '” down'); dn.title = 'Move down';
+        up.disabled = i === 0; dn.disabled = i === list.length - 1;
+      });
+    });
+  }
+  if(typeof window.renderFeed === 'function'){ var _r = window.renderFeed; window.renderFeed = function(){ var x = _r.apply(this, arguments); try{ tools(); }catch(e){} return x; }; }
+  document.addEventListener('DOMContentLoaded', tools); setTimeout(tools, 1500);
+})();
+
+/* PVX-N545 - HIG Entering data: required fields keep their buttons unavailable until filled; problems are said beside the field
+   as they happen; the end date can't be before the start; a time is read as written; one intern is chosen from the class. */
+(function(){
+  var INTERNS = [['alexa-vander-ploeg','Alexa Vander Ploeg'],['benjamin-kerns','Benjamin Kerns'],['jordan-hanson','Jordan Hanson'],['kristi-wenger','Kristi Wenger'],
+                 ['marissa-peck','Marissa Peck'],['rachel-eberle','Rachel Eberle'],['sarah-herron','Sarah Herron']];
+  var SERVICES = ['Emergency Medicine I','Emergency Medicine II','Internal Medicine','Surgery','Neurology','Oncology','General Practice'];
+  var $ = function(id){ return document.getElementById(id); };
+  function errFor(input, id){
+    var e = $(id); if(e) return e;
+    e = document.createElement('div'); e.className = 'pvx-fe'; e.id = id; e.setAttribute('role', 'alert');
+    input.insertAdjacentElement('afterend', e);
+    var d = (input.getAttribute('aria-describedby') || '').split(' ').filter(Boolean); d.push(id); input.setAttribute('aria-describedby', d.join(' '));
+    return e;
+  }
+  function say(input, id, msg){ var e = errFor(input, id); e.textContent = msg || ''; e.classList.toggle('on', !!msg); if(msg) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid'); }
+  /* time: "1415", "2:15pm", "14:15", "2 pm" -> "2:15 PM" */
+  function readTime(v){
+    v = String(v || '').trim(); if(!v) return '';
+    var m = v.replace(/\./g, '').match(/^(\d{1,2})(?::?(\d{2}))?\s*([ap])?\.?\s*m?$/i); if(!m) return null;
+    var h = +m[1], mi = m[2] ? +m[2] : 0, ap = m[3] ? m[3].toLowerCase() : '';
+    if(mi > 59) return null;
+    if(ap){ if(h < 1 || h > 12) return null; if(ap === 'p' && h < 12) h += 12; if(ap === 'a' && h === 12) h = 0; }
+    else if(h > 23) return null;
+    var H = h % 12 || 12; return H + ':' + (mi < 10 ? '0' : '') + mi + ' ' + (h < 12 ? 'AM' : 'PM');
+  }
+  function fxCheck(touch){
+    var t = $('fxT'), tm = $('fxTime'); if(!t) return true;
+    var okT = !!t.value.trim(), okTm = !tm || readTime(tm.value) !== null;
+    if(touch === 'fxT' || touch === 'all') say(t, 'fxT-err', okT ? '' : 'Enter a title for the update.');
+    if(tm && (touch === 'fxTime' || touch === 'all')) say(tm, 'fxTime-err', okTm ? '' : 'Use a time like 2:15 PM.');
+    ['fxPub', 'fxDraft'].forEach(function(id){ var b = $(id); if(b) b.disabled = !(okT && okTm); });
+    return okT && okTm;
+  }
+  function toCheck(touch){
+    var s = $('toStart'), e = $('toEnd'); if(!s) return true;
+    if(e) e.min = s.value || '';
+    var okS = !!s.value, okE = !e || !e.value || !s.value || e.value >= s.value;
+    if(touch === 'toStart' || touch === 'all') say(s, 'toStart-err', okS ? '' : 'Choose the date you’d like off.');
+    if(e && (touch === 'toEnd' || touch === 'toStart' || touch === 'all')) say(e, 'toEnd-err', okE ? '' : 'The end date can’t be before the requested date.');
+    var b = $('toSaveBtn'); if(b) b.disabled = !(okS && okE);
+    return okS && okE;
+  }
+  /* audience: one intern is a choice; a rotation is suggested from the services */
+  function audPick(){
+    var inp = $('fxAudId'), aud = $('fxAud'); if(!inp || !aud) return;
+    var sel = $('pvxAudPick');
+    if(!sel){
+      sel = document.createElement('select'); sel.className = 'fx-sel'; sel.id = 'pvxAudPick';
+      sel.innerHTML = '<option value="">Choose an intern</option>' + INTERNS.map(function(x){ return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('');
+      sel.addEventListener('change', function(){ inp.value = sel.value; });
+      inp.insertAdjacentElement('afterend', sel);
+      var dl = document.createElement('datalist'); dl.id = 'pvxSvcList'; dl.innerHTML = SERVICES.map(function(s){ return '<option value="' + s + '">'; }).join('');
+      document.body.appendChild(dl);
+      var lab = document.querySelector('label[for="fxAudId"]'); if(lab) lab.setAttribute('for', 'pvxAudPick');
+    }
+    var intern = aud.value === 'intern';
+    sel.hidden = !intern; inp.hidden = intern;
+    var lab2 = document.querySelector('label[for="pvxAudPick"],label[for="fxAudId"]'); if(lab2) lab2.setAttribute('for', intern ? 'pvxAudPick' : 'fxAudId');
+    if(intern){ sel.disabled = false; sel.value = INTERNS.some(function(x){ return x[0] === inp.value; }) ? inp.value : ''; if(sel.value !== inp.value) inp.value = sel.value; }
+    if(aud.value === 'rotation') inp.setAttribute('list', 'pvxSvcList'); else inp.removeAttribute('list');
+  }
+  function wrap(name, after){ if(typeof window[name] !== 'function') return; var f = window[name]; window[name] = function(){ var r = f.apply(this, arguments); try{ after.apply(this, arguments); }catch(e){} return r; }; }
+  function guard(name, check){ if(typeof window[name] !== 'function') return; var f = window[name]; window[name] = function(){ if(!check('all')) return; return f.apply(this, arguments); }; }
+  function start(){
+    var t = $('fxT'), tm = $('fxTime'), s = $('toStart'), e = $('toEnd');
+    if(t) t.addEventListener('input', function(){ fxCheck('fxT'); });
+    if(tm){ tm.addEventListener('input', function(){ fxCheck(''); if(readTime(tm.value) !== null) say(tm, 'fxTime-err', ''); });
+            tm.addEventListener('blur', function(){ var v = readTime(tm.value); if(v) tm.value = v; fxCheck('fxTime'); }); }
+    if(s) s.addEventListener('change', function(){ toCheck('toStart'); });
+    if(e) e.addEventListener('change', function(){ toCheck('toEnd'); });
+    wrap('fxOpen', function(){ ['fxT-err', 'fxTime-err'].forEach(function(id){ var x = $(id); if(x){ x.classList.remove('on'); } });
+      [t, tm].forEach(function(x){ if(x) x.removeAttribute('aria-invalid'); }); fxCheck(''); audPick(); });
+    wrap('fxAudChanged', audPick);
+    wrap('toResetForm', function(){ ['toStart-err', 'toEnd-err'].forEach(function(id){ var x = $(id); if(x) x.classList.remove('on'); });
+      [s, e].forEach(function(x){ if(x) x.removeAttribute('aria-invalid'); }); toCheck(''); });
+    wrap('toOpen', function(){ ['toStart-err', 'toEnd-err'].forEach(function(id){ var x = $(id); if(x) x.classList.remove('on'); }); toCheck(''); });
+    guard('fxSave', function(k){ if(tm){ var v = readTime(tm.value); if(v) tm.value = v; } return fxCheck(k); });
+    guard('toSave', toCheck);
+    fxCheck(''); toCheck(''); audPick();
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+</script>
+<!-- PVX-N546 · SGVP against HIG Feedback, File management, Going full screen (Dec 14 2026) -->
+<script id="pvx-n546">
+/* PVX-N546 - HIG Feedback / File management: ending editing keeps the changes; leaving with changes not yet kept asks first */
+(function(){
+  var dirty = false;
+  window.pvxN546 = { dirty: function(){ return dirty; } };
+  function editing(){ return typeof editMode !== 'undefined' && !!editMode; }
+  function mark(e){ if(!editing()) return; var t = e.target; if(t && (t.isContentEditable || (t.closest && t.closest('[contenteditable="true"]')) || t.type === 'file')) dirty = true; }
+  document.addEventListener('input', mark, true); document.addEventListener('change', mark, true);
+  window.addEventListener('beforeunload', function(e){ if(dirty && editing()){ e.preventDefault(); e.returnValue = ''; return ''; } });
+  function wrap(name, fn){ if(typeof window[name] !== 'function') return; var f = window[name]; window[name] = function(){ return fn.call(this, f, arguments); }; }
+  wrap('saveAll', function(f, a){ dirty = false; return f.apply(this, a); });
+  wrap('toggleEditMode', function(f, a){ if(editing() && dirty){ return window.saveAll(); } return f.apply(this, a); });
+})();
+</script>
+<!-- PVX-N547 · SGVP against HIG Launching, Loading, Managing accounts (Dec 14 2026) -->
+<script id="pvx-n547">
+/* PVX-N547 - HIG Managing accounts: sign-in problems in words, not Firebase codes */
+function pvxN547Why(m){
+  m = String(m || '');
+  if (/too-many-requests/.test(m)) return 'Too many tries. Wait a few minutes, then try again.';
+  if (/network|unavailable/.test(m)) return 'Can’t reach the sign-in service. Check your connection, then try again.';
+  if (/user-disabled/.test(m)) return 'This account is turned off. Ask the program director.';
+  if (/invalid-email|missing-email/.test(m)) return 'Enter a full email address, like name@vca.com.';
+  if (/missing-password/.test(m)) return 'Enter your password.';
+  return 'That email and password don’t match. Check them and try again.';
+}
+
+/* PVX-N547 - HIG Managing accounts: signed out, the top bar's button reads "Sign in" and leads to a sign-in */
+(function(){
+  var d = document.documentElement, state = 'unknown', BACK = 'pvx_sgvp_back';
+  var DOOR_IN = '<svg viewBox="0 0 24 24"><g class="door-glyph"><path d="M13.8 5.3h3.1A2.1 2.1 0 0 1 19 7.4v9.2a2.1 2.1 0 0 1-2.1 2.1h-3.1"/></g><g class="exit-arrow"><path d="M9.6 8.7 13 12l-3.4 3.3"/><path d="M5 12h8"/></g></svg>';
+  function btn(){ return document.getElementById('logoutBtn'); }
+  function known(){ d.classList.add('pvx-auth-known'); }
+  function ownSignIn(){
+    var g = document.querySelector('.pvx-si input[name=email]');                 /* the Overview */
+    if (g) { g.focus(); return true; }
+    var o = document.getElementById('loginOverlay');                             /* a profile */
+    if (o && typeof window.showLogin === 'function') { window.showLogin(); setTimeout(function(){ var u = document.getElementById('loginUser'); if (u) u.focus(); }, 30); return true; }
+    return false;
+  }
+  window.pvxN547SignIn = function(){
+    if (ownSignIn()) return;
+    try { sessionStorage.setItem(BACK, JSON.stringify({ p: location.pathname + location.search + location.hash, t: Date.now() })); } catch (e) {}
+    location.assign('/sgvp/');
+  };
+  function paint(){
+    var b = btn(); if (!b) return;
+    if (state === 'out') {
+      var lab = b.querySelector('.logout-label');
+      if (!b.dataset.pvxN547) { b.dataset.pvxN547 = '1'; var ic = b.querySelector('.logout-icon'); if (ic) { b.dataset.pvxN547Icon = ic.innerHTML; ic.innerHTML = DOOR_IN; } }
+      if (lab && lab.textContent !== 'Sign in') lab.outerHTML = '<span class="logout-label">Sign in</span>';
+      b.setAttribute('aria-label', 'Sign in'); b.disabled = false; b.style.opacity = '';
+    } else if (b.dataset.pvxN547) {
+      var ic2 = b.querySelector('.logout-icon'); if (ic2 && b.dataset.pvxN547Icon) ic2.innerHTML = b.dataset.pvxN547Icon;
+      delete b.dataset.pvxN547; delete b.dataset.pvxN547Icon;
+      var l2 = b.querySelector('.logout-label'); if (l2 && l2.textContent === 'Sign in') l2.textContent = 'Logout';
+      if (b.getAttribute('aria-label') === 'Sign in') b.setAttribute('aria-label', 'Log out');
+    }
+  }
+  function wrapClick(){
+    var f = window.pvxLogoutClick; if (typeof f !== 'function' || f.__n547) return;
+    var g = function(){ if (state === 'out') return window.pvxN547SignIn(); return f.apply(this, arguments); }; g.__n547 = 1; window.pvxLogoutClick = g;
+  }
+  function back(){                                    /* signed in on the Overview after choosing Sign in elsewhere: go back */
+    var v = null; try { v = JSON.parse(sessionStorage.getItem(BACK) || 'null'); sessionStorage.removeItem(BACK); } catch (e) {}
+    if (v && v.p && /^\/sgvp\//.test(v.p) && Date.now() - v.t < 15 * 60 * 1000 && v.p !== location.pathname) location.replace(v.p);
+  }
+  var tries = 0, wasOut = false;
+  function watch(){
+    var a = null; try { a = window.firebase && firebase.apps && firebase.apps.length && firebase.auth ? firebase.auth() : null; } catch (e) {}
+    if (!a) { if (++tries < 60) return setTimeout(watch, 100); known(); return; }
+    a.onAuthStateChanged(function(u){
+      state = u ? 'in' : 'out'; if (!u) wasOut = true;
+      paint(); known(); setTimeout(paint, 0); setTimeout(paint, 60);
+      if (u && wasOut) back();
+    });
+  }
+  setTimeout(known, 6000);                            /* never leave the button hidden */
+  function boot(){ wrapClick(); watch(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  window.pvxN547 = { state: function(){ return state; } };
+})();
+</script>
+<!-- PVX-N548 · SGVP against HIG Managing notifications, Modality, Multitasking (Dec 15 2026) -->
+<script id="pvx-n548">
+/* PVX-N548 - the account button shows as soon as it names the person (it could stay hidden a moment after "Daniel G. / Log out" was ready) */
+(function(){
+  function on(){ var b = document.getElementById('logoutBtn'); if (b && b.querySelector('.pvx-two')) { document.documentElement.classList.add('pvx-auth-known'); return true; } return false; }
+  if (on() || !window.MutationObserver) return;
+  var b = document.getElementById('logoutBtn'); if (!b) return;
+  var mo = new MutationObserver(function(){ if (on()) mo.disconnect(); }); mo.observe(b, { childList: true, subtree: true });
+})();
+
+/* PVX-N548 - HIG Multitasking: a page left open shows today, not the day it was opened */
+(function(){
+  function key(){ var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  var day = key();
+  function shown(e){
+    if (!e || !e.getClientRects().length) return false;
+    var r = e.getBoundingClientRect(); if (r.right <= 0 || r.bottom <= 0 || r.left >= innerWidth || r.top >= innerHeight) return false;   /* a closed drawer sits off screen */
+    for (var x = e; x && x.nodeType === 1; x = x.parentElement) { var cs = getComputedStyle(x); if (cs.visibility === 'hidden' || +cs.opacity < 0.05 || cs.display === 'none') return false; }
+    return true;
+  }
+  function busy(){
+    var a = document.activeElement;
+    if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return true;
+    try { if (typeof editMode !== 'undefined' && editMode) return true; } catch (e) {}
+    try { if (window.pvxN546 && pvxN546.dirty && pvxN546.dirty()) return true; } catch (e) {}
+    var ds = document.querySelectorAll('[role=dialog][aria-modal=true],[role=alertdialog]');
+    for (var i = 0; i < ds.length; i++) { if (ds[i].closest('#loginOverlay')) continue; if (shown(ds[i]) && !ds[i].classList.contains('pvx-closed')) return true; }
+    return false;
+  }
+  function check(){
+    if (document.hidden || key() === day) return false;
+    if (busy()) return false;
+    day = key(); location.reload(); return true;
+  }
+  document.addEventListener('visibilitychange', check);
+  window.addEventListener('focus', check);
+  setInterval(check, 60000);
+  window.pvxN548Day = { check: check, busy: busy, _set: function(v){ day = v; } };
+})();
+
+/* PVX-N548 - HIG Modality: closing a form with typing in it asks first; the welcome and the note are real dialogs */
+(function(){
+  function vals(sel){ var r = document.querySelector(sel); if (!r) return ''; return [].map.call(r.querySelectorAll('input,select,textarea'), function(x){ return x.type === 'checkbox' ? (x.checked ? '1' : '0') : x.value; }).join('\u0001'); }
+  var FORMS = { fx: { scrim: '#fxScrim', fields: '#fxScrim .fx-grid', close: 'fxClose', open: 'fxOpen', saves: ['fxSave', 'fxDelete'], what: 'Discard this update?' },
+                to: { scrim: '#toScrim', fields: '#toScrim .to-form,#toScrim .fx-grid', close: 'toClose', open: 'toOpen', saves: ['toSave', 'toDelete', 'toResetForm'], what: 'Discard this request?' } };
+  function fieldsSel(f){ var a = f.fields.split(','); for (var i = 0; i < a.length; i++) if (document.querySelector(a[i])) return a[i]; return f.scrim; }
+  function snap(f){ f.base = vals(fieldsSel(f)); }
+  function dirty(f){ return f.base !== undefined && vals(fieldsSel(f)) !== f.base; }
+  function ask(f, go){
+    var sc = document.querySelector(f.scrim); if (!sc || sc.querySelector('.pvx-n548-ask')) return;
+    var back = document.activeElement;
+    var a = document.createElement('div'); a.className = 'pvx-n548-ask'; a.setAttribute('role', 'alertdialog'); a.setAttribute('aria-modal', 'true'); a.setAttribute('aria-labelledby', 'pvxN548AskT');
+    a.innerHTML = '<p id="pvxN548AskT">' + f.what + '</p><p class="pvx-n548-sub">What you typed will be lost.</p><div><button type="button" class="pvx-n548-keep">Keep editing</button><button type="button" class="pvx-n548-drop">Discard</button></div>';
+    sc.appendChild(a);
+    function done(){ a.remove(); document.removeEventListener('keydown', key, true); }
+    function key(e){ if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(); try { back && back.focus(); } catch (x) {} }
+      else if (e.key === 'Tab') { var b = a.querySelectorAll('button'), i = [].indexOf.call(b, document.activeElement); e.preventDefault(); b[(i + (e.shiftKey ? b.length - 1 : 1)) % b.length].focus(); } }
+    document.addEventListener('keydown', key, true);
+    a.querySelector('.pvx-n548-keep').onclick = function(){ done(); try { back && back.focus(); } catch (x) {} };
+    a.querySelector('.pvx-n548-drop').onclick = function(){ done(); f.base = undefined; go(); };
+    a.querySelector('.pvx-n548-keep').focus();
+  }
+  function wrap(name, fn){ var o = window[name]; if (typeof o !== 'function' || o.__n548) return; var g = function(){ return fn.call(this, o, arguments); }; g.__n548 = 1; window[name] = g; }
+  Object.keys(FORMS).forEach(function(k){
+    var f = FORMS[k], saving = 0;
+    wrap(f.open, function(o, a){ var r = o.apply(this, a); snap(f); return r; });
+    wrap(f.close, function(o, a){
+      var self = this, sc = document.querySelector(f.scrim);
+      if (!saving && sc && sc.classList.contains('show') && dirty(f)) { ask(f, function(){ o.apply(self, a); }); return; }
+      f.base = undefined; return o.apply(this, a);
+    });
+    f.saves.forEach(function(s){
+      wrap(s, function(o, a){
+        saving++; var r;
+        try { r = o.apply(this, a); } catch (e) { saving--; throw e; }
+        function end(){ saving--; var sc = document.querySelector(f.scrim); if (sc && sc.classList.contains('show')) snap(f); }
+        if (r && typeof r.then === 'function') r.then(end, end); else end();
+        return r;
+      });
+    });
+  });
+  window.pvxN548Forms = { dirty: function(k){ return dirty(FORMS[k]); } };
+
+  /* the welcome and the note: dialogs named by their heading; focus moves in; Escape dismisses */
+  function dlg(el, label){ if (!el) return; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', label); }
+  var wc = document.getElementById('welcomeCard'), ic = document.querySelector('#infoModal .info-card');
+  dlg(wc, 'welcomeGreeting'); dlg(ic, 'infoTitle');
+  function vis(id){ var o = document.getElementById(id); return !!o && getComputedStyle(o).display !== 'none' && (o.classList.contains('show') || id === 'infoModal'); }
+  wrap('showWelcome', function(o, a){ var back = document.activeElement, r = o.apply(this, a); var n = 0; (function f(){ var w = document.getElementById('welcomeOverlay'); if (w && getComputedStyle(w).display !== 'none') { var b = document.getElementById('welcomeBtn'); if (b) b.focus(); window.__pvxN548WBack = back; } else if (++n < 30) setTimeout(f, 100); })(); return r; });
+  wrap('dismissWelcome', function(o, a){ var r = o.apply(this, a); var b = window.__pvxN548WBack; window.__pvxN548WBack = null; try { if (b && b.focus && b !== document.body) b.focus(); } catch (x) {} return r; });
+  wrap('showInfo', function(o, a){ infoShut = false; var back = document.activeElement, r = o.apply(this, a); window.__pvxN548IBack = back; setTimeout(function(){ var b = document.querySelector('#infoModal .info-btn'); if (b) b.focus(); }, 60); return r; });
+  var infoShut = true, iov = document.getElementById('infoModal');
+  if (iov && window.MutationObserver) new MutationObserver(function(){ if (infoShut && iov.classList.contains('show')) iov.classList.remove('show'); }).observe(iov, { attributes: true, attributeFilter: ['class'] });   /* closed before its fade-in frame: stay closed */
+  wrap('closeInfo', function(o, a){ infoShut = true; var r = o.apply(this, a); var b = window.__pvxN548IBack; window.__pvxN548IBack = null; try { if (b && b.focus && b !== document.body) b.focus(); } catch (x) {} return r; });
+  document.addEventListener('keydown', function(e){
+    if (e.key !== 'Escape') return;
+    if (vis('infoModal')) { e.preventDefault(); e.stopPropagation(); window.closeInfo(); return; }
+    if (vis('welcomeOverlay')) { e.preventDefault(); e.stopPropagation(); window.dismissWelcome(); }
+  }, true);
+})();
+</script>
+<!-- PVX-N549 · SGVP against HIG Printing, Offering help, Onboarding (Dec 16 2026) -->
+<script id="pvx-n549">
+/* PVX-N549 - HIG Offering help: a phone link's tooltip gives the number; a tooltip that only repeats the label is dropped */
+(function(){
+  function fix(e){
+    var t = e.target && e.target.closest ? e.target.closest('[title]') : null; if (!t || t.closest('#pvxTopnav') || t.__n549) return;
+    t.__n549 = 1;
+    var tip = (t.getAttribute('title') || '').trim(), label = ((t.getAttribute('aria-label') || t.textContent) || '').trim();
+    if (t.matches('a[href^="tel:"]')) { var n = decodeURIComponent(t.getAttribute('href').slice(4)).replace(/[^\d+]/g, ''), d = n.replace(/^\+?1/, '');
+      t.setAttribute('title', d.length === 10 ? 'Call (' + d.slice(0, 3) + ') ' + d.slice(3, 6) + '-' + d.slice(6) : 'Call ' + n); return; }
+    if (tip && label && label.toLowerCase().indexOf(tip.toLowerCase()) === 0) t.removeAttribute('title');
+  }
+  document.addEventListener('mouseover', fix, true); document.addEventListener('focusin', fix, true);
+})();
+</script>
+<!-- PVX-N550 · LIU removed from the rotation timeline (Dec 16 2026) -->
+<style id="pvx-n560-css">.fx-f[hidden]{display:none}#fxAudErr{margin:6px 0 0;font-size:.75rem;font-weight:600;color:#C4321C}body.dark #fxAudErr{color:#FF9A8A}</style>
+<script id="pvx-n560">/* PVX-N560 · Pop-up buttons (HIG): a field that only matters for one choice shows only with that choice */
+(function(){ function f(id){ var e=document.getElementById(id); return e&&e.closest('.fx-f'); }
+  function sync(){ var a=document.getElementById('fxAud'), g=document.getElementById('fxGroup'), t=f('fxAudId'), c=f('fxCustom'), x=document.getElementById('fxAudErr'); if(!a||!g) return;
+    if(t){ t.hidden=a.value!=='intern'&&a.value!=='rotation'; var l=t.querySelector('label'); if(l) l.textContent=a.value==='rotation'?'Rotation':'Intern'; } if(c) c.hidden=g.value!=='__custom'; if(x) x.hidden=true; }
+  function go(){ ['fxAudChanged','fxGroupChanged','fxOpen'].forEach(function(n){ var o=window[n]; if(typeof o==='function') window[n]=function(){ var r=o.apply(this,arguments); sync(); return r; }; });
+    var p=document.getElementById('pvxAudPick'), i=document.getElementById('fxAudId'); [p,i].forEach(function(e){ if(e) e.addEventListener('input',function(){ var x=document.getElementById('fxAudErr'); if(x) x.hidden=true; }); }); sync(); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',function(){ setTimeout(go,0); }); else setTimeout(go,0); })();
+</script>
+<script id="pvx-n561">/* PVX-CTX n201 (n204: checked options) - one Pravix context menu (HIG Context menus; claude/hig-audit-context-menus.md).
+   Shared by Flow and Anesia. Self-contained: it injects its own styles on first use.
+   PvxCtx.open({items, x, y | anchor, label, preview, onClose}) -> opens a menu
+     items: [{label, act(), danger, sub:[items], disabled}, {sep:1}, ...]; falsy entries are dropped (context menus hide);
+       n207: {disabled:true} shows the item dimmed and inert (pull-downs keep the same items, HIG The menu bar)
+     - destructive items always end the menu, after a separator; at most one level of submenu
+     - no title and no keyboard shortcuts; arrow keys, Home/End, Return, Esc; focus returns to the item
+     - on a phone (under 600 px) it is an action sheet from the bottom with Cancel
+     - preview (HTML) shows above the commands, over a dimmed screen (touch and hold)
+   PvxCtx.bind(selector, build(el) -> {items, preview, label} | null, {holdMs, touchOnly, holdPreview})
+     right-click / Control-click / two-finger click / the keyboard's context-menu key, plus touch and hold */
+(function () {
+  if (window.PvxCtx) return;
+  var CSS = [
+    '.pvx-cx{position:fixed;inset:0;z-index:100000;-webkit-tap-highlight-color:transparent}',
+    '.pvx-cx.dim{background:rgba(6,10,22,.42);animation:pvxCxFade .16s ease both}',
+    '.pvx-cx-panel{position:absolute;display:flex;flex-direction:column;gap:8px;width:max-content;min-width:220px;max-width:min(320px,calc(100vw - 16px));transform-origin:var(--ox,0) var(--oy,0);animation:pvxCxIn .16s cubic-bezier(.2,.8,.2,1) both}',
+    '.pvx-cx-pv{padding:12px 14px;border-radius:14px;background:#1A2438;color:#EEF3F8;border:1px solid rgba(255,255,255,.10);box-shadow:0 18px 40px rgba(0,0,0,.35);font:600 .9375rem/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif}',
+    '.pvx-cx-pv small{display:block;margin-top:2px;font-weight:500;font-size:.8125rem;opacity:.72}',
+    '.pvx-cx-list{display:flex;flex-direction:column;padding:5px;border-radius:14px;background:#1A2438;border:1px solid rgba(255,255,255,.10);box-shadow:0 18px 40px rgba(0,0,0,.35);overflow-y:auto;overscroll-behavior:contain;max-height:calc(100vh - 16px)}',
+    '.pvx-cx-list button{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;min-height:36px;padding:7px 12px;border-radius:9px;color:#EEF3F8;cursor:pointer;font:500 .875rem/1.25 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;white-space:nowrap}',
+    '.pvx-cx-list button .l{flex:1;overflow:hidden;text-overflow:ellipsis}',
+    '.pvx-cx-list button .c{flex:none;opacity:.6;font-size:1rem;line-height:1}',
+    '.pvx-cx-list button .k{flex:none;width:16px;height:16px;fill:none;stroke:#38BDD2;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}',
+    '.pvx-cx-list button:hover,.pvx-cx-list button:focus-visible{background:rgba(56,189,210,.16);outline:none}',
+    '.pvx-cx-list button:active{filter:brightness(.88)}',
+    '.pvx-cx-list button.danger{color:#FF6B6B}',
+    '.pvx-cx-list button.off{opacity:.42;cursor:default}.pvx-cx-list button.off:hover{background:none}',
+    '.pvx-cx-list button.back{font-weight:700}',
+    '.pvx-cx-list [role=separator]{height:1px;margin:4px 6px;background:rgba(255,255,255,.12);flex:none}',
+    'body:not(.dark) .pvx-cx-list,body:not(.dark) .pvx-cx-pv{background:#FFFFFF;border-color:rgba(15,23,42,.10);box-shadow:0 18px 40px rgba(15,23,42,.18)}',
+    'body:not(.dark) .pvx-cx-list button,body:not(.dark) .pvx-cx-pv{color:#14181F}',
+    'body:not(.dark) .pvx-cx-list button.danger{color:#D92B22}',
+    'body:not(.dark) .pvx-cx-list [role=separator]{background:rgba(15,23,42,.10)}',
+    '@media (pointer:coarse){.pvx-cx-list button{min-height:44px}}',
+    '.pvx-cx.sheet .pvx-cx-panel{left:8px!important;right:8px;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:auto;max-width:none;min-width:0;transform-origin:50% 100%;animation-name:pvxCxUp}',
+    '.pvx-cx.sheet .pvx-cx-list{max-height:62vh}',
+    '.pvx-cx.sheet .pvx-cx-list button{justify-content:center;min-height:48px;font-size:1.0625rem}',
+    '.pvx-cx-cancel{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;background:#1A2438;border:1px solid rgba(255,255,255,.10);color:#EEF3F8;font:700 1.0625rem/1 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;cursor:pointer}',
+    'body:not(.dark) .pvx-cx-cancel{background:#FFFFFF;border-color:rgba(15,23,42,.10);color:#14181F}',
+    '.pvx-cx-cancel:focus-visible{outline:2px solid #38BDD2;outline-offset:2px}',
+    '.pvx-cx.out{opacity:0;transition:opacity .12s ease}',
+    '.pvx-cx-lift{scale:1.02;transition:scale .16s ease}',
+    '@keyframes pvxCxIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}',
+    '@keyframes pvxCxUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}',
+    '@keyframes pvxCxFade{from{opacity:0}to{opacity:1}}',
+    '@media (prefers-reduced-motion:reduce){.pvx-cx-panel,.pvx-cx.dim{animation:none}.pvx-cx-lift{scale:none}}',
+    '@media (forced-colors:active){.pvx-cx-list,.pvx-cx-pv,.pvx-cx-cancel{border:1px solid CanvasText}}'
+  ].join('\n');
+  var cur = null, lastOpen = 0;
+  function css() { if (document.getElementById('pvx-ctx-css')) return; var s = document.createElement('style'); s.id = 'pvx-ctx-css'; s.textContent = CSS; document.head.appendChild(s); }
+  function rmo() { try { return matchMedia('(prefers-reduced-motion:reduce)').matches; } catch (e) { return false; } }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function norm(items) {
+    var a = [], d = [];
+    (items || []).forEach(function (i) {
+      if (!i) return; if (i.sep) { a.push(i); return; }
+      if (i.sub) { i = Object.assign({}, i, { sub: norm(i.sub) }); if (!i.sub.length) return; }
+      (i.danger ? d : a).push(i);
+    });
+    if (d.length) { a.push({ sep: 1 }); a = a.concat(d); }
+    var out = []; a.forEach(function (i) { if (i.sep && (!out.length || out[out.length - 1].sep)) return; out.push(i); });
+    while (out.length && out[out.length - 1].sep) out.pop();
+    return out;
+  }
+  function focusEl(el) { if (!el) return; try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } }
+  function close(back) {
+    if (!cur) return; var c = cur; cur = null;
+    document.removeEventListener('keydown', c.key, true); window.removeEventListener('resize', c.away); window.removeEventListener('wheel', c.sc, true); window.removeEventListener('touchmove', c.sc, true);
+    if (c.lift) c.lift.classList.remove(c.liftCls);
+    c.root.classList.add('out'); setTimeout(function () { c.root.remove(); }, rmo() ? 0 : 130);
+    if (c.onClose) try { c.onClose(); } catch (e) { }
+    if (back !== false && c.anchor && c.anchor.isConnected) focusEl(c.anchor);
+  }
+  function open(o) {
+    close(false); css();
+    var items = norm(o.items);
+    if (!items.length) return null;
+    var phone = window.innerWidth < 600;
+    var root = document.createElement('div');
+    root.className = 'pvx-cx' + (phone ? ' sheet dim' : '') + (o.preview && !phone ? ' dim' : '');
+    var panel = document.createElement('div'); panel.className = 'pvx-cx-panel';
+    root.appendChild(panel);
+    if (o.preview) { var pv = document.createElement('div'); pv.className = 'pvx-cx-pv'; pv.setAttribute('aria-hidden', 'true'); pv.innerHTML = o.preview; panel.appendChild(pv); }
+    var list = document.createElement('div'); list.className = 'pvx-cx-list'; list.setAttribute('role', 'menu'); list.setAttribute('aria-label', o.label || 'Actions');
+    panel.appendChild(list);
+    var cancel = null;
+    if (phone) { cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'pvx-cx-cancel'; cancel.textContent = 'Cancel'; panel.appendChild(cancel); }
+    var c = { root: root, panel: panel, list: list, anchor: o.anchor || null, onClose: o.onClose, lift: o.lift || null, liftCls: o.liftClass || 'pvx-cx-lift', stack: [] };
+    function draw(level, title) {
+      var h = '';
+      if (title) h += '<button type="button" role="menuitem" class="back" data-back="1"><span class="c" aria-hidden="true">‹</span><span class="l">' + esc(title) + '</span></button><div role="separator"></div>';
+      level.forEach(function (it, i) {
+        if (it.sep) { h += '<div role="separator"></div>'; return; }
+        var ck = it.checked !== undefined;   /* n204: an option can show a checkmark (the current choice) */
+        h += '<button type="button" role="' + (ck ? 'menuitemradio' : 'menuitem') + '"' + (ck ? ' aria-checked="' + !!it.checked + '"' : '') + ' data-i="' + i + '"' + ((it.danger || it.disabled) ? ' class="' + (it.danger ? 'danger' : '') + (it.disabled ? ' off' : '') + '"' : '') + (it.disabled ? ' aria-disabled="true"' : '') + (it.sub ? ' aria-haspopup="menu"' : '') + '>' + (ck ? '<svg class="k" viewBox="0 0 24 24" aria-hidden="true"' + (it.checked ? '' : ' style="visibility:hidden"') + '><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' : '') + '<span class="l">' + esc(it.label) + '</span>' + (it.sub ? '<span class="c" aria-hidden="true">›</span>' : '') + '</button>';
+      });
+      list.innerHTML = h; list.scrollTop = 0; c.level = level;
+      focusEl(list.querySelector('button[data-i]:not([aria-disabled])') || list.querySelector('button'));
+    }
+    function enter(it) { c.stack.push(c.level); draw(it.sub, it.label); }
+    function back() { if (!c.stack.length) return false; draw(c.stack.pop(), null); return true; }
+    function pick(btn) {
+      if (btn.hasAttribute('data-back')) { back(); return; }
+      var it = c.level[+btn.getAttribute('data-i')]; if (!it || it.disabled) return;
+      if (it.sub) { enter(it); return; }
+      close(false); var a = c.anchor;
+      try { it.act && it.act(); } finally { setTimeout(function () { var f = document.activeElement; if ((!f || f === document.body) && a && a.isConnected) focusEl(a); }, 0); }
+    }
+    list.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; e.stopPropagation(); pick(b); });
+    if (cancel) cancel.addEventListener('click', function (e) { e.stopPropagation(); close(true); });
+    root.addEventListener('pointerdown', function (e) { if (e.target === root) { e.preventDefault(); e.stopPropagation(); close(true); } });
+    root.addEventListener('click', function (e) { if (e.target === root) { e.stopPropagation(); close(true); } });
+    root.addEventListener('contextmenu', function (e) { e.preventDefault(); if (e.target === root) close(true); });
+    c.key = function (e) {
+      if (!cur || cur !== c) return;
+      var bs = [].slice.call(list.querySelectorAll('button')); if (cancel) bs.push(cancel);
+      var i = bs.indexOf(document.activeElement), n = null;
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
+      if (e.key === 'Tab') { e.preventDefault(); close(true); return; }
+      if (e.key === 'ArrowDown') n = (i + 1) % bs.length; else if (e.key === 'ArrowUp') n = (i - 1 + bs.length) % bs.length;
+      else if (e.key === 'Home') n = 0; else if (e.key === 'End') n = bs.length - 1;
+      else if (e.key === 'ArrowRight') { var b = document.activeElement; if (b && b.getAttribute('aria-haspopup')) { e.preventDefault(); pick(b); } return; }
+      else if (e.key === 'ArrowLeft') { if (back()) e.preventDefault(); return; }
+      if (n !== null) { e.preventDefault(); e.stopPropagation(); focusEl(bs[n]); }
+    };
+    c.away = function () { close(false); };
+    c.sc = function (e) { if (cur === c && !(e.target && e.target.nodeType === 1 && c.panel.contains(e.target))) close(false); };
+    document.body.appendChild(root);
+    cur = c; lastOpen = Date.now();
+    if (c.lift) c.lift.classList.add(c.liftCls);
+    draw(items, null);
+    if (!phone) {
+      var W = window.innerWidth, H = window.innerHeight, pw = panel.offsetWidth, ph = panel.offsetHeight, x, y, ox = '0', oy = '0';
+      if (o.anchor && (o.x == null || o.y == null)) {
+        var r = o.anchor.getBoundingClientRect();
+        x = Math.min(Math.max(8, r.left + r.width / 2 - pw / 2), W - pw - 8); ox = '50%';
+        if (r.bottom + 8 + ph <= H - 8 || r.top - 8 - ph < 8) { y = Math.min(r.bottom + 8, H - ph - 8); oy = '0'; } else { y = r.top - 8 - ph; oy = '100%'; }
+      } else {
+        x = o.x; y = o.y;
+        if (x + pw > W - 8) { x = Math.max(8, x - pw); ox = '100%'; }
+        if (y + ph > H - 8) { y = Math.max(8, y - ph); oy = '100%'; }
+      }
+      panel.style.left = Math.round(x) + 'px'; panel.style.top = Math.round(Math.max(8, y)) + 'px';
+      panel.style.setProperty('--ox', ox); panel.style.setProperty('--oy', oy);
+      list.style.maxHeight = (H - 16 - (o.preview ? panel.querySelector('.pvx-cx-pv').offsetHeight + 8 : 0)) + 'px';
+    }
+    document.addEventListener('keydown', c.key, true);
+    window.addEventListener('resize', c.away); window.addEventListener('wheel', c.sc, { capture: true, passive: true }); window.addEventListener('touchmove', c.sc, { capture: true, passive: true });   /* a scroll by the person closes it; programmatic smooth scrolls don't */
+    return c;
+  }
+  function editable(t) { return !!(t && t.closest && t.closest('input,textarea,select,[contenteditable=""],[contenteditable=true]')); }
+  function bind(sel, build, opt) {
+    opt = opt || {};
+    function show(el, e, how) {
+      var o = build(el, how); if (!o || !o.items) return false;
+      var m = open(Object.assign({ anchor: el }, o, how === 'hold' ? { x: null, y: null, preview: opt.holdPreview ? o.preview : null, lift: o.lift === undefined ? el : o.lift } : how === 'key' ? { x: null, y: null, preview: null } : { x: e.clientX, y: e.clientY, preview: null, lift: null }));
+      return !!m;
+    }
+    document.addEventListener('contextmenu', function (e) {
+      if (editable(e.target)) return;
+      var el = e.target.closest && e.target.closest(sel); if (!el) return;
+      if (opt.skip && opt.skip(el, e)) return;
+      if (Date.now() - lastOpen < 700 && cur) { e.preventDefault(); return; }   /* a touch hold already opened it */
+      var how = (!e.clientX && !e.clientY) ? 'key' : 'click';
+      if (show(el, e, how)) e.preventDefault();
+    }, true);
+    var t = 0, sx = 0, sy = 0, eat = 0;
+    function clear() { clearTimeout(t); t = 0; }
+    document.addEventListener('pointerdown', function (e) {
+      clear(); if (e.button > 0 || editable(e.target)) return;
+      if (opt.touchOnly && e.pointerType === 'mouse') return;
+      var el = e.target.closest && e.target.closest(sel); if (!el) return;
+      if (opt.skip && opt.skip(el, e)) return;
+      sx = e.clientX; sy = e.clientY;
+      t = setTimeout(function () {
+        t = 0; if (cur && Date.now() - lastOpen < 700) return; if (opt.beforeHold) try { opt.beforeHold(el); } catch (x) { }
+        if (show(el, e, 'hold')) { eat = Date.now(); try { if (navigator.vibrate && matchMedia('(pointer:coarse)').matches) navigator.vibrate(6); } catch (x) { } }
+      }, opt.holdMs || 500);
+    }, true);
+    document.addEventListener('pointermove', function (e) { if (t && (Math.abs(e.clientX - sx) > 8 || Math.abs(e.clientY - sy) > 8)) clear(); }, { passive: true, capture: true });
+    ['pointerup', 'pointercancel', 'dragstart'].forEach(function (k) { document.addEventListener(k, function (e) { clear(); if (k === 'dragstart' && cur && Date.now() - lastOpen < 1500) close(false); }, true); });
+    document.addEventListener('click', function (e) { if (eat && Date.now() - eat < 900) { eat = 0; e.preventDefault(); e.stopPropagation(); } }, true);
+  }
+  window.PvxCtx = { open: open, close: close, bind: bind, isOpen: function () { return !!cur; } };
+})();
+
+/* PVX-N561 · Toolbars and Search fields (HIG) */
+(function(){
+  function go(){
+    var D=document, bar=D.getElementById('pvxSubnav'), sw=bar&&bar.querySelector('.switcher'), acts=bar&&bar.querySelector('.pvx-actions'); if(!sw||!acts) return;
+    var prof=!!D.getElementById('saveBtn')&&!!D.querySelector('.edit-only'), more=null, busy=false;
+    var shown=function(b){ return !b.hidden&&(b.classList.contains('pvx-tb-in')||getComputedStyle(b).display!=='none'); };
+    var btns=function(){ return [].filter.call(acts.querySelectorAll(':scope>button'),function(b){ return b!==more; }); };
+    var word=function(b){ return b.textContent.replace(/\s+/g,' ').trim(); };
+    if(prof&&window.PvxCtx){ more=D.createElement('button'); more.type='button'; more.className='nav-btn pvx-tb-more'; more.hidden=true; more.setAttribute('aria-label','More actions'); more.title='More actions'; more.setAttribute('aria-haspopup','menu'); more.setAttribute('aria-expanded','false');
+      more.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>';
+      acts.insertBefore(more,D.getElementById('saveBtn'));
+      more.onclick=function(){ more.setAttribute('aria-expanded','true'); PvxCtx.open({anchor:more,label:'More actions',onClose:function(){ more.setAttribute('aria-expanded','false'); },items:btns().filter(function(b){ return b.classList.contains('pvx-tb-in'); }).map(function(b){ return {label:word(b),act:function(){ b.click(); }}; })}); }; }
+    function over(){ return sw.scrollWidth>sw.clientWidth+1; }
+    function fit(){ if(busy) return; busy=true;
+      ['tb-1','tb-2','tb-3','tb-4','tb-two'].forEach(function(c){ bar.classList.remove(c); }); btns().forEach(function(b){ b.classList.remove('pvx-ic','pvx-tb-in'); if(b.dataset.tbT){ b.removeAttribute('title'); delete b.dataset.tbT; } }); if(more) more.hidden=true;
+      var phone=innerWidth<=760;
+      if(over()||phone) bar.classList.add('tb-1');
+      if(over()||phone){ bar.classList.add('tb-2');
+        var ed=more&&D.body.classList.contains('edit-mode');
+        if(ed){ btns().forEach(function(b){ if(b.id!=='editBtn'&&b.id!=='saveBtn'&&shown(b)) b.classList.add('pvx-tb-in'); }); more.hidden=!acts.querySelector('.pvx-tb-in'); if(phone) bar.classList.add('tb-two'); }
+        else btns().forEach(function(b){ if(!b.querySelector('svg')||!shown(b)) return; b.classList.add('pvx-ic'); if(!b.title){ b.title=word(b)+' this page'; b.dataset.tbT=1; } }); }
+      if(over()) bar.classList.add('tb-3'); if(over()&&!phone) bar.classList.add('tb-4');
+      if(over()){ var a=sw.querySelector('.active'); if(a){ var r=a.getBoundingClientRect(), s=sw.getBoundingClientRect(); if(r.right>s.right-24) sw.scrollLeft+=r.right-s.right+40; else if(r.left<s.left) sw.scrollLeft-=s.left-r.left+40; } }
+      mo.takeRecords(); busy=false; }
+    var t=0, soon=function(){ clearTimeout(t); t=setTimeout(fit,40); };
+    var mo=new MutationObserver(soon); mo.observe(acts,{childList:true,subtree:true,attributes:true,attributeFilter:['style','hidden'],characterData:true});
+    new MutationObserver(soon).observe(D.body,{attributes:true,attributeFilter:['class']});
+    if(window.ResizeObserver){ var ro=new ResizeObserver(soon); [bar].concat([].slice.call(sw.children)).forEach(function(e){ ro.observe(e); }); }
+    addEventListener('resize',soon); if(D.fonts&&D.fonts.ready) D.fonts.ready.then(soon); addEventListener('load',soon); fit();
+
+    /* Search fields: the longest whole phrase that fits, and no autocorrect on people's names */
+    var cv=D.createElement('canvas').getContext('2d'), S={searchInput:'Search mentors and interns',pvxAskIn:'Who’s on Surgery?'};
+    function phrase(){ Object.keys(S).forEach(function(id){ var i=D.getElementById(id); if(!i||!i.clientWidth) return; if(i.placeholder!==S[id]&&i.placeholder) i.dataset.ph=i.placeholder; if(!i.dataset.ph) return;
+      var c=getComputedStyle(i); cv.font=c.fontWeight+' '+c.fontSize+' '+c.fontFamily; var room=i.clientWidth-parseFloat(c.paddingLeft)-parseFloat(c.paddingRight)-4, p=cv.measureText(i.dataset.ph).width<=room?i.dataset.ph:S[id]; if(i.placeholder!==p) i.placeholder=p; }); }
+    ['searchInput','pvxAskIn','currSearch'].forEach(function(id){ var i=D.getElementById(id); if(i){ i.setAttribute('autocorrect','off'); i.setAttribute('autocapitalize','none'); } });
+    addEventListener('resize',phrase); addEventListener('load',phrase); setTimeout(phrase,600); phrase();
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
+})();
+</script>
+<script id="pvx-n562">
+/* PVX-N562 · Tab bars (HIG): the same sections on every page for an intern (Profile and Curriculum are hers or his), each
+   section keeps its place, and choosing the current one goes to its top */
+(function(){
+  var SL={'alexa.vanderploeg@vca.com':'alexa-vander-ploeg','benjamin.kerns@vca.com':'benjamin-kerns','jordan.hanson@vca.com':'jordan-hanson','kristi.wenger@vca.com':'kristi-wenger','marissa.peck@vca.com':'marissa-peck','rachel.eberle@vca.com':'rachel-eberle','sarah.herron@vca.com':'sarah-herron'};
+  var K='sgvp.place', me=location.pathname.replace(/\/?$/,'/');
+  function read(){ try{ return JSON.parse(sessionStorage.getItem(K))||{}; }catch(e){ return {}; } }
+  function write(o){ try{ sessionStorage.setItem(K,JSON.stringify(o)); }catch(e){} }
+  function go(){
+    var bar=document.getElementById('pvxSubnav'), sw=bar&&bar.querySelector('.switcher'); if(!sw) return;
+    var sub=function(){ document.documentElement.style.setProperty('--pvx-sub',Math.round(bar.getBoundingClientRect().height)+'px'); }; sub(); if(window.ResizeObserver) new ResizeObserver(sub).observe(bar);
+    var calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    sw.addEventListener('click',function(e){ var a=e.target.closest&&e.target.closest('.seg'); if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button) return;
+      if(a.getAttribute('aria-current')==='page'){ e.preventDefault(); scrollTo({top:0,behavior:calm?'instant':'smooth'}); return; }
+      var o=read(); o.to=new URL(a.href,location.href).pathname.replace(/\/?$/,'/'); write(o); });
+    addEventListener('pagehide',function(){ var o=read(); o[me]=Math.round(scrollY); write(o); });
+    var o=read(), y=o.to===me?o[me]:0; if(o.to){ delete o.to; write(o); }
+    if(y>0&&!location.hash){ var stop=false, end=Date.now()+4000, off=function(){ stop=true; }; ['wheel','touchstart','keydown','pointerdown','click'].forEach(function(t){ addEventListener(t,off,{once:true,passive:true,capture:true}); });
+      (function t(){ if(stop) return; if(Math.abs(scrollY-y)>1) scrollTo({top:y,behavior:'instant'}); if(Date.now()<end) setTimeout(t,120); })(); }
+    /* who's signed in: an intern's own Profile and Curriculum, on the pages everyone shares */
+    if(/^\/sgvp\/interns\//.test(me)) return;
+    function set(em){ var s=SL[String(em||'').toLowerCase()], p=document.getElementById('navProfile'), c=document.getElementById('pvxTabCurr'); if(!s){ if(c) c.remove(); return; } if(!p) return;
+      p.setAttribute('href','/sgvp/interns/'+s+'/'); if(c) return; c=document.createElement('a'); c.className='seg'; c.id='pvxTabCurr'; c.href='/sgvp/interns/'+s+'/curriculum/';
+      c.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>Curriculum'; p.insertAdjacentElement('afterend',c); dispatchEvent(new Event('resize')); }
+    var n=0; (function w(){ try{ if(window.firebase&&firebase.apps&&firebase.apps.length&&firebase.auth){ firebase.auth().onAuthStateChanged(function(u){ set(u&&u.email); }); return; } }catch(e){} if(n++<60) setTimeout(w,150); })();
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',go); else go();
+})();
+</script>
+<script id="pvx-n563">/* PVX-N563 · Scroll views (HIG): what scrolls shows that there's more, can be reached from the keyboard, and Page Down,
+   Space, the arrows, Home and End move a sheet or pane that's open rather than the page behind it. */
+(function(){
+  if(window.pvxN563) return; window.pvxN563=true;
+  var D=document, H=D.documentElement, Q='#pvxSubnav .switcher,.tbl-wrap,#svcDrawerBody,#drawerBody';
+  function tog(e,c,on){ if(e.classList.contains(c)!==on) e.classList.toggle(c,on); }
+  function edges(e){ var x=e.scrollWidth-e.clientWidth, y=e.scrollHeight-e.clientHeight, side=e.matches('.switcher,.tbl-wrap');
+    tog(e,'pvx-more-l',side&&x>1&&e.scrollLeft>1); tog(e,'pvx-more-r',side&&x>1&&e.scrollLeft<x-1); tog(e,'pvx-more-d',!side&&y>1&&e.scrollTop<y-1);
+    if(e.matches('.tbl-wrap')){ var on=x>1;
+      if(on&&!e.hasAttribute('tabindex')){ e.tabIndex=0; e.setAttribute('role','region'); var h=[].map.call(e.parentNode.querySelectorAll('.tc-head .ttl,.tc-head .rng'),function(x){ return x.textContent.trim(); }).join(', '); e.setAttribute('aria-label',h||'Table'); }
+      else if(!on&&e.hasAttribute('tabindex')){ ['tabindex','role','aria-label'].forEach(function(a){ e.removeAttribute(a); }); } } }
+  var t=0; function all(){ if(t) return; t=requestAnimationFrame(function(){ t=0; D.querySelectorAll(Q).forEach(watch); tog(H,'pvx-sb',innerWidth>H.clientWidth||H.classList.contains('pvx-sb')&&getComputedStyle(H).overflowY==='hidden'); }); }
+  var ro=window.ResizeObserver?new ResizeObserver(all):null;
+  function watch(e){ if(!e.__n563){ e.__n563=1; e.addEventListener('scroll',function(){ edges(e); },{passive:true}); if(ro) ro.observe(e); new MutationObserver(all).observe(e,{childList:true,subtree:true,characterData:true}); } edges(e); }
+  function start(){ all(); var w=D.getElementById('weeks'); if(w) new MutationObserver(all).observe(w,{childList:true}); addEventListener('resize',all); addEventListener('load',all); setTimeout(all,900); }
+  D.readyState==='loading'?D.addEventListener('DOMContentLoaded',start):start();
+
+  function scroller(p){ return [p].concat([].slice.call(p.querySelectorAll('*'))).filter(function(e){ return e.scrollHeight>e.clientHeight+1&&/auto|scroll/.test(getComputedStyle(e).overflowY)&&!/^(TEXTAREA|SELECT)$/.test(e.tagName); })[0]; }
+  addEventListener('keydown',function(e){
+    if(e.defaultPrevented||e.metaKey||e.ctrlKey||e.altKey||!/^(PageDown|PageUp|Home|End|ArrowDown|ArrowUp| )$/.test(e.key)) return;
+    var a=D.activeElement, p=D.querySelector('.fx-scrim.show,:is(.svc-drawer,.drawer).open'); if(!p) return;
+    if(p.matches('.pvx-pane')&&!p.contains(a)) return;                                   /* beside the page: only when it has the focus */
+    if(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable||(e.key===' '&&/^(BUTTON|A|SUMMARY)$/.test(a.tagName))||a.closest('[role=menu],[role=listbox]'))) return;
+    var s=scroller(p); if(!s||s.contains(a)&&a!==D.body&&a!==p) return;                  /* inside it, the browser scrolls it */
+    var pg=Math.max(40,s.clientHeight-48), k=e.key==='Home'?-1e6:e.key==='End'?1e6:e.key==='ArrowDown'?40:e.key==='ArrowUp'?-40:(e.key==='PageUp'||(e.key===' '&&e.shiftKey))?-pg:pg;
+    e.preventDefault(); s.scrollBy({top:k,behavior:'instant'}); });
 })();
 </script>
 </body></html>

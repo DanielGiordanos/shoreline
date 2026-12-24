@@ -23,5 +23,65 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "shortcuts": [
+    {
+      "name": "Rotation plan",
+      "short_name": "Plan",
+      "description": "Who is on each service, block by block",
+      "url": "/sgvp/#plan",
+      "icons": [
+        {
+          "src": "/assets/img/sc-sgvp-plan.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Ask a question",
+      "short_name": "Ask",
+      "description": "Who is on Surgery? When is someone on Oncology?",
+      "url": "/sgvp/#ask",
+      "icons": [
+        {
+          "src": "/assets/img/sc-flow-find.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Mentors",
+      "short_name": "Mentors",
+      "description": "Every mentor and intern pair",
+      "url": "/sgvp/mentors/",
+      "icons": [
+        {
+          "src": "/assets/img/sc-sgvp-mentors.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Shadow schedule",
+      "short_name": "Shadow",
+      "description": "The shadowing schedule",
+      "url": "/sgvp/shadow-schedule/",
+      "icons": [
+        {
+          "src": "/assets/img/sc-sgvp-shadow.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "launch_handler": {
+    "client_mode": [
+      "navigate-existing",
+      "auto"
+    ]
+  }
 }
