@@ -139,13 +139,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="forms-build" content="20261013e">
 <title>Forms · Pravix</title>
+<!-- PVX-N700 - HIG App icons: Forms' own icon (the top bar's Forms glyph, teal on navy) for the tab and the Home Screen -->
+<link rel="icon" type="image/png" sizes="192x192" href="/forms/icon-192.png">
+<link rel="apple-touch-icon" href="/forms/icon-180.png">
+<link rel="manifest" href="/forms/manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Forms">
 <script>(function(){try{var m=document.cookie.match(/(?:^|;\s*)pvx_theme=(light|dark)/);if(m)document.documentElement.setAttribute('data-theme',m[1]);}catch(e){}})();</script>
 <style>
 :root{--font:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue","Segoe UI",Roboto,sans-serif;
   --bg:#080E1A;--nav:#0A1222;--s0:#0E1628;--s1:#131E34;--s2:#192540;--ink:#D8E8F4;--ink2:#A7C2D8;--ink3:#7A98B8;--line:rgba(77,200,224,.10);--line2:rgba(150,185,220,.32);
   --accent:#187A91;--accent-ink:#4DC8E0;--good:#48B888;--good-ink:#7FD6AE;--warn:#F78B4A;--warn-bg:rgba(247,139,74,.13);--sig:#EBC95D;--selring:#E6EEF6;--bad:#E8928A;--paper-bg:#060B15;--fill:rgba(150,185,220,.10);--sel:rgba(56,189,210,.14);
   --b-visit:rgba(47,123,234,.20);--b-visit-line:#2F7BEA;--b-family:rgba(47,123,234,.11);--b-ending:rgba(168,136,224,.22);--b-ending-line:#8064C8;--b-sign:rgba(235,201,93,.28);--b-sign-line:#C49628;--b-none:rgba(150,170,200,.18);--b-none-line:#8A97AB;--b-todo:rgba(232,100,74,.20);--b-todo-line:#E8644A}
-:root[data-theme="light"]{--bg:#F2F4F8;--nav:#FFFFFF;--s0:#FFFFFF;--s1:#F7F8FB;--s2:#EDF0F5;--ink:#14181F;--ink2:#4B5563;--ink3:#6B7280;--line:rgba(30,45,90,.08);--line2:rgba(30,45,90,.18);--accent:#1F7F96;--accent-ink:#1F7F96;--good-ink:#2E8A5E;--warn:#C2410C;--warn-bg:rgba(247,139,74,.15);--selring:#14181F;--bad:#C2412D;--paper-bg:#E4E8EF;--fill:rgba(30,45,90,.06);--sel:rgba(31,143,168,.12)}
+:root[data-theme="light"]{--bg:#F2F4F8;--nav:#FFFFFF;--s0:#FFFFFF;--s1:#F7F8FB;--s2:#EDF0F5;--ink:#14181F;--ink2:#4B5563;--ink3:#6B7280;--line:rgba(30,45,90,.08);--line2:rgba(30,45,90,.18);--accent:#1F7F96;--accent-ink:#1F7F96;--good-ink:#2E8A5E;--warn:#A8360A;--warn-bg:rgba(247,139,74,.15);--selring:#14181F;--bad:#C2412D;--paper-bg:#E4E8EF;--fill:rgba(30,45,90,.06);--sel:rgba(31,143,168,.12)}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
 body{font-family:var(--font);background:var(--bg);color:var(--ink);letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
@@ -221,6 +226,11 @@ a{color:var(--accent-ink)}
 .seg button{min-height:36px;padding:0 14px;white-space:nowrap;border:0;border-radius:9px;background:transparent;color:var(--ink2);font-size:0.8125rem;font-weight:600;cursor:pointer}
 .seg button[aria-checked="true"]{background:var(--s2);color:var(--ink);font-weight:650;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:30px 28px}
+.tli{display:flex;min-width:0}   /* PVX-N713 */
+.tile.pvx-just .tthumb{box-shadow:0 0 0 3px var(--accent)}
+.arch summary.pvx-just{box-shadow:0 0 0 3px var(--accent);border-radius:10px}
+.tile .tthumb,.arch summary{transition:box-shadow .4s ease}
+@media (prefers-reduced-motion:reduce){.tile .tthumb,.arch summary{transition:none}}
 .tile{display:flex;flex-direction:column;gap:12px;padding:0;border:0;background:transparent;text-align:left;cursor:pointer;width:100%;border-radius:14px}
 .tthumb{aspect-ratio:3/4;border-radius:12px;background:var(--paper-bg);padding:18px;display:flex;align-items:center;justify-content:center;transition:transform .18s ease,box-shadow .18s ease}
 .tile:hover .tthumb{transform:translateY(-2px);box-shadow:0 0 0 1px rgba(77,200,224,.28)}
@@ -248,7 +258,7 @@ a{color:var(--accent-ink)}
 .map-bar .right{flex:1 1 240px;display:flex;align-items:center;justify-content:flex-end;gap:14px}
 .saved{font-size:0.8125rem;color:var(--ink3);display:inline-flex;align-items:center;gap:5px;min-width:60px;justify-content:flex-end}
 .saved svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.side{flex:1 1 250px;max-width:290px;padding:16px 12px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:16px;max-height:calc(100vh - 130px);overflow:auto;position:sticky;top:130px}
+.side{flex:1 1 15.625rem;max-width:18.125rem;padding:16px 12px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:16px;max-height:calc(100vh - 130px);overflow:auto;position:sticky;top:130px}
 .rev{display:flex;flex-direction:column;gap:8px;padding:12px 12px 14px;border-radius:12px;background:var(--s0)}
 .rev-t{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:0.875rem;font-weight:650}.rev-t em{font-style:normal;font-size:0.8125rem;color:var(--warn)}
 .rev-t em.good{color:var(--good-ink)}.rev p{margin:0;font-size:0.75rem;line-height:1.45;color:var(--ink2)}
@@ -259,17 +269,34 @@ a{color:var(--accent-ink)}
 .dot{width:9px;height:9px;border-radius:3px;flex:0 0 9px}
 .bitem{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:40px;padding:4px 10px;border:0;border-radius:9px;background:transparent;text-align:left;cursor:pointer}
 .bitem:hover{background:var(--fill)}.bitem.on{background:var(--s2);box-shadow:inset 0 0 0 1.5px var(--selring)}
-.bitem b{font-size:0.875rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.bitem small{font-size:0.6875rem;color:var(--ink3);margin-left:4px}
+.bitem b{font-size:0.875rem;font-weight:500;min-width:0;flex:1 1 auto;overflow-wrap:break-word;line-height:1.3;padding:3px 0}   /* PVX-N715: a long name wraps; nothing is cut */
+.bitem small{font-size:0.6875rem;color:var(--ink2);margin-left:-4px;flex:none;font-variant-numeric:tabular-nums}
+.bitem .bst,.bitem .ok-ic{flex:none}
 .bst{font-size:0.75rem;font-weight:650;flex:0 0 auto}.bst.rv{color:var(--warn)}.bst.mp{color:var(--bad)}
 .addbox{min-height:40px;border-radius:10px;border:1px dashed var(--line2);background:transparent;color:var(--ink2);font-size:0.8125rem;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}
 .addbox svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .paper{flex:999 1 560px;min-width:0;background:var(--paper-bg);padding:14px 24px 26px;display:flex;flex-direction:column;align-items:center;gap:22px;overflow-x:auto}
+.bcrop{display:none}   /* PVX-N716 */
+@media (pointer:coarse){html .fld select,html .vrow select{font-size:1rem}}   /* PVX-N719: 16 px, so Safari on iPhone doesn't zoom */
+html .vrow select{flex:none;max-width:10.5rem;text-overflow:ellipsis}   /* the menu shows each corner in full; the closed button stays its width */
+button:not(.tile):not(.bitem),.btn,.seg,.zoom,.bst,.ok-ic,.howlink,.tx,.addbox,.tile .chip{-webkit-user-select:none;user-select:none}   /* PVX-N718 */
+.tile img,.tthumb,.mini,.mini img{-webkit-touch-callout:none}
+.howlink:active,.bcrop:active{filter:brightness(.88);transform:scale(.985)}   /* PVX-N717 */
+@media (prefers-reduced-motion:reduce){.howlink:active,.bcrop:active{transform:none}}
+.btn[disabled][aria-busy="true"],.btn[disabled]:has(> .spin){opacity:1;cursor:progress}   /* a button at work stays readable; only an unavailable one is dimmed */
+.map.stacked .bcrop{display:flex;flex-direction:column;align-items:stretch;gap:8px;width:100%;padding:8px 8px 10px;border-radius:12px;border:1px solid var(--line2);background:var(--s0);color:var(--accent-ink);font:inherit;font-size:0.8125rem;font-weight:600;text-align:start;cursor:pointer;min-height:44px}
+.bcrop canvas{display:block;width:100%;height:auto;max-height:7.5rem;object-fit:contain;object-position:left center;border-radius:6px;background:#fff}
+.bcrop canvas[hidden]{display:none}
+html:root:not([data-theme="light"]) .bcrop canvas{filter:brightness(.91)}
+@media (prefers-contrast:more){html:root:not([data-theme="light"]) .bcrop canvas{filter:none}.map.stacked .bcrop{text-decoration:underline;text-underline-offset:2px}}
+@media print{.bcrop{display:none!important}}
 .pnote{font-size:0.8125rem;color:var(--ink3);display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;min-height:28px}
 .pnote.rosie{color:var(--warn)}.pnote .btn{min-height:30px;font-size:0.8125rem;padding:0 10px}
 .tip{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:12px;background:var(--s1);font-size:0.8125rem;color:var(--ink2);box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .page{position:relative;background:#fff;box-shadow:0 20px 50px rgba(0,0,0,.45);border-radius:3px;user-select:none;-webkit-user-select:none;touch-action:none;flex:0 0 auto}
 .page canvas{display:block;width:100%;height:auto;border-radius:3px}
+.pvx-vh{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0 0 0 0)!important;clip-path:inset(50%)!important;white-space:normal!important;border:0!important}   /* PVX-N712 */
+@media print{.pvx-vh{display:none!important}}
 .page .pno{position:absolute;left:-2px;top:-21px;font-size:0.75rem;color:var(--ink3)}
 .rosie .page{touch-action:auto}
 .box{position:absolute;border-radius:3px;cursor:move;display:flex;align-items:center;overflow:visible}
@@ -287,7 +314,7 @@ a{color:var(--accent-ink)}
 .zoom .z{min-width:52px;text-align:center;font-size:0.8125rem;font-weight:600;font-variant-numeric:tabular-nums}
 .zoom .sep{width:1px;height:20px;background:var(--line2);margin:0 4px}
 .zoom svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}
-.insp{flex:1 1 300px;max-width:340px;padding:20px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:18px;max-height:calc(100vh - 130px);overflow:auto;position:sticky;top:130px}
+.insp{flex:1 1 18.75rem;max-width:21.25rem;padding:20px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:18px;max-height:calc(100vh - 130px);overflow:auto;position:sticky;top:130px}
 .insp h3{margin:0;font-size:1.0625rem;font-weight:650}.insp .k{font-size:0.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
 .insp .pdfname{font-size:0.75rem;color:var(--ink3);margin-top:3px}
 .sugg{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;background:var(--warn-bg);box-shadow:inset 0 0 0 1px rgba(247,139,74,.38)}
@@ -305,6 +332,10 @@ a{color:var(--accent-ink)}
 .srcs button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;padding:0 8px;border:0;border-radius:8px;background:transparent;font-size:0.875rem;text-align:left;cursor:pointer}
 .srcs button:hover{background:var(--fill)}.srcs button[aria-pressed="true"]{background:var(--sel);font-weight:600}
 .srcs .none{padding:10px 8px;font-size:0.8125rem;color:var(--ink3)}
+/* PVX-N714: secondary for titles and details */
+.insp .k:not(#suggK),.insp .pdfname,.bgroup h4,.srcs h5,.pub-h,.slot .txt small,.tmeta small,.map-bar .sub,.page .pno,.rev .linkish{color:var(--ink2)}
+.facts b.nil{color:var(--ink3);font-weight:400}
+.btn.disc .disc-ic{width:.875rem;height:.875rem;margin-left:2px;margin-right:-2px}
 .grp{border-radius:12px;background:var(--s0);overflow:hidden;border:1px solid var(--line)}
 .grp label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:46px;padding:0 14px;font-size:0.875rem}
 .grp label+label{border-top:1px solid var(--line)}.grp input[type=checkbox]{width:20px;height:20px;accent-color:#1F8FA8}
@@ -360,11 +391,14 @@ input[type=radio]:focus-visible{border-radius:50%}
 .tx svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
 .mtoast.err{background:#2A1112;color:#FFE4E1;box-shadow:0 8px 22px rgba(0,0,0,.35),inset 0 0 0 1px rgba(232,146,138,.45);padding-right:10px}
 .arch{border-radius:16px}.arch summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:0.9375rem;font-weight:650;color:var(--ink2);list-style:none}
-.arch summary::-webkit-details-marker{display:none}.arch summary::before{content:'›';display:inline-block;margin-right:8px;transition:transform .15s}.arch[open] summary::before{transform:rotate(90deg)}
+.arch summary::-webkit-details-marker{display:none}.arch summary::before{content:none}
+.arch summary .tri{width:1rem;height:1rem;margin-right:8px;flex:none;transition:transform .15s}   /* PVX-N714 */
+.arch[open] summary .tri{transform:rotate(90deg)}
+html[dir=rtl] .arch summary .tri{transform:scaleX(-1)}html[dir=rtl] .arch[open] summary .tri{transform:rotate(90deg)}.arch[open] summary::before{transform:rotate(90deg)}
 .btn:active:not([disabled]),.seg button:active,.zoom button:active:not([disabled]),.bitem:active,.srcs button:active,.subnav .tabs button:active,.icon-btn:active,.addbox:active,.tile:active .tthumb{filter:brightness(.88);transform:scale(.985)}
 @media (pointer:coarse){.theme{height:44px}.theme i{width:34px;height:34px;border-radius:17px}.rev .btn,.sugg .btn.primary,.checks .btn,.pnote .btn,.lib-head .btn.primary{min-height:44px}.btn,.seg button,.bitem,.srcs button,.subnav .tabs button,.addbox{min-height:44px}.icon-btn,.zoom button,.tx{min-width:44px;height:44px}.zoom button{min-height:44px}.choices label{min-height:64px}}
 @media (prefers-contrast:more){:root{--line:rgba(200,220,240,.38);--line2:rgba(220,232,244,.7);--ink2:#C9D8E6;--ink3:#AFC3D6}:root[data-theme="light"]{--line:rgba(20,30,60,.28);--line2:rgba(20,30,60,.55);--ink2:#2F3742;--ink3:#3F4856}.box{box-shadow:inset 0 0 0 1.5px currentColor}}
-@media (prefers-reduced-motion:reduce){.btn:active,.tile:active .tthumb{transform:none}.spin{animation-duration:2s}.arch summary::before{transition:none}}
+@media (prefers-reduced-motion:reduce){.btn:active,.tile:active .tthumb{transform:none}.spin{animation-duration:2s}.arch summary::before,.arch summary .tri{transition:none}}
 [hidden]{display:none!important}
 /* n126 · scans map themselves + verify codes */
 .spin.dark{border-color:var(--line2);border-top-color:var(--ink2)}
@@ -591,13 +625,235 @@ body{letter-spacing:normal}
 #pvxTopnav,nav.topnav{letter-spacing:-0.16px}
 
 </style>
+<style id="pvx-n700-css">
+/* PVX-N700 - HIG Accessibility and Design principles (Forms round 1) */
+/* 44 pt on touch: the search field, How Forms works, the form's name */
+@media (pointer:coarse){.subnav .srch{min-height:44px}.howlink{min-height:44px}.name input.title{min-height:44px}.mtoast .undo,.toast .undo{min-height:44px;min-width:44px}}
+/* on an iPhone the mapper's header wraps instead of pushing Publish… past the edge (WebKit scrolled 5 pt sideways) */
+@media (max-width:480px){.map-bar .right{flex-wrap:wrap;row-gap:10px}}
+/* PVX-N720: Publish stays trailing; on an iPhone it shares the first row with Back */
+@media (max-width:900px){.map-bar .right .saved{margin-left:auto}}
+@media (max-width:480px){.map-bar{row-gap:10px}.map-bar .right{display:contents}.map-bar > [data-act=back]{order:0}.map-bar .right .saved{order:1;margin-left:auto;min-width:0}.map-bar .right > .btn{order:2}.map-bar .name{order:3;flex-basis:100%}.map-bar .seg{order:4}.map-bar .right .zoom{order:5}}
+/* Undo in a notice: the same as ⌘Z */
+.mtoast .undo,.toast .undo{margin-left:12px;min-height:30px;padding:0 12px;border-radius:8px;border:1px solid rgba(230,238,246,.4);background:transparent;color:#8FE3F2;font-size:0.875rem;font-weight:650;cursor:pointer}
+.mtoast .undo:hover,.toast .undo:hover{background:rgba(230,238,246,.1)}.mtoast .undo:active,.toast .undo:active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){.mtoast .undo:active,.toast .undo:active{transform:none}}
+/* Increase Contrast reaches 7 : 1 for small text (the suite's rule: n257, n430, n541, n601) */
+@media (prefers-contrast:more){
+  :root{--accent:#0D5263}
+  html:root[data-theme="light"]{--accent:#0D5263;--accent-ink:#0D5263;--warn:#8A2E06;--bad:#8F2A1C}
+  .box[data-who="visit"] .lab,.box[data-who="family"] .lab{color:#0F3270!important}
+  .box[data-who="ending"] .lab{color:#3A2D66!important}
+  .box[data-who="sign"] .lab{color:#4A3705!important}
+  .box[data-who="staff"] .lab,.box[data-who="none"] .lab{color:#2B323D!important}
+  .box[data-who="todo"] .lab{color:#6B2412!important}
+  .mtoast .undo,.toast .undo{color:#B8F0FA;border-color:rgba(230,238,246,.7)}
+}
+</style>
+<style id="pvx-n701-css">
+/* PVX-N701 - HIG Dark Mode and Color (Forms round 2) */
+/* the browser's own controls (radios, pop-ups, scroll bars) follow the look */
+:root{color-scheme:dark}
+html:root[data-theme="light"]{color-scheme:light}
+input[type=radio],input[type=checkbox]{accent-color:var(--accent)}
+/* placeholders in the page's tertiary ink, never the browser's grey */
+::placeholder{color:var(--ink3);opacity:1}
+/* soften white in dark: the PDF page and its thumbnails are shown at 91 %, so they don't glow; full white with Increase Contrast */
+html:root:not([data-theme="light"]) .page{background:#E8E8E8}
+html:root:not([data-theme="light"]) .page canvas,html:root:not([data-theme="light"]) .tthumb .pg,html:root:not([data-theme="light"]) .mini{filter:brightness(.91)}
+@media (prefers-contrast:more){html:root:not([data-theme="light"]) .page{background:#fff}html:root:not([data-theme="light"]) .page canvas,html:root:not([data-theme="light"]) .tthumb .pg,html:root:not([data-theme="light"]) .mini{filter:none}}
+/* the slots' symbols have light variants (they kept their dark-look colours: 1.3-2.0 : 1) */
+html:root[data-theme="light"] .slot svg[data-ink="ending"]{stroke:#6E4FC4!important}
+html:root[data-theme="light"] .slot svg[data-ink="visit"]{stroke:#0F6F85!important}
+@media (prefers-contrast:more){
+  html:root[data-theme="light"] .slot svg[data-ink="ending"]{stroke:#5B3FB0!important}
+  html:root[data-theme="light"] .slot svg[data-ink="visit"]{stroke:#0B5566!important}
+  html:root[data-theme="light"]{--good-ink:#1E6B45}
+}
+</style>
+<style id="pvx-n702-css">
+/* PVX-N702 · HIG Icons, Layout, Materials */
+/* Icons: one stroke weight. Every 14-16 px interface icon draws a 1.4 px line on screen, whatever its size
+   (they were 1.25-1.6 px); the larger symbols on the empty slots and the welcome sheet keep their heavier line */
+:is(.addbox,.saved) svg{stroke-width:2.4;flex-shrink:0}
+:is(.subnav .tabs button,.subnav .srch,.zoom,.search,.tx) svg{stroke-width:2.24;flex-shrink:0}
+:is(.btn,.icon-btn,.drophint,.howlink) svg,svg.ok-ic{stroke-width:2.1;flex-shrink:0}
+/* Layout: the three columns stack when the space runs out in the person's text size, not only in pixels */
+.map{container:fmap/inline-size}
+@container fmap (max-width:56.25rem){.side,.insp{max-width:none;position:static;max-height:none;border:0}}
+/* Layout: on a phone (compact width, or compact height in landscape) the form's bar scrolls away with the page,
+   so the PDF gets the screen (pinned bars took 49 % of an iPhone in portrait and 54 % in landscape) */
+@media (max-width:47.5em){.map-bar{position:static}}
+@media (max-height:31.25em){.map-bar,.side,.insp{position:static!important;max-height:none!important}#pvxTopnav.topnav{position:static}}
+/* Layout: with larger text a command keeps its word whole ("Fit", "Cancel", "Publish…" broke letter by letter);
+   rows wrap instead. The Publish sheet's header keeps Cancel on one line and lets the title wrap */
+html.pvx-text-l :where(button,.btn){overflow-wrap:break-word}
+html.pvx-text-l :where(.zoom button,.map-bar .btn,.pub header .btn,.seg button,.bst){white-space:nowrap}
+.pub header{grid-template-columns:minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr)}
+.pub header b{min-width:0}
+/* Layout: notices and sheets stay inside the safe area (home indicator, the notch in landscape) */
+.toast{bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+.scrim{padding-top:max(48px,env(safe-area-inset-top,0px));padding-bottom:max(16px,env(safe-area-inset-bottom,0px));
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+@media (max-height:31.25em){.scrim{padding-top:max(12px,env(safe-area-inset-top,0px))}}
+</style>
+<style id="pvx-n703-css">
+/* PVX-N703 · HIG Motion, Privacy, SF Symbols */
+/* Motion: with Reduce Motion the spinner stops turning and gently fades instead (it turned at 2 s) */
+@keyframes pvx703fade{from{opacity:1}to{opacity:.35}}
+@media (prefers-reduced-motion:reduce){.spin{animation:pvx703fade 1.2s ease-in-out infinite alternate}}
+/* SF Symbols: an icon beside words grows with the person's text size, as a symbol follows Dynamic Type
+   (sizes in rem: the same as before at 100 %, twice as big at 200 %; they stayed fixed while the words doubled) */
+:is(.subnav .tabs button,.subnav .srch,.zoom,.search,.tx) svg{width:.9375rem;height:.9375rem}
+.search svg{flex:0 0 .9375rem}
+:is(.btn,.icon-btn,.drophint,.howlink) svg{width:1rem;height:1rem}
+svg.ok-ic{width:1rem;height:1rem;flex:0 0 1rem}
+:is(.saved,.addbox) svg{width:.875rem;height:.875rem}
+.icon-btn{width:2.125rem;height:2.125rem}
+</style>
+<style id="pvx-n704-css">
+/* PVX-N704 · HIG Typography, Writing, Charting data */
+/* Writing: the ⌘K hint shows only where there's a keyboard and a pointer (it showed on iPhones) */
+@media (hover:none) and (pointer:coarse){.srch kbd{display:none}}
+</style>
+<style id="pvx-n705-css">
+/* PVX-N705 · HIG Collaboration and sharing, Drag and drop, Entering data */
+/* a file that can't be added: the drop area says so, in the warning colour, before it's dropped */
+.dropzone.no{background:rgba(6,11,21,.9)}
+.dropzone.no::before{border-color:#E5484D;background:rgba(229,72,77,.06);box-shadow:0 0 0 6px rgba(229,72,77,.10)}
+.dropzone.no .pg::after{content:"\2298";background:#B4232A}
+</style>
+<style id="pvx-n707-css">
+/* PVX-N707 · HIG Launching, Loading, Managing accounts */
+.vh707{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+/* launching: the page's own background; a spinner only after a moment, no text, no card */
+.gate.launch .spin{width:22px;height:22px;flex:0 0 22px;opacity:0;animation:spin .8s linear infinite,pvx707in .2s ease .8s forwards}
+@keyframes pvx707in{to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.gate.launch .spin{animation:pvx707in .2s ease .8s forwards,pvx703fade 1.2s ease-in-out 1s infinite alternate}}
+.gate .gwhy{font-size:0.8125rem;color:var(--ink3);line-height:1.45}
+.gate .btn .spin{margin-right:8px;vertical-align:-3px}
+/* loading the library: placeholder tiles in the tiles' own shape */
+.tile.ph707{cursor:default}.tile.ph707 .tthumb{background:var(--fill)}.tile.ph707:hover .tthumb{transform:none;box-shadow:none}
+.tile.ph707 i{display:block;height:12px;width:70%;border-radius:6px;background:var(--fill)}.tile.ph707 i+i{width:45%}
+@media (prefers-reduced-motion:no-preference){.tile.ph707 .tthumb,.tile.ph707 i{animation:pvx703fade 1.2s ease-in-out infinite alternate}}
+/* loading a form's PDF */
+.canvas-slot.wait{position:relative}
+.pgwait{position:absolute;top:18px;left:50%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;background:#F1F3F6;color:#3F4856;font-size:0.8125rem;font-weight:600;white-space:nowrap}
+.pgwait .spin.dark{border-color:#C9D0DA;border-top-color:#3F4856}
+</style>
+<style id="pvx-n710-css">
+/* PVX-N710 · HIG Printing */
+.printhead{display:none}
+.insp .printbtn{margin-top:12px;width:100%;justify-content:center}
+@media print{
+  :root,:root[data-theme]{--bg:#F2F4F8;--nav:#FFFFFF;--s0:#FFFFFF;--s1:#F7F8FB;--s2:#EDF0F5;--ink:#14181F;--ink2:#4B5563;--ink3:#6B7280;--line:rgba(30,45,90,.08);--line2:rgba(30,45,90,.18);--accent:#1F7F96;--accent-ink:#1F7F96;--good-ink:#2E8A5E;--warn:#A8360A;--warn-bg:rgba(247,139,74,.15);--selring:#14181F;--bad:#C2412D;--paper-bg:#E4E8EF;--fill:rgba(30,45,90,.06);--sel:rgba(31,143,168,.12)}
+  @page{size:letter;margin:.5in}
+  html,body{background:#fff!important;height:auto!important}
+  .map-bar,.map>aside,.pstatus,.toast,.mtoast,.scrim,.dropzone,.tip,.pvx-sr,.subnav .srch,main [data-act="upload"],.foot{display:none!important}
+  .map{display:block!important;height:auto!important;overflow:visible!important}
+  .map .paper{display:block!important;padding:0!important;margin:0!important;overflow:visible!important;height:auto!important;background:#fff!important;border:0!important}
+  .printhead{display:block;font:12px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#14181F;margin:0 0 10px}
+  .printhead b{display:block;font-size:15px}.printhead span{color:#4B5563}
+  .map .page{margin:0!important;box-shadow:none!important;outline:1px solid #D5DAE2;break-inside:avoid;page-break-inside:avoid}
+  .map .page+.page{break-before:page;page-break-before:always}
+  .map .page .pno{color:#4B5563}
+  html:root .map .page canvas{filter:none!important}   /* the softened page in dark is for screens only */
+  .map .box{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+/* PVX-N721 · HIG Search fields, Sidebars, Tab bars */
+.sclr{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin:0 -4px 0 0;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ink3);cursor:pointer}
+.sclr svg{width:1rem;height:1rem;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.sclr circle{fill:currentColor;fill-opacity:.18;stroke:none}
+.sclr:hover{color:var(--ink2)}
+.sclr:active{filter:brightness(.88)}
+.sclr:focus-visible{outline:2px solid var(--accent,#38BDD2);outline-offset:1px}
+input:placeholder-shown + .sclr{display:none}
+.srch input:not(:placeholder-shown) ~ kbd{display:none}
+@media (pointer:coarse){ .sclr{width:44px;height:44px;margin:0 -12px 0 -8px} html .subnav .srch input,html .srch input,html .fld .search input[type=text]{font-size:1rem} }
+/* the library's search and tabs stay at the top while the list scrolls (beside the pinned top bar) */
+@media (min-width:47.5em) and (min-height:31.25em){ .subnav{position:sticky;top:65px;z-index:14} }
+@media print{ .subnav{position:static!important} .sclr{display:none!important} }
+/* iPhone: Library | Signed is a tab bar at the bottom, symbol over label (as Directory n521) */
+@media (max-width:600px){
+  body:has(.subnav .tabs){padding-bottom:calc(66px + env(safe-area-inset-bottom,0px))}
+  .subnav .tabs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0;
+    padding:4px 4px calc(4px + env(safe-area-inset-bottom,0px));background:var(--nav,#0B1426);border-top:1px solid var(--line)}
+  .subnav .tabs button{flex-direction:column;justify-content:center;gap:2px;min-height:50px;padding:4px 2px;border:0;border-radius:12px;background:transparent;
+    font-size:.6875rem;line-height:1.1;color:var(--ink2)}
+  .subnav .tabs button svg{width:24px;height:24px;stroke-width:1.8}
+  .subnav .tabs button[aria-current="page"]{background:transparent;border:0;color:var(--accent-ink,#38BDD2)}
+  .subnav .tabs button:focus-visible{outline:2px solid #38BDD2;outline-offset:-2px}
+  body:has(.subnav .tabs) .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+  .subnav .srch{flex:1 1 auto;width:auto}
+}
+@media (max-width:600px) and (hover:none) and (pointer:coarse){
+  .subnav .tabs button[aria-current="page"] svg :is(path,rect,circle){fill:currentColor;fill-opacity:.5}
+  /* while typing, the keyboard needs the room: the bar steps aside */
+  body:has(#fsearch:focus) .subnav .tabs{display:none}
+  body:has(#fsearch:focus){padding-bottom:0}
+}
+@media (max-width:600px) and (prefers-contrast:more){ .subnav .tabs{border-top:1px solid currentColor} }
+@media (max-width:600px) and (forced-colors:active){ .subnav .tabs{border-top:1px solid CanvasText} }
+@media print{ .subnav .tabs{position:static!important} body{padding-bottom:0!important} }
+/* PVX-N723 · HIG Page controls */
+.zoom button[aria-disabled="true"]{opacity:.35;cursor:default}
+.zoom button[aria-disabled="true"]:hover{background:transparent}
+.zoom button[aria-disabled="true"]:active{filter:none;transform:none}
+html .pgpill{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:30;background:var(--s1);border:1px solid var(--line2);box-shadow:0 10px 28px rgba(0,0,0,.35);padding:3px}
+html .pgpill[hidden]{display:none}
+body:has(.pgpill:not([hidden])) .toast{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+@media print{html .pgpill{display:none!important}}
+/* PVX-N724 · HIG Scroll views, Sheets, Windows */
+@media screen{html.held{overflow:hidden}}
+.scrim{overscroll-behavior:contain}
+.sheet.pub > .how{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+/* Welcome's words scroll inside it, so its title and Continue stay in reach in a short window or at large text */
+.welcome{max-height:calc(100vh - 64px - 6vh);max-height:calc(100dvh - 64px - 6vh);box-sizing:border-box}
+.welcome > .hd,.welcome > .btn{flex:none}
+.welcome > .rows{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
+@media (max-height:37.5em){.scrim:has(> .welcome){padding-top:16px;padding-bottom:16px}.welcome{margin-top:0;padding:18px 28px;gap:14px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px)}.welcome .hd{flex-direction:row;justify-content:center;gap:12px}.welcome .hd i{width:40px;height:40px;border-radius:12px}.welcome .hd svg{width:22px;height:22px}}
+@keyframes pvx724up{from{transform:translateY(100%)}}
+@media (max-width:600px){
+  html .scrim:has(> .sheet.pub){align-items:flex-end;padding:0}
+  html .sheet.pub{width:100%;border-radius:20px 20px 0 0;border-width:1px 0 0;max-height:calc(100vh - 12px - env(safe-area-inset-top,0px));max-height:calc(100dvh - 12px - env(safe-area-inset-top,0px));animation:pvx724up .28s cubic-bezier(.2,.8,.2,1)}
+  html .scrim.still .sheet.pub{animation:none}
+  html .sheet.pub > .pub-foot,html .sheet.pub > .how{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .sheet.pub header .btn.primary{justify-self:end;color:#fff;font-weight:650;min-height:44px;padding:0 16px}
+}
+@media (max-width:600px) and (prefers-reduced-motion:reduce){html .sheet.pub{animation:none}}
+/* PVX-N725 · HIG Combo boxes */
+.combo{position:relative}.combo > input[type=text]{text-overflow:ellipsis}
+.cbx{display:none;position:absolute;right:4px;top:4px;width:34px;height:34px;border:0;border-radius:8px;background:transparent;color:var(--ink2);cursor:pointer;align-items:center;justify-content:center}
+.cbx svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.cbx:hover{background:var(--fill);color:var(--ink)}
+.combo:has([aria-expanded=true]) .cbx svg{transform:rotate(180deg)}
+.cblist{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 4px);max-height:264px;overflow:auto;overscroll-behavior:contain;scroll-margin:12px;padding:6px;border-radius:12px;border:1px solid var(--line2);background:var(--s1);box-shadow:0 14px 36px rgba(0,0,0,.32)}
+.cblist h5{margin:0;padding:8px 10px 4px;font-size:0.75rem;font-weight:600;color:var(--ink2)}
+.cblist [role=option]{width:100%;margin:0;border:0;background:transparent;color:var(--ink);font-family:inherit;font-weight:400;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px;padding:7px 10px;border-radius:8px;font-size:0.875rem;line-height:1.35;cursor:pointer;overflow-wrap:anywhere}
+.cblist [role=option] .ok-ic{flex:none;width:16px;height:16px}
+.cblist [role=option]:hover{background:var(--fill)}.cblist [role=option].at{background:var(--sel);box-shadow:inset 0 0 0 1.5px var(--accent-ink)}
+@media (hover:hover),(pointer:fine){.combo.has .cbx{display:inline-flex}.combo.has > input[type=text]{padding-right:42px}}
+@media (pointer:coarse){.cblist [role=option]{min-height:44px;font-size:1rem}html .insp .fld input[type=text]{font-size:1rem}}
+/* PVX-N726 · HIG Segmented controls: equal segments, and the chosen one is plainly chosen */
+:root{--segon:#3B4D70}:root[data-theme="light"]{--segon:#FFFFFF}
+html .map .seg,html .map-bar .seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+html .insp .seg{display:grid}
+html .insp .seg button{padding:0 2px;font-size:0.75rem}
+html .map-bar .seg{width:11.375rem;max-width:100%}html .map-bar .seg button{min-width:0}
+.seg button[aria-checked="true"]{background:var(--segon)}
+.seg button:hover:not([aria-checked="true"]):not([disabled]){color:var(--ink)}
+.insp .fld:has(> .seg){container:fseg/inline-size}
+@container fseg (max-width:15rem){html .insp .seg{grid-auto-flow:row;grid-template-columns:1fr 1fr}}
+@container fseg (min-width:20rem){html .insp .seg button{font-size:0.8125rem}}
+@media (prefers-contrast:more){:root{--segon:#2C3A58}.seg button[aria-checked="true"]{box-shadow:inset 0 0 0 1.5px var(--ink2)}}
+</style>
 </head>
 <body>
 <script>document.body.classList.toggle('dark',document.documentElement.getAttribute('data-theme')!=='light');</script>
-<div id="app"><div class="gate"><div class="box2"><h1>Forms</h1><p>Loading…</p></div></div></div>
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<div id="app"><div class="gate launch" aria-busy="true"><span class="spin dark" aria-hidden="true"></span><span class="vh707">Loading Forms</span></div></div>
+<script src="/assets/vendor/firebase-10.12.5/firebase-app-compat.js"></script>
+<script src="/assets/vendor/firebase-10.12.5/firebase-auth-compat.js"></script>
+<script src="/assets/vendor/firebase-10.12.5/firebase-firestore-compat.js"></script>
 <script src="lib/pvx-pdf.js?v=20261013n"></script>
 <script src="lib/pvx-forms.js?v=20261013n"></script>
 <script>
@@ -613,43 +869,82 @@ firebase.initializeApp({apiKey:'AIzaSyCf8iXW_wWRLvHi1G4YnYRH-iLpaDufZQE',authDom
 var AUTH=firebase.auth(), DB=firebase.firestore(), F=window.PvxForms, P=window.PvxPdf;
 var $=function(s,r){ return (r||document).querySelector(s); }, $$=function(s,r){ return [].slice.call((r||document).querySelectorAll(s)); };
 function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-var ICON={up:'<path d="M12 16V4"/><path d="M6 10l6-6 6 6"/><path d="M4 20h16"/>',back:'<path d="M15 6l-6 6 6 6"/>',fwd:'<path d="M9 6l6 6-6 6"/>',plus:'<path d="M12 5v14M5 12h14"/>',
+var ICON={share:'<path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M8 10H6a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1h-2"/>',print:'<path d="M7 9V3h10v6"/><path d="M7 17H5a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/><path d="M7 14h10v7H7z"/>',up:'<path d="M12 16V4"/><path d="M6 10l6-6 6 6"/><path d="M4 20h16"/>',back:'<path d="M15 6l-6 6 6 6"/>',fwd:'<path d="M9 6l6 6-6 6"/>',plus:'<path d="M12 5v14M5 12h14"/>',
   trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',dl:'<path d="M12 4v12"/><path d="M6 10l6 6 6-6"/><path d="M4 20h16"/>',ok:'<path d="M5 12l4 4 10-10"/>',
-  pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',search:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>'};
+  pen:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',search:'<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 7.5v.5"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',chevd:'<path d="M6 9l6 6 6-6"/>',chevu:'<path d="M6 15l6-6 6 6"/>'};   /* PVX-N714: chevd, chevu */
 function ic(n,c){ return '<svg viewBox="0 0 24 24" aria-hidden="true"'+(c?' class="'+c+'"':'')+'>'+ICON[n]+'</svg>'; }
 var state={user:null,view:'lib',search:'',intent:null,busy:null,archived:[],archOpen:false,showSrc:false,filter:'all',list:[],tpl:null,bytes:null,sel:null,saving:0,savedAt:null,dirty:false,mode:'edit',zoom:null,q:'',previewed:false,sheet:null,pageNo:0};
 function who(){ var u=state.user; return u&&(u.displayName||u.email)||''; }
 /* routine notices fade; errors (o.err) and work in progress (o.stay) stay until dismissed or done — nothing important leaves on a timer */
+/* PVX-N700: a routine notice stays 4 s, one with Undo 8 s, and either stays while it is pointed at or focused (HIG Accessibility:
+   minimize time-boxed elements). Errors and work in progress stay until dismissed or done, as before. */
+/* PVX-N709 */ var APPLE=/Mac|iPhone|iPad|iPod/.test(navigator.platform||'');
+function kb(k){ return (APPLE?'⌘':'Ctrl+')+k; } var OPT=APPLE?'Option':'Alt';
+function keysOk(){ return !(window.matchMedia&&matchMedia('(hover:none) and (pointer:coarse)').matches); }
+function noteLife(o){ return o.undo||o.long?8000:4000; }
+function holdNote(){ clearTimeout(holdNote.t); var n=state.note; if(!n||n.until===Infinity) return;
+  holdNote.t=setTimeout(function(){ if(state.note!==n) return; var m=$('#pstatus .mtoast'); if(m&&(m.matches(':hover')||m.contains(document.activeElement))){ n.until=Date.now()+1200; return holdNote(); } paintStatus(); },Math.max(60,n.until-Date.now()+60)); }
+function holdToast(e,ms){ setTimeout(function x(){ if(!e.isConnected) return; if(e.matches(':hover')||e.contains(document.activeElement)) return setTimeout(x,1200); e.remove(); },ms); }
 function toast(t,o){ o=o||{}; var keep=o.err||o.stay;
-  if(state.view==='map'&&$('#pstatus')&&!$('.scrim')){ state.note={t:t,err:!!o.err,until:keep?Infinity:Date.now()+2800}; paintStatus(); if(!keep) setTimeout(paintStatus,2900); return null; }
-  $$('.toast').forEach(function(x){ if(!x.classList.contains('err')&&!x.querySelector('.spin')) x.remove(); });   /* one notice at a time */
+  if(state.view==='map'&&$('#pstatus')&&!$('.scrim')){ state.note={t:t,err:!!o.err,undo:!!o.undo,until:keep?Infinity:Date.now()+noteLife(o)}; paintStatus(); if(!keep) holdNote(); return null; }
+  $$('.toast').forEach(function(x){ if((o.err||!x.classList.contains('err'))&&!x.querySelector('.spin')) x.remove(); });   /* one notice at a time; PVX-N708: and one alert */
   var e=document.createElement('div'); e.className='toast'+(o.err?' err':''); e.setAttribute('role',o.err?'alert':'status');
-  e.innerHTML=(o.stay?'<span class="spin" aria-hidden="true"></span>':'')+'<span>'+esc(t)+'</span>'+(o.err?'<button type="button" class="tx" aria-label="Dismiss">'+ic('x')+'</button>':'');
-  document.body.appendChild(e); if(!keep) setTimeout(function(){ e.remove(); },2800); return e; }
+  e.innerHTML=(o.stay?'<span class="spin" aria-hidden="true"></span>':'')+'<span>'+esc(t)+'</span>'+(o.undo?'<button type="button" class="undo" data-act="undo-remove" title="Undo ('+kb('Z')+')">Undo</button>':'')+(o.err?'<button type="button" class="tx" aria-label="Dismiss">'+ic('x')+'</button>':'');
+  document.body.appendChild(e); if(!keep) holdToast(e,noteLife(o)); return e; }
 function err(t){ return toast(t,{err:true}); }
+function undoToast(t,fn){   /* PVX-N722: a floating notice with Undo, on every screen (HIG Alerts: no alert for an undoable action) */
+  $$('.toast').forEach(function(x){ if(!x.classList.contains('err')&&!x.querySelector('.spin')) x.remove(); }); state.note=null; if(typeof paintStatus==='function'&&$('#pstatus')) paintStatus();
+  var e=document.createElement('div'); e.className='toast'; e.setAttribute('role','status');
+  e.innerHTML='<span>'+esc(t)+'</span><button type="button" class="undo" data-act="undo-status">Undo</button>';
+  e.querySelector('button').addEventListener('click',function(ev){ ev.stopPropagation(); var b=ev.currentTarget; if(b.disabled) return; b.disabled=true; b.setAttribute('aria-busy','true'); fn(function(){ e.remove(); },function(){ b.disabled=false; b.removeAttribute('aria-busy'); }); });
+  document.body.appendChild(e); holdToast(e,8000); return e; }
 function loadJs(src){ return new Promise(function(ok,bad){ var s=document.createElement('script'); s.src=src; s.async=true; s.onload=ok; s.onerror=function(){ bad(new Error('Could not load '+src)); }; document.head.appendChild(s); }); }
 var findLib=null; function needFind(){ if(window.PvxFind) return Promise.resolve(); if(!findLib){ findLib=loadJs('lib/pvx-find.js?v=20261013n'); findLib.catch(function(){ findLib=null; }); } return findLib; }
+function calm(){ try{ return matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } }   /* PVX-N703 */
 function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); localStorage.setItem(k,v); }catch(e){ return null; } }
 
 /* ---------- sign-in ---------- */
 function gate(text,fields){
-  $('#app').innerHTML='<div class="gate">'+(fields?'<form id="gf"><h1>Forms</h1><p>'+esc(text)+'</p><input id="ge" type="email" autocomplete="username" placeholder="Email" aria-label="Email" required><input id="gp" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required><div class="err" id="gerr" role="alert"></div><button class="btn primary" type="submit">Sign in</button></form>'
+  $('#app').innerHTML='<div class="gate">'+(fields?'<form id="gf"><h1>Forms</h1><p>'+esc(text)+'</p><p class="gwhy">Forms is where the hospital’s forms are set up for Flow, so it’s open to Pravix admins only.</p><input id="ge" type="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Email" aria-label="Email" required><input id="gp" type="password" autocomplete="current-password" enterkeyhint="go" placeholder="Password" aria-label="Password" required><div class="err" id="gerr" role="alert"></div><button class="btn primary" type="submit">Sign in</button></form>'
     :'<div class="box2"><h1>Forms</h1><p>'+esc(text)+'</p><button class="btn" type="button" id="gout">Use another account</button></div>')+'</div>';
   if(fields){ $('#gf').addEventListener('submit',function(e){ e.preventDefault(); $('#gerr').textContent='';
-    AUTH.signInWithEmailAndPassword($('#ge').value.trim(),$('#gp').value).catch(function(){ $('#gerr').textContent='That email and password didn’t match.'; }); }); setTimeout(function(){ var g=$('#ge'); if(g) g.focus(); },50); }
+    var sb=$('#gf [type=submit]'); if(sb.disabled) return; sb.disabled=true; sb.innerHTML='<span class="spin" aria-hidden="true"></span>Signing in…';   /* PVX-N707 */
+    AUTH.signInWithEmailAndPassword($('#ge').value.trim(),$('#gp').value).catch(function(er){ var c=String(er&&er.code||'');
+      $('#gerr').textContent=c==='auth/network-request-failed'?'Couldn’t reach Pravix — check the connection, then try again.'
+        :c==='auth/too-many-requests'?'Too many tries — wait a few minutes, then try again.'
+        :c==='auth/user-disabled'?'This account is turned off — ask a Pravix admin.'
+        :'That email and password didn’t match.';
+      var sb2=$('#gf [type=submit]'); if(sb2){ sb2.disabled=false; sb2.textContent='Sign in'; } }); }); setTimeout(function(){ var g=$('#ge'); if(g) g.focus(); },50); }
   else $('#gout').addEventListener('click',function(){ AUTH.signOut(); });
 }
+function forget(){ /* PVX-N703 */ clearTimeout(saveT); hist=[]; lastRemoved=null; $$('.scrim,.toast,.mtoast,.dropzone').forEach(function(e){ e.remove(); });
+  state.tpl=null; state.bytes=null; state.sel=null; state.q=''; state.list=[]; state.archived=[]; state.sheet=null; state.view='gate'; state.previewed=false;
+  document.body.classList.remove('mapping'); if(location.hash) history.replaceState(null,'',location.pathname); }
 AUTH.onAuthStateChanged(function(u){ state.user=u||null;
-  if(!u) return gate('Sign in with your Pravix account.',true);
-  if(ALLOWED.indexOf(String(u.email||'').toLowerCase())<0) return gate('This account can’t open Forms yet.',false);
-  loadList().then(function(){ var id=(location.hash.match(/tpl=([\w-]+)/)||[])[1]; if(id){ var t=state.list.filter(function(x){ return x.id===id; })[0]; if(t) return openTpl(t); } render(); });
+  if(!u){ forget(); return gate('Sign in with your Pravix account.',true); }
+  if(ALLOWED.indexOf(String(u.email||'').toLowerCase())<0){ forget(); return gate('Signed in as '+String(u.email||'')+'. This account can’t open Forms yet.',false); }
+  var pl=placeFromHash(); state.listErr=false;   /* PVX-N707: the library shows at once, with placeholders, while the forms load */
+  if(!pl.tpl){ state.loading=true; if(pl.signed){ SIGNED=null; renderSigned(); } else renderLib(); }
+  loadList().then(function(){ state.loading=false;
+    if(pl.tpl){ var t=state.list.filter(function(x){ return x.id===pl.tpl; })[0]; if(t){ openTpl(t); restorePlace(pl); return; } }
+    if(state.view==='lib'||state.view==='gate') renderLib();
+    if(pl.find&&state.view==='lib'){ var fs=$('#fsearch'); if(fs) fs.focus(); } });   /* PVX-N717 */
 });
 
 /* ---------- data ---------- */
+/* PVX-N707 · where people were: the library, Signed, or a form with its selected box and zoom, kept in the address so a reload comes back to it */
+function placeFromHash(){ var h=location.hash||'', g=function(k){ return (h.match(new RegExp('[#&]'+k+'=([\\w.-]+)'))||[])[1]; };
+  return {tpl:g('tpl'), box:g('box'), z:parseFloat(g('z'))||null, signed:/^#signed\b/.test(h), find:/^#find\b/.test(h)}; }   /* PVX-N717: #find from the Dock menu */
+function keepPlace(){ if(state.view!=='map'||!state.tpl) return; var h='#tpl='+state.tpl.id+(state.sel?'&box='+state.sel:'')+(state.zoom!=null?'&z='+state.zoom:'');
+  if(location.hash!==h) history.replaceState(null,'',h); }
+function restorePlace(pl){ if(pl.z&&ZOOMS.indexOf(pl.z)>-1) state.zoom=pl.z; var hasBox=pl.box&&(state.tpl.boxes||[]).some(function(b){ return b.id===pl.box; });
+  if(hasBox) select(pl.box,true); else renderMap(); }
+function retryList(){ state.listErr=false; state.loading=true; renderLib(); loadList().then(function(){ state.loading=false; if(state.view==='lib') renderLib(); }); }
 function loadList(){ return DB.collection('form_templates').where('tenant_id','==',TENANT).get().then(function(s){
   var all=s.docs.map(function(d){ return Object.assign({id:d.id},d.data()); }).sort(function(a,b){ return String(b.updated_at||'').localeCompare(String(a.updated_at||'')); });
-  state.list=all.filter(function(t){ return t.status!=='archived'; }); state.archived=all.filter(function(t){ return t.status==='archived'; }); })
-  .catch(function(e){ console.warn('[forms] list',e); state.list=[]; err('Couldn’t load the forms. Check the connection, then reload.'); }); }
+  var mine=state.loading?state.list.filter(function(t){ return !all.some(function(a){ return a.id===t.id; }); }):[];   /* a form added while the list loaded stays */
+  state.list=mine.concat(all.filter(function(t){ return t.status!=='archived'; })); state.archived=all.filter(function(t){ return t.status==='archived'; }); })
+  .catch(function(e){ console.warn('[forms] list',e); state.listErr=true; if(state.view!=='lib') err('Couldn’t load the forms — check the connection, then go back to the library to try again.'); }); }
 function statusOf(t){ var pr=F.progress(t); if(t.status==='ready') return {k:'ready',t:'Ready'}; if(!pr.total||pr.missing||pr.review) return {k:'todo',t:'Needs review'}; return {k:'draft',t:'Draft'}; }
 function whereText(t){ return t.purpose==='ending'?('Flow › Other ending › Send form'+(t.kind==='died'?' (died)':' (euthanasia)')):'Flow › patient drawer › Send a form'; }
 function whereShort(t){ if(t.purpose==='staff') return 'Employee form'; return t.purpose==='ending'?(t.kind==='died'?'Died ending':'Euthanasia ending'):'Patient drawer'; }
@@ -658,26 +953,49 @@ function when(d){ if(!d) return ''; var x=new Date(d), n=new Date(); if(isNaN(x)
   return diff===0?'today':diff===1?'yesterday':'on '+F.fmtDate(d,'en').replace(/, \d{4}$/,x.getFullYear()===n.getFullYear()?'':', '+x.getFullYear()); }
 var saveT=null;
 function queueSave(){ state.dirty=true; state.savedAt=null; paintSaved(); clearTimeout(saveT); saveT=setTimeout(saveNow,700); }
-function saveNow(){ var t=state.tpl; if(!t) return Promise.resolve(); clearTimeout(saveT); state.dirty=false;
+function saveNow(){ var t=state.tpl; if(!t) return Promise.resolve(true); clearTimeout(saveT); state.dirty=false;   /* PVX-N706: resolves true when saved, false when not */
   if(t.purpose==='staff'&&t.status==='ready') t.status='draft';   /* employee forms never reach Flow */
   var doc={name:t.name||'Untitled form',purpose:t.purpose||'visit',kind:t.purpose==='ending'?(t.kind||'euthanasia'):null,status:t.status==='ready'&&F.progress(t).ready?'ready':(t.status==='ready'?'draft':t.status||'draft'),
     boxes:t.boxes||[],updated_at:new Date().toISOString(),updated_by:who()};
   if(t.verify) doc.verify=t.verify; if(t.scan) doc.scan=t.scan;
   t.status=doc.status; state.saving++; paintSaved();
-  return DB.collection('form_templates').doc(t.id).set(doc,{merge:true}).then(function(){ state.saving--; state.savedAt=new Date(); paintSaved(); })
-    .catch(function(e){ state.saving--; state.dirty=true; paintSaved(); console.warn('[forms] save',e); err('Not saved — only an admin can change forms.'); }); }
+  return DB.collection('form_templates').doc(t.id).set(doc,{merge:true}).then(function(){ state.saving--; state.savedAt=new Date(); state.seenAt=doc.updated_at; paintSaved(); return true; })
+    .catch(function(e){ state.saving--; state.dirty=true; paintSaved(); console.warn('[forms] save',e); err('Couldn’t save — only an admin can change forms.'); return false; }); }
 function paintSaved(){ var e=$('#saved'); if(!e) return; e.innerHTML=state.saving?'Saving…':state.dirty?'Edited':state.savedAt?ic('ok')+'Saved':''; }
 window.addEventListener('beforeunload',function(e){ if(state.dirty||state.saving){ e.preventDefault(); e.returnValue=''; } });
+/* PVX-N708 · Modality: the page behind an open sheet is inert; notices stay reachable */
+var syncInert=(function(){ var on=false; function sync(){ var open=!!document.querySelector('body > .scrim'); if(open===on&&!open) return; if(open!==on){ var de=document.documentElement, bar=innerWidth-de.clientWidth; de.classList.toggle('held',open); document.body.style.paddingRight=open&&bar>0?bar+'px':''; }   /* PVX-N724 */ on=open;
+  [].forEach.call(document.body.children,function(el){ if(el.matches('.scrim,.toast,.dropzone,script,style')) return; if(open) el.setAttribute('inert',''); else el.removeAttribute('inert'); }); }
+  new MutationObserver(sync).observe(document.body,{childList:true}); return sync; })();
+/* PVX-N708 · Multitasking: save at once when Forms goes to the background, and catch up on changes made elsewhere when it comes back */
+var wasHidden=false;
+function catchUp(n){ if(state.view==='map'&&state.tpl&&state.saving&&(n||0)<10){ setTimeout(function(){ catchUp((n||0)+1); },300); return; }   /* a save started on switching away finishes first */
+  if(state.view==='map'&&state.tpl&&!state.saving&&!$('.scrim')){ var id=state.tpl.id;
+    DB.collection('form_templates').doc(id).get().then(function(d){ var x=d&&d.exists!==false&&d.data&&d.data(); if(!x||!state.tpl||state.tpl.id!==id||!x.updated_at||!(String(x.updated_at)>String(state.seenAt||''))) return;
+      state.seenAt=x.updated_at;
+      if(state.dirty){ toast('This form was also changed in another window — your changes here will replace those when they save.',{stay:false,long:true}); return; }
+      ['name','purpose','kind','status','boxes','verify','scan','updated_at','updated_by'].forEach(function(k){ if(k in x) state.tpl[k]=k==='boxes'?JSON.parse(JSON.stringify(x[k]||[])):x[k]; });
+      var li=state.list.filter(function(y){ return y.id===id; })[0]; if(li) Object.assign(li,JSON.parse(JSON.stringify(x)));
+      hist=[]; redo=[]; lastRemoved=null; if(state.sel&&!state.tpl.boxes.some(function(b){ return b.id===state.sel; })) state.sel=null;
+      renderMap(); toast('Updated with changes made in another window'); }).catch(function(e){ console.warn('[forms] catch up',e); }); return; }
+  if(state.view==='lib'&&!state.loading&&!state.busy&&!$('.scrim')){ var sig=function(){ return state.list.concat(state.archived).map(function(t){ return t.id+'@'+t.updated_at; }).join('|'); }, before=sig();
+    loadList().then(function(){ if(state.view==='lib'&&!$('.scrim')&&!state.listErr&&sig()!==before) renderLib(); }); } }
+/* PVX-N710 · Printing: lay the form out for paper before the print dialog, and back after */
+window.addEventListener('beforeprint',function(){ if(state.view==='map'&&state.tpl&&state.mode!=='rosie'){ state.printing=true; renderMap(); } });
+window.addEventListener('afterprint',function(){ if(state.printing){ state.printing=false; renderMap(); } });
+document.addEventListener('visibilitychange',function(){ if(document.hidden){ wasHidden=true; if(state.dirty&&state.tpl) saveNow(); return; } if(wasHidden){ wasHidden=false; catchUp(); } });
+window.addEventListener('pagehide',function(){ if(state.dirty&&state.tpl) saveNow(); });
+
 
 /* ---------- upload ---------- */
 function pickFile(intent){ state.intent=intent||null; var i=document.createElement('input'); i.type='file'; i.accept='application/pdf,.pdf'; i.onchange=function(){ if(i.files&&i.files[0]) upload(i.files[0]); }; i.click(); }
 function upload(file){
-  if(file.size>15*1024*1024){ err('That PDF is over 15 MB. Save a smaller copy and try again.'); return; }
+  if(file.size>15*1024*1024){ err('Couldn’t add that PDF — it’s over 15 MB. Save a smaller copy, then add it again.'); return; }
   if(state.busy) return; state.busy=file.name; var prog=toast('Adding '+file.name+'…',{stay:true}); if(state.view==='lib') renderLib();
   var done=function(){ state.busy=null; if(prog) prog.remove(); };
   file.arrayBuffer().then(function(buf){ var bytes=new Uint8Array(buf);
     return P.inspect(bytes).then(function(info){
-      if(info.encrypted){ var pe=new Error('This PDF is password-protected. Save an unlocked copy, then add it again.'); pe.plain=true; throw pe; }
+      if(info.encrypted){ var pe=new Error('Couldn’t add that PDF — it’s password-protected. Save an unlocked copy, then add it again.'); pe.plain=true; throw pe; }
       if(info.pages.some(function(p){ return p.rotate; })) toast('Some pages are rotated; boxes are placed on the page as stored.');
       return P.sha256(bytes).then(function(h){
         var id=F.newId('ft_'), boxes=F.boxesFromFields(info.fields), now=new Date().toISOString();
@@ -689,7 +1007,7 @@ function upload(file){
             done(); openTpl(tpl,bytes); if(boxes.length) toast('Found '+boxes.length+' fields in the PDF'+(g?' · '+g+' suggestions to review':'')); });
       });
     });
-  }).catch(function(e){ console.warn('[forms] upload',e); done(); if(state.view==='lib') renderLib(); err(e&&e.plain?e.message:'Couldn’t add that PDF. Make sure it opens on your computer, then try again.'); });
+  }).catch(function(e){ console.warn('[forms] upload',e); done(); if(state.view==='lib') renderLib(); err(e&&e.plain?e.message:'Couldn’t add that PDF — make sure it opens on this device, then add it again.'); });
 }
 
 /* ---------- views ---------- */
@@ -708,14 +1026,14 @@ function shell(inner,sub){
   if(sub) h+='<div class="subnav"><span class="lbl">PRAVIX FORMS</span><nav class="tabs" aria-label="Forms">'
     +'<button type="button" data-tab="lib"'+(state.view==='lib'?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg>Library</button>'
     +'<button type="button" data-tab="signed"'+(state.view==='signed'?' aria-current="page"':'')+'><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>Signed</button></nav>'
-    +'<label class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg><input type="text" id="fsearch" placeholder="'+(state.view==='signed'?'Search signed forms':'Search forms')+'" aria-label="Search" value="'+esc(state.search)+'" autocomplete="off"><kbd>⌘K</kbd></label></div>';
+    +'<label class="srch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg><input type="text" id="fsearch" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="'+(state.view==='signed'?'Search signed forms':'Search forms')+'" aria-label="Search" value="'+esc(state.search)+'" autocomplete="off"><button type="button" class="sclr" aria-label="Clear search" title="Clear the search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"/></svg></button><kbd>'+kb('K')+'</kbd></label></div>';
   return h+inner; }
 function isLight(){ return document.documentElement.getAttribute('data-theme')==='light'; }
 function setTheme(t){ document.documentElement.setAttribute('data-theme',t); document.body.classList.toggle('dark',t!=='light'); try{ document.cookie='pvx_theme='+t+';domain=.pravix.app;path=/;max-age=31536000;SameSite=Lax'; document.cookie='pvx_theme='+t+';path=/;max-age=31536000;SameSite=Lax'; }catch(e){} var b=$('[data-act="theme"]'); if(b){ b.setAttribute('aria-label',t==='light'?'Switch to dark mode':'Switch to light mode'); b.title=b.getAttribute('aria-label'); } }
 function render(){ if(state.view==='map'&&state.tpl) return renderMap(); if(state.view==='signed') return renderSigned(); renderLib(); }
 var STEPS='<div><span>1 · Map</span>Point each blank on the PDF at a Pravix field. Once.</div><div><span>2 · Send</span>From the patient drawer: Send a form. Reception sees it.</div><div><span>3 · Sign</span>Staff take the iPad into the room. The family signs; staff witness.</div><div><span>4 · File</span>The hospital’s PDF, filled and locked, saved on the visit with its fingerprint.</div>';
 /* the places in Flow that already use a form; a slot shows until a published form fills it */
-var SLOTS=[{k:'ending',kind:'euthanasia',where:'Other ending › Euthanasia',t:'Euthanasia & aftercare',p:'The family signs consent and chooses aftercare on the iPad. Flow files your PDF on the visit.',cta:'Upload the Final Gift PDF',tint:'rgba(168,136,224,.16)',ink:'#B9A0EC',d:'<path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/>'},
+var SLOTS=[{k:'ending',kind:'euthanasia',where:'Other ending › Euthanasia',t:'Euthanasia & aftercare',p:'The family signs consent and chooses aftercare on the iPad. Flow files your PDF on the visit.',cta:'Upload a PDF',tint:'rgba(168,136,224,.16)',ink:'#B9A0EC',d:'<path d="M12 21s-7-4.5-7-10a4 4 0 017-2.6A4 4 0 0119 11c0 5.5-7 10-7 10z"/>'},
   {k:'ending',kind:'died',where:'Other ending › Died',t:'Aftercare only',p:'For a patient who died: the family chooses care of the body. No euthanasia consent.',cta:'Upload a PDF',tint:'rgba(168,136,224,.12)',ink:'#A888E0',d:'<path d="M5 19c8 0 14-6 14-14C11 5 5 11 5 19z"/><path d="M5 19l8-8"/>'},
   {k:'visit',kind:null,where:'Patient drawer › Send a form',t:'Visit forms',p:'Hospitalization, anesthesia, photo release — any form staff send to reception for a visit.',cta:'Upload a PDF',tint:'rgba(56,189,210,.14)',ink:'#4DC8E0',d:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/>'}];
 function filled(sl){ return state.list.some(function(t){ return t.status==='ready'&&(t.purpose||'visit')===sl.k&&(sl.k!=='ending'||(t.kind||'euthanasia')===sl.kind); }); }
@@ -726,46 +1044,57 @@ function tile(t){ var pr=F.progress(t), ready=t.status==='ready', staff=t.purpos
   else if(pr.review) line='<span class="chip warn">Review '+pr.review+' suggestion'+(pr.review===1?'':'s')+'</span>';
   else line=staff?'<small>Edited '+esc(when(t.updated_at))+(t.updated_by?' by '+esc(firstName(t.updated_by)):'')+'</small>':'<span class="chip">Ready to publish</span>';
   var where=staff?'Employee form':ready?whereShort(t):'Not in Flow yet';
-  return '<button type="button" class="tile" data-open="'+esc(t.id)+'" aria-label="'+esc((t.name||'Untitled form')+', '+where)+'"><span class="tthumb"><span class="pg" data-thumb="'+esc(t.id)+'"></span></span>'
-    +'<span class="tmeta"><b>'+esc(t.name||'Untitled form')+'</b><span>'+esc(where)+'</span>'+line+'</span></button>'; }
-function match(t){ var q=state.search.trim().toLowerCase(); return !q||String(t.name||'').toLowerCase().indexOf(q)>-1; }
-function renderLib(){ state.view='lib'; state.sheet=null; document.body.classList.remove('mapping'); if(location.hash) history.replaceState(null,'',location.pathname);
-  var L=state.list, pat=L.filter(function(t){ return t.purpose!=='staff'&&match(t); }), emp=L.filter(function(t){ return t.purpose==='staff'&&match(t); }), open=SLOTS.filter(function(sl){ return !filled(sl); });
+  return '<div class="tli" role="listitem"><button type="button" class="tile" data-open="'+esc(t.id)+'"'+(keysOk()?' title="'+(APPLE?'⌘-click':'Ctrl+click')+' opens it in a new window"':'')+' aria-label="'+esc((t.name||'Untitled form')+', '+where+', '+line.replace(/<[^>]+>/g,''))+'">'   /* PVX-N713 */+'<span class="tthumb"><span class="pg" data-thumb="'+esc(t.id)+'"></span></span>'
+    +'<span class="tmeta"><b>'+esc(t.name||'Untitled form')+'</b><span>'+esc(where)+'</span>'+line+'</span></button></div>'; }
+/* PVX-N711 */ function fold(x){ return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); }
+function hits(hay){ var q=fold(state.search).trim(); if(!q) return true; hay=fold(hay); return q.split(/\s+/).every(function(w){ return hay.indexOf(w)>-1; }); }
+function match(t){ return hits([t.name,t.file&&t.file.name].join(' ')); }
+var WBASE=document.title;   /* PVX-N720: the window title names what's open */
+function winTitle(){ var t=state.tpl, w=state.view==='signed'?'Signed forms':(document.body.classList.contains('mapping')&&t)?(((t.name||'').trim())||'Untitled form'):WBASE; if(document.title!==w) document.title=w; }
+function renderLib(){ state.view='lib'; clearTimeout(selT); setTimeout(winTitle,0); state.sheet=null; document.body.classList.remove('mapping'); if(location.hash) history.replaceState(null,'',location.pathname);
+  var L=state.list, pat=L.filter(function(t){ return t.purpose!=='staff'&&match(t); }), emp=L.filter(function(t){ return t.purpose==='staff'&&match(t); }), open=SLOTS.filter(function(sl){ return !filled(sl)&&hits([sl.t,sl.where].join(' ')); });
   var h='<main class="lib"><div class="lib-head"><div><h1>Forms</h1></div>'
-    +(state.busy?'<button class="btn primary" type="button" disabled><span class="spin" aria-hidden="true"></span>Adding…</button>':'<button class="btn primary" type="button" data-act="upload">'+ic('plus')+'Add a form…</button>')+'</div>';
-  if(state.search&&!pat.length&&!emp.length) h+='<div class="nothing">No forms match “'+esc(state.search)+'”.<div class="pvx-clear"><button class="btn" type="button" data-act="clear-search">Clear search</button></div></div>';
-  if(pat.length) h+='<section class="sec" aria-labelledby="yH"><div class="sec-h"><h2 id="yH">Forms on file</h2></div><div class="tiles">'+pat.map(tile).join('')+'</div></section>';
-  if(open.length&&!state.search) h+='<section class="sec" aria-labelledby="wH"><div class="sec-h"><h2 id="wH">Flow is ready for '+(open.length===1?'this':'these')+'</h2><p>'+(open.length===1?'It already has':'Each one already has')+' a place in Flow. Add the hospital’s PDF and map it once.</p></div><div class="slots">'
-    +open.map(function(sl){ var i=SLOTS.indexOf(sl); return '<article class="slot"><div class="art"><div class="blank"><i style="background:'+sl.tint+'"><svg viewBox="0 0 24 24" aria-hidden="true" style="stroke:'+sl.ink+'">'+sl.d+'</svg></i></div></div><div class="txt"><small>'+sl.where+'</small><h3>'+sl.t+'</h3><p>'+sl.p+'</p><button class="btn" type="button" data-slot="'+i+'"'+(state.busy?' disabled':'')+'>'+ic('up')+esc(sl.cta)+'…</button></div></article>'; }).join('')+'</div></section>';
-  if(emp.length) h+='<section class="sec" aria-labelledby="eH"><div class="sec-h"><h2 id="eH">Employee forms</h2><p>For the team, not patients. They stay out of Flow; signing them in Pravix comes later.</p></div><div class="tiles">'+emp.map(tile).join('')+'</div></section>';
-  var AR=state.archived.filter(match);
-  if(AR.length) h+='<details class="arch"'+(state.archOpen?' open':'')+'><summary>Archived · '+AR.length+'</summary><div class="signed" role="list">'+AR.map(function(t){ return '<div class="srow" role="listitem"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg></span><span class="b"><b>'+esc(t.name||'Untitled form')+'</b><span>Archived '+esc(when(t.updated_at))+(t.updated_by?' by '+esc(firstName(t.updated_by)):'')+'</span></span><button class="btn" type="button" data-restore="'+esc(t.id)+'">Restore</button></div>'; }).join('')+'</div></details>';
+    +(state.busy?'<button class="btn primary" type="button" disabled><span class="spin" aria-hidden="true"></span>Adding…</button>':'<button class="btn primary" type="button" data-act="upload" title="Choose a PDF to add ('+kb('O')+')">'+ic('plus')+'Add a form…</button>')+'</div>';
+  if(state.loading||state.listErr){   /* PVX-N707 */
+    h+=state.listErr?'<div class="nothing" role="alert">Couldn’t load the forms — check the connection.<div class="pvx-clear"><button class="btn" type="button" data-act="retry-list">Try again</button></div></div>'
+      :'<section class="sec" aria-labelledby="yH" aria-busy="true"><div class="sec-h"><h2 id="yH">Forms on file</h2></div><div class="tiles">'+[0,1,2].map(function(){ return '<div class="tile ph707" aria-hidden="true"><div class="tthumb"></div><i></i><i></i></div>'; }).join('')+'</div><span class="vh707" role="status">Loading forms…</span></section>';
+    pat=[]; emp=[]; open=[]; }
+  else if(state.search&&!pat.length&&!emp.length&&!open.length&&!state.archived.filter(match).length) h+='<div class="nothing">No forms match “'+esc(state.search)+'”.<div class="pvx-clear"><button class="btn" type="button" data-act="clear-search">Clear search</button></div></div>';
+  if(pat.length) h+='<section class="sec" aria-labelledby="yH"><div class="sec-h"><h2 id="yH">Forms on file</h2></div><div class="tiles" role="list">'+pat.map(tile).join('')+'</div></section>';
+  if(open.length) h+='<section class="sec" aria-labelledby="wH"><div class="sec-h"><h2 id="wH">Flow is ready for '+(open.length===1?'this':'these')+'</h2><p>'+(open.length===1?'It already has':'Each one already has')+' a place in Flow. Add the hospital’s PDF and map it once.</p></div><div class="slots" role="list">'
+    +open.map(function(sl){ var i=SLOTS.indexOf(sl); return '<article class="slot" role="listitem" aria-labelledby="slotH'+i+'"><div class="art"><div class="blank"><i style="background:'+sl.tint+'"><svg viewBox="0 0 24 24" aria-hidden="true" style="stroke:'+sl.ink+'" data-ink="'+(sl.k==='visit'?'visit':'ending')+'">'+sl.d+'</svg></i></div></div><div class="txt"><small>'+sl.where+'</small><h3 id="slotH'+i+'">'+sl.t+'</h3><p>'+sl.p+'</p><button class="btn" type="button" data-slot="'+i+'" aria-describedby="slotH'+i+'"'+(state.busy?' disabled':'')+'>'+ic('up')+esc(sl.cta)+'…</button></div></article>'; }).join('')+'</div></section>';
+  if(emp.length) h+='<section class="sec" aria-labelledby="eH"><div class="sec-h"><h2 id="eH">Employee forms</h2><p>For the team, not patients. They stay out of Flow; signing them in Pravix comes later.</p></div><div class="tiles" role="list">'+emp.map(tile).join('')+'</div></section>';
+  var AR=state.loading||state.listErr?[]:state.archived.filter(match);
+  if(AR.length) h+='<details class="arch"'+(state.archOpen||state.search?' open':'')+'><summary>'+ic('fwd','tri')+'Archived · '+AR.length+'</summary><div class="signed" role="list">'+AR.map(function(t){ return '<div class="srow" role="listitem"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/></svg></span><span class="b"><b id="ar-'+esc(t.id)+'">'+esc(t.name||'Untitled form')+'</b><span>Archived '+esc(when(t.updated_at))+(t.updated_by?' by '+esc(firstName(t.updated_by)):'')+'</span></span><button class="btn" type="button" data-restore="'+esc(t.id)+'" aria-describedby="ar-'+esc(t.id)+'">Restore</button></div>'; }).join('')+'</div></details>';
   h+='<div class="foot"><span class="drophint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M12 11v6M9.5 14.5L12 17l2.5-2.5"/></svg>Or drop a PDF anywhere on this page.</span><button type="button" class="howlink" data-act="how">'+ic('info')+'How Forms works</button></div></main>';
   var fk=document.activeElement&&document.activeElement.id==='fsearch';
-  var tf=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.tab; $('#app').innerHTML=shell(h,true); if(tf){ var tfb=$('[data-tab="'+tf+'"]'); if(tfb) tfb.focus(); }
+  var tf=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.tab; var fo=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.open; $('#app').innerHTML=shell(h,true); if(tf){ var tfb=$('[data-tab="'+tf+'"]'); if(tfb) tfb.focus(); }
   if(fk){ var fs=$('#fsearch'); fs.focus(); fs.setSelectionRange(fs.value.length,fs.value.length); }
+  var ft=state.focusTile; state.focusTile=null;   /* PVX-N713: land on the form that changed, and keep a focused form focused when the list redraws */
+  if(!fk&&!tf&&(ft||fo)){ var want=ft&&ft.id||fo, q=function(v){ return window.CSS&&CSS.escape?CSS.escape(v):v; }, el=want&&$('[data-open="'+q(want)+'"]'); if(!el&&ft&&ft.arch) el=$('.arch summary');
+    if(el){ el.focus({preventScroll:true}); if(ft){ el.scrollIntoView({block:'nearest',behavior:calm()?'auto':'smooth'}); if(ft.mark){ el.classList.add('pvx-just'); setTimeout(function(){ el.classList.remove('pvx-just'); },2400); } } } }
   pat.concat(emp).forEach(function(t){ thumb(t); });
-  var nm=pat.length+emp.length; if(typeof pvxSay==='function') pvxSay(state.search?(nm?nm+' form'+(nm===1?'':'s')+' match':'No forms match “'+state.search+'”'):'');   /* PVX-N142 */
+  var nm=pat.length+emp.length+open.length+AR.length; if(typeof pvxSay==='function') pvxSay(state.search?(nm?nm+' form'+(nm===1?'':'s')+' match':'No forms match “'+state.search+'”'):'');   /* PVX-N142 */
   if(!ls('pvx_forms_welcome1')&&!$('.scrim')) openWelcome();
 }
 /* Signed: every signed PDF on the hospital's visits, newest first */
 var SIGNED=null;
-function renderSigned(){ state.view='signed'; document.body.classList.remove('mapping');
-  var q=state.search.trim().toLowerCase(), L=(SIGNED||[]).filter(function(d){ return !q||(String(d.title||'')+' '+String(d.signed_by||'')).toLowerCase().indexOf(q)>-1; });
+function renderSigned(){ state.view='signed'; setTimeout(winTitle,0); document.body.classList.remove('mapping'); if(location.hash!=='#signed') history.replaceState(null,'','#signed');   /* PVX-N707 */
+  var q=state.search.trim().toLowerCase(), L=(SIGNED||[]).filter(function(d){ return hits(String(d.title||'')+' '+String(d.signed_by||'')); });   /* PVX-N711: the same search as the library */
   var h='<main class="lib"><div class="lib-head"><div><h1>Signed</h1></div></div>';
   if(SIGNED==null) h+='<div class="nothing">Loading…</div>';
   else if(!SIGNED.length) h+='<div class="nothing">Nothing signed yet. Signed forms appear here as soon as a family signs on the iPad.</div>';
   else if(!L.length) h+='<div class="nothing">Nothing matches “'+esc(state.search)+'”.<div class="pvx-clear"><button class="btn" type="button" data-act="clear-search">Clear search</button></div></div>';
-  else h+='<div class="signed" role="list">'+L.map(function(d){ return '<div class="srow" role="listitem"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/></svg></span><span class="b"><b>'+esc(d.title||'Signed form')+'</b><span>'+esc([d.signed_by?'Signed by '+d.signed_by:'',d.signed_at?F.fmtDate(d.signed_at,'en')+' '+new Date(d.signed_at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'',(d.pages||1)+' page'+((d.pages||1)===1?'':'s'),d.lang==='es'?'in Spanish':''].filter(Boolean).join(' · '))+'</span></span><button class="btn" type="button" data-dl="'+esc(d.id)+'">'+ic('dl')+'Download</button></div>'; }).join('')+'</div>';
+  else h+='<div class="signed" role="list">'+L.map(function(d){ return '<div class="srow" role="listitem"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/></svg></span><span class="b"><b id="sg-'+esc(d.id)+'">'+esc(d.title||'Signed form')+'</b><span>'+esc([d.signed_by?'Signed by '+d.signed_by:'',d.signed_at?F.fmtDate(d.signed_at,'en')+' '+new Date(d.signed_at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'',(d.pages||1)+' page'+((d.pages||1)===1?'':'s'),d.lang==='es'?'in Spanish':''].filter(Boolean).join(' · '))+'</span></span><button class="btn" type="button" data-dl="'+esc(d.id)+'" aria-describedby="sg-'+esc(d.id)+'">'+ic('dl')+'Download</button></div>'; }).join('')+'</div>';
   h+='</main>';
   var fk=document.activeElement&&document.activeElement.id==='fsearch';
   var tf=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.tab; $('#app').innerHTML=shell(h,true); if(tf){ var tfb=$('[data-tab="'+tf+'"]'); if(tfb) tfb.focus(); } if(fk){ var fs=$('#fsearch'); fs.focus(); fs.setSelectionRange(fs.value.length,fs.value.length); }
   if(SIGNED==null) DB.collection('visit_docs').where('tenant_id','==',TENANT).limit(200).get().then(function(s){ SIGNED=s.docs.map(function(d){ return Object.assign({id:d.id},d.data()); }).sort(function(a,b){ return String(b.signed_at||b.created_at||'').localeCompare(String(a.signed_at||a.created_at||'')); }); if(state.view==='signed') renderSigned(); })
-    .catch(function(e){ console.warn('[forms] signed',e); SIGNED=[]; if(state.view==='signed') renderSigned(); err('Couldn’t load the signed forms. Check the connection, then reload.'); }); }
-function downloadSigned(id){ var d=(SIGNED||[]).filter(function(x){ return x.id===id; })[0]; if(!d) return;
-  F.docBytes(DB,d).then(function(r){ if(!r.intact){ err('This copy doesn’t match its fingerprint, so it wasn’t downloaded. Ask an admin.'); return; }
+    .catch(function(e){ console.warn('[forms] signed',e); SIGNED=[]; if(state.view==='signed') renderSigned(); err('Couldn’t load the signed forms — check the connection, then reload.'); }); }
+function downloadSigned(id,btn){ var d=(SIGNED||[]).filter(function(x){ return x.id===id; })[0]; if(!d) return; var back=busyBtn(btn,'Downloading…'); if(btn&&!back) return; back=back||function(){};   /* PVX-N717 */
+  F.docBytes(DB,d).then(function(r){ back(); if(!r.intact){ err('Couldn’t download this copy — it doesn’t match its fingerprint. Ask an admin.'); return; }
     var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([r.bytes],{type:'application/pdf'})); a.download=(d.title||'signed form')+'.pdf'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000); })
-    .catch(function(e){ console.warn('[forms] open signed',e); err('Couldn’t open this PDF. Try again in a moment.'); }); }
+    .catch(function(e){ console.warn('[forms] open signed',e); back(); err('Couldn’t open this PDF — try again in a moment.'); }); }
 function openWelcome(){ var s=document.createElement('div'); s.className='scrim'; s.dataset.kind='welcome';
   var row=function(t,p,d){ return '<div class="row"><i><svg viewBox="0 0 24 24" aria-hidden="true">'+d+'</svg></i><span><b>'+t+'</b><span>'+p+'</span></span></div>'; };
   s.innerHTML='<section class="welcome" role="dialog" aria-modal="true" aria-labelledby="wT"><div class="hd"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/></svg></i><h2 id="wT">Welcome to Forms</h2></div><div class="rows">'
@@ -780,11 +1109,12 @@ function thumb(t,sel){ sel=sel||'[data-thumb="'+t.id+'"]'; var el=$(sel); if(!el
   var key=t.id+':'+(t.file&&t.file.sha256); if(thumbs[key]){ put(thumbs[key]); return; }
   F.templateBytes(DB,t).then(function(b){ return P.renderPage(b,0,0.6); }).then(function(c){ thumbs[key]=c.toDataURL('image/png'); put(thumbs[key]); }).catch(function(){}); }
 
-function openTpl(t,bytes){ state.tpl=JSON.parse(JSON.stringify(t)); state.tpl.boxes=state.tpl.boxes||[]; state.sel=null; state.view='map'; state.bytes=bytes||null; state.savedAt=new Date();
+/* PVX-N708 */ function dropSheets(){ var sc=$('.scrim'); if(!sc) return; if(sc.dataset.kind==='welcome') ls('pvx_forms_welcome1','1'); $$('.scrim').forEach(function(x){ x.remove(); }); state.sheet=null; sheetOpener=null; if(typeof syncInert==='function') syncInert(); }
+function openTpl(t,bytes){ dropSheets(); hist=[]; redo=[]; lastRemoved=null; state.tpl=JSON.parse(JSON.stringify(t)); state.tpl.boxes=state.tpl.boxes||[]; state.sel=null; state.view='map'; state.bytes=bytes||null; state.savedAt=new Date();
   $$('.toast').forEach(function(e){ e.remove(); });
-  state.mode='edit'; state.zoom=null; state.q=''; state.previewed=false; state.sheet=null; state.note=null; rosie=null; state.finding=null; state.vclash={};
+  state.seenAt=(t&&t.updated_at)||''; state.mode='edit'; state.zoom=null; state.q=''; state.previewed=false; state.sheet=null; state.note=null; rosie=null; state.finding=null; state.vclash={};
   history.replaceState(null,'','#tpl='+t.id); try{ window.scrollTo(0,0); }catch(e){}   /* PVX-N142 CL-F02 */
-  (bytes?Promise.resolve(bytes):F.templateBytes(DB,t)).then(function(b){ state.bytes=b; renderMap(); if(!state.tpl.boxes.length&&!state.tpl.scan) findBoxes(); }).catch(function(e){ console.warn('[forms] open',e); state.view='lib'; renderLib(); err('Couldn’t open this form’s PDF. Try again in a moment.'); }); renderMap(); }
+  (bytes?Promise.resolve(bytes):F.templateBytes(DB,t)).then(function(b){ state.bytes=b; renderMap(); if(!state.tpl.boxes.length&&!state.tpl.scan) findBoxes(); }).catch(function(e){ console.warn('[forms] open',e); state.view='lib'; renderLib(); err('Couldn’t open this form’s PDF — try again in a moment.'); }); renderMap(); }
 
 var COLORS={visit:['var(--b-visit)','var(--b-visit-line)','#2F7BEA','#1C4A93'],family:['var(--b-family)','var(--b-visit-line)','#7AA8F2','#1C4A93'],ending:['var(--b-ending)','var(--b-ending-line)','#A888E0','#54448A'],sign:['var(--b-sign)','var(--b-sign-line)','#EBC95D','#6E5208'],staff:['var(--b-none)','var(--b-none-line)','#8A97AB','#3F4856'],none:['var(--b-none)','var(--b-none-line)','#8A97AB','#3F4856'],todo:['var(--b-todo)','var(--b-todo-line)','#E8644A','#93321F']};
 var GROUPS=[['todo','Not mapped yet'],['visit','From the visit'],['family','Family answers'],['ending','Aftercare'],['sign','Signatures'],['staff','Staff types it'],['none','Left blank']];
@@ -794,42 +1124,46 @@ function colorOf(b){ return COLORS[whoOf(b)]||COLORS.none; }
 function boxName(b){ var s=F.source(b.src); if(!s) return b.field?F.humanize(b.field):(b.hint||'New box');
   if(s.custom) return (b.label&&b.label.en)||s.t; if(b.src==='aftercare.care'){ var o=(s.opts||[]).filter(function(x){ return x[0]===b.opt; })[0]; return 'Care · '+(o?o[1]:'pick which'); } return s.t.replace(/ · ticks when chosen$/,'').replace(/ \(staff in the room\)$/,''); }
 function boxSub(b){ var s=F.source(b.src); if(!s) return 'Not mapped yet'; return ({visit:'Flow fills it',family:'The family checks it',ending:'From the aftercare choices',sign:'Signed on the iPad',staff:'Staff type it',none:'Left blank'})[s.who]||''; }
-function srcHelp(s){ if(!s) return ''; return ({visit:'Flow fills it from the visit.',family:'The family types it on the iPad. Pre-filled when Flow already knows it.',ending:'From the family’s aftercare choices.',sign:'Signed on the iPad.',staff:'Staff type it when they send the form.',none:'This box stays empty.'})[s.who]||''; }
+function srcHelp(s){ if(!s) return ''; if(s.k==='family.choice') return 'The family picks one answer on the iPad.'; if(s.k==='family.check') return 'The family ticks it on the iPad.'; if(s.k==='family.text') return 'The family types it on the iPad.'; return ({visit:'Flow fills it from the visit.',family:'The family types it on the iPad. Pre-filled when Flow already knows it.',ending:'From the family’s aftercare choices.',sign:'Signed on the iPad.',staff:'Staff type it when they send the form.',none:'This box stays empty.'})[s.who]||''; }
 
 var SCALE=1.25, ZOOMS=[0.5,0.75,1,1.25,1.5,2], rosie=null;
+var renderMap0=renderMap; renderMap=function(){ var r=renderMap0.apply(this,arguments); keepPlace(); return r; };   /* PVX-N707 */
 function baseW(i){ return state.tpl.file.pages[i].w*SCALE; }
-function zoomNow(){ if(state.zoom!=null) return state.zoom; var pa=$('.paper'), avail=pa?pa.clientWidth-48:900; var z=Math.min(1,avail/baseW(0)); return Math.max(0.4,Math.round(z*100)/100); }
-function renderMap(){
+function zoomNow(){ if(state.printing){ var p0=state.tpl.file.pages[0]; return Math.round(Math.min(720/(p0.w*SCALE),864/(p0.h*SCALE))*1000)/1000; }   /* PVX-N710: 7.5 × 9 in on Letter, under the heading */
+  if(state.zoom!=null) return state.zoom; var pa=$('.paper'), avail=pa?pa.clientWidth-48:900; var z=Math.min(1,avail/baseW(0)); return Math.max(0.4,Math.round(z*100)/100); }
+function renderMap(){ var sy0=window.scrollY, de0=document.documentElement; de0.style.minHeight=de0.scrollHeight+'px'; requestAnimationFrame(function(){ requestAnimationFrame(function(){ de0.style.minHeight=''; }); });   /* PVX-N716: hold the height while the map is redrawn */
   var t=state.tpl, pr=F.progress(t), pages=(t.file&&t.file.pages)||[], sel=t.boxes.filter(function(b){ return b.id===state.sel; })[0]||null, R=state.mode==='rosie';
   var z=zoomNow(); state.zoomShown=z;
-  document.body.classList.add('mapping');
+  document.body.classList.add('mapping'); winTitle();   /* PVX-N720 */
   var h='<div class="map-bar"><button class="btn quiet" type="button" data-act="back">'+ic('back')+'Forms</button>'
-    +'<div class="name"><input class="title" id="tname" value="'+esc(t.name||'')+'" aria-label="Form name" size="'+Math.max(8,Math.min(40,(t.name||'').length+1))+'"><button type="button" class="icon-btn" data-act="rename" aria-label="Rename">'+ic('pen')+'</button><span class="sub">'+pages.length+' page'+(pages.length===1?'':'s')+'</span></div>'
-    +'<div class="seg" role="radiogroup" aria-label="View"><button type="button" role="radio" aria-checked="'+!R+'" data-mode="edit">Edit</button><button type="button" role="radio" aria-checked="'+R+'" data-mode="rosie"'+(state.bytes?'':' disabled')+'>'+(t.purpose==='staff'?'Preview filled':'Show with Rosie')+'</button></div>'
-    +'<div class="right">'+zoomBar()+'<span class="saved" id="saved" aria-live="polite"></span>'
+    +'<div class="name"><input class="title" id="tname" enterkeyhint="done" autocapitalize="sentences" value="'+esc(t.name||'')+'" title="'+esc(t.name||'')+'" aria-label="Form name" size="'+Math.max(8,Math.min(40,(t.name||'').length+1))+'"><button type="button" class="icon-btn" data-act="rename" aria-label="Rename" title="Change the form’s name">'+ic('pen')+'</button><span class="sub">'+pages.length+' page'+(pages.length===1?'':'s')+'</span></div>'
+    +'<div class="seg" role="radiogroup" aria-label="View"><button type="button" role="radio" aria-checked="'+!R+'" data-mode="edit" title="Set what fills each box">Boxes</button><button type="button" role="radio" aria-checked="'+R+'" data-mode="rosie"'+(state.bytes?'':' disabled')+' title="'+(t.purpose==='staff'?'See the form filled with test data':'See the form filled for Rosie, a made-up patient')+'">Preview</button></div>'
+    +'<div class="right">'+zoomBar()+'<span class="saved" id="saved"></span>'
     +(t.status==='ready'?'<button class="btn" type="button" data-act="publish">'+ic('ok')+'In Flow</button>':t.purpose==='staff'?'<button class="btn" type="button" data-act="publish">Employee form</button>':'<button class="btn primary" type="button" data-act="publish">Publish…</button>')+'</div></div>';
   /* left: review progress + boxes grouped by where they come from */
   var rev;
   var fnd=t.boxes.filter(function(b){ return b.found; }), fresh=fnd.length&&fnd.every(function(b){ return b.guess||!F.isMapped(b); });
   var undoFind=fresh?'<button class="linkish" type="button" data-act="unfind">Remove the boxes Pravix found</button>':'';
-  if(state.finding) rev='<div class="rev"><div class="rev-t"><span>Finding the boxes</span></div><p class="find-t"><span class="spin dark" aria-hidden="true"></span><span id="findT">'+esc(state.finding.t)+'</span></p><p>On this computer only — the PDF isn’t sent anywhere.</p></div>';
-  else if(!pr.total) rev='<div class="rev"><div class="rev-t"><span>No boxes yet</span></div><p>'+(t.scan?'Pravix didn’t find any blanks on this PDF. Drag on the page where each answer goes.':'Pravix can look for the blanks — underlines, boxes and tick boxes — and name them from the words printed next to them. Or drag on the page.')+'</p><button class="btn" type="button" data-act="find"'+(state.bytes?'':' disabled')+'>'+(t.scan?'Look again':'Find the boxes')+'</button></div>';
-  else if(pr.missing) rev='<div class="rev"><div class="rev-t"><span>Map the boxes</span><em>'+pr.missing+' to map</em></div><div class="bar"><i style="width:'+Math.round(pr.confirmed/pr.total*100)+'%"></i></div><p>'+pr.confirmed+' of '+pr.total+' boxes confirmed.'+(pr.review||fnd.length?' Dashed boxes are Pravix’s guesses.':'')+'</p><button class="btn" type="button" data-act="next">Next box</button>'+undoFind+'</div>';
-  else if(pr.review) rev='<div class="rev"><div class="rev-t"><span>Review suggestions</span><em>'+pr.review+' left</em></div><div class="bar"><i style="width:'+Math.round(pr.confirmed/pr.total*100)+'%"></i></div><p>'+pr.confirmed+' of '+pr.total+' boxes confirmed. Dashed boxes are Pravix’s guesses.</p><button class="btn" type="button" data-act="next">Review next</button>'+undoFind+'</div>';
-  else rev='<div class="rev"><div class="rev-t"><span>'+(pr.total===1?'1 box confirmed':'All '+pr.total+' boxes confirmed')+'</span><em class="good">'+(t.status==='ready'?'In Flow':t.purpose==='staff'?'Employee form':'Ready')+'</em></div><div class="bar"><i class="good" style="width:100%"></i></div></div>';
+  if(state.finding) rev='<div class="rev" role="group" aria-labelledby="revT"><div class="rev-t"><span id="revT">Finding the boxes</span></div><p class="find-t"><span class="spin dark" aria-hidden="true"></span><span id="findT">'+esc(state.finding.t)+'</span></p><p>On this computer only — the PDF isn’t sent anywhere.</p></div>';
+  else if(!pr.total) rev='<div class="rev" role="group" aria-labelledby="revT"><div class="rev-t"><span id="revT">No boxes yet</span></div><p>'+(t.scan?'Pravix didn’t find any blanks on this PDF. Drag on the page where each answer goes.':'Pravix can look for the blanks — underlines, boxes and tick boxes — and name them from the words printed next to them. Or drag on the page.')+'</p><button class="btn" type="button" data-act="find"'+(state.bytes?'':' disabled')+'>'+(t.scan?'Look again':'Find the boxes')+'</button></div>';
+  else if(pr.missing) rev='<div class="rev" role="group" aria-labelledby="revT"><div class="rev-t"><span id="revT">Map the boxes</span><em>'+pr.missing+' to map</em></div><div class="bar"><i style="width:'+Math.round(pr.confirmed/pr.total*100)+'%"></i></div><p>'+pr.confirmed+' of '+pr.total+' boxes confirmed.'+(pr.review||fnd.length?' Dashed boxes are Pravix’s guesses.':'')+'</p><button class="btn" type="button" data-act="next">Next box</button>'+undoFind+'</div>';
+  else if(pr.review) rev='<div class="rev" role="group" aria-labelledby="revT"><div class="rev-t"><span id="revT">Review suggestions</span><em>'+pr.review+' left</em></div><div class="bar"><i style="width:'+Math.round(pr.confirmed/pr.total*100)+'%"></i></div><p>'+pr.confirmed+' of '+pr.total+' boxes confirmed. Dashed boxes are Pravix’s guesses.</p><button class="btn" type="button" data-act="next">Review next</button>'+undoFind+'</div>';
+  else rev='<div class="rev" role="group" aria-labelledby="revT"><div class="rev-t"><span id="revT">'+(pr.total===1?'1 box confirmed':'All '+pr.total+' boxes confirmed')+'</span><em class="good">'+(t.status==='ready'?'In Flow':t.purpose==='staff'?'Employee form':'Ready')+'</em></div><div class="bar"><i class="good" style="width:100%"></i></div></div>';
   var multi=pages.length>1, sorted=t.boxes.slice().sort(order);
   h+='<div class="map'+(R?' rosie':'')+'"><aside class="side" aria-label="Boxes">'+rev
     +(pr.hasOwnerSig||state.finding||t.purpose==='staff'?'':'<div class="note warn">Draw a box where the owner signs, and set it to <b>Owner signature</b>.</div>')
+    +'<button class="addbox" type="button" data-act="addhelp">'+ic('plus')+'Draw a box</button>'   /* PVX-N721: on top, never under a long list */
     +'<div role="listbox" aria-label="Boxes on the form" style="display:flex;flex-direction:column;gap:16px">'+GROUPS.map(function(g){ var rows=sorted.filter(function(b){ return whoOf(b)===g[0]; }); if(!rows.length) return '';
-      return '<section class="bgroup"><h4><i class="dot" style="background:'+COLORS[g[0]][2]+'"></i>'+g[1]+'</h4>'+rows.map(function(b){ var st=!F.isMapped(b)?'<span class="bst mp">Map</span>':b.guess?'<span class="bst rv">Review</span>':ic('ok','ok-ic');
-        return '<button type="button" role="option" aria-selected="'+(b.id===state.sel)+'" class="bitem'+(b.id===state.sel?' on':'')+'" data-sel="'+b.id+'"><b>'+esc(boxName(b))+(multi?'<small>p'+(b.page+1)+'</small>':'')+'</b>'+st+'</button>'; }).join('')+'</section>'; }).join('')+'</div>'
-    +'<button class="addbox" type="button" data-act="addhelp">'+ic('plus')+'Draw a box</button></aside>';
+      return '<section class="bgroup" role="group" aria-labelledby="bg-'+g[0]+'"><h4 id="bg-'+g[0]+'"><i class="dot" style="background:'+COLORS[g[0]][2]+'"></i>'+g[1]+'</h4>'+rows.map(function(b){   /* PVX-N715 */ var st=!F.isMapped(b)?'<span class="bst mp">Map</span>':b.guess?'<span class="bst rv">Review</span>':ic('ok','ok-ic');
+        return '<button type="button" role="option" aria-selected="'+(b.id===state.sel)+'" aria-label="'+esc(boxSay(b,multi))+'" class="bitem'+(b.id===state.sel?' on':'')+'" data-sel="'+b.id+'"><b>'+esc(boxName(b))+'</b>'+(multi?'<small>p'+(b.page+1)+'</small>':'')+st+'</button>'; }).join('')+'</section>'; }).join('')+'</div>'
+    +'</aside>';
   /* the page */
   h+='<section class="paper'+(state.finding?' finding':'')+'" aria-label="The PDF"'+(state.finding?' aria-busy="true"':'')+'>';
   h+='<div class="pstatus" id="pstatus" role="status" aria-live="polite">'+statusHtml()+'</div>';
-  pages.forEach(function(pg,i){ h+='<div class="page" data-page="'+i+'" style="width:'+Math.round(baseW(i)*z)+'px">'+(multi?'<span class="pno">Page '+(i+1)+' of '+pages.length+'</span>':'')+'<div class="canvas-slot" style="aspect-ratio:'+pg.w+' / '+pg.h+'"></div></div>'; });
+  h+='<div class="printhead" aria-hidden="true"><b>'+esc(t.name||'Untitled form')+'</b><span>Field map · '+pages.length+(pages.length===1?' page':' pages')+' · '+t.boxes.length+(t.boxes.length===1?' box':' boxes')+(pr&&pr.review?' · dashed boxes are Pravix’s guesses, not yet confirmed':'')+' · printed '+new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})+'</span></div>';   /* PVX-N710 */
+  pages.forEach(function(pg,i){ h+='<div class="page" data-page="'+i+'" role="group" aria-label="Page '+(i+1)+' of '+pages.length+'" style="width:'+Math.round(baseW(i)*z)+'px">'+pgText(i)   /* PVX-N712 */+(multi?'<span class="pno">Page '+(i+1)+' of '+pages.length+'</span>':'')+'<div class="canvas-slot'+(state.bytes?'':' wait')+'" style="aspect-ratio:'+pg.w+' / '+pg.h+'">'+(state.bytes||i?'':'<span class="pgwait" role="status"><span class="spin dark" aria-hidden="true"></span>Loading the PDF…</span>')+'</div></div>'; });
   h+='</section>';
-  h+='<aside class="insp" aria-label="Selected box">'+(sel?inspector(sel):formFacts(t))+'</aside></div>';
+  h+='<aside class="insp" aria-label="'+(sel?'Selected box':'This form')+'">'+(sel?inspector(sel):formFacts(t))+'</aside></div>'+(pages.length>1?'<div class="zoom pgpill" role="toolbar" aria-label="Pages" hidden>'+pagerHtml(pages.length)+'</div>':'');
   var keepFocus=document.activeElement&&document.activeElement.id;
   $('#app').innerHTML=shell(h); paintSaved();
   stick();
@@ -837,37 +1171,92 @@ function renderMap(){
   if(R) showRosie(); else paintBoxes();
   if(keepFocus){ var kf=document.getElementById(keepFocus); if(kf){ kf.focus({preventScroll:true}); if(kf.id==='bq'&&kf.setSelectionRange){ var n=kf.value.length; kf.setSelectionRange(n,n); } } }
   if(state.sheet==='publish') openPublish(true);
+  if(Math.abs(window.scrollY-sy0)>1) window.scrollTo(window.scrollX,sy0);   /* PVX-N716: a redraw keeps the scroll (WebKit clamped it while the pages were being put back, so the screen jumped) */
+  stack(); rove(); pagePill();   /* PVX-N716 · PVX-N723 */
 }
+/* PVX-N716 · when the inspector can't sit beside the page it is "stacked": it gets a crop of the box and the list leads to it */
+function stack(){ var m=$('.map'), i=$('.insp'), p=$('.paper'); if(!m||!i||!p) return false;
+  var on=i.getBoundingClientRect().top>=p.getBoundingClientRect().bottom-2; m.classList.toggle('stacked',on);
+  if(on){ var c=0; ['#pvxTopnav','.map-bar'].forEach(function(q){ var e=$(q); if(!e) return; var cs=getComputedStyle(e); if(/sticky|fixed/.test(cs.position)) c=Math.max(c,(parseFloat(cs.top)||0)+e.offsetHeight); }); i.style.scrollMarginTop=(c+12)+'px'; crop(); }
+  return on; }
+function crop(){ var bt=$('.map.stacked .bcrop'), cv=bt&&bt.querySelector('canvas'), b=cur(); if(!cv||!b||!state.tpl) return;
+  var src=pageCanvas[state.tpl.id+':'+b.page], pg=state.tpl.file.pages[b.page]; if(!src||!pg){ cv.hidden=true; return; } cv.hidden=false;
+  var k=src.width/pg.w, r=b.rect, pad=Math.max(16,r[3]), x0=Math.max(0,r[0]-Math.min(pg.w*.35,200)), x1=Math.min(pg.w,r[0]+r[2]+12), top=pg.h-r[1]-r[3], y0=Math.max(0,top-pad), y1=Math.min(pg.h,top+r[3]+pad);
+  cv.width=Math.max(1,Math.round((x1-x0)*k)); cv.height=Math.max(1,Math.round((y1-y0)*k)); var g=cv.getContext('2d'); g.drawImage(src,x0*k,y0*k,(x1-x0)*k,(y1-y0)*k,0,0,cv.width,cv.height);
+  g.lineWidth=Math.max(3,k*2.2); g.strokeStyle='#2F7BEA'; g.strokeRect((r[0]-x0)*k,(top-y0)*k,r[2]*k,r[3]*k); }
+function onPage(){ clearTimeout(selT); var el=state.sel&&document.getElementById('box-'+state.sel); if(!el) return; try{ el.scrollIntoView({block:'center',behavior:calm()?'auto':'smooth'}); }catch(e){} el.focus({preventScroll:true}); }
+/* PVX-N716 · Tab views: the View and Kind of box controls and the box list are one Tab stop each; arrow keys move inside them */
+function rove(){ $$('[role=radiogroup]').forEach(function(g){ var r=[].slice.call(g.querySelectorAll('[role=radio]')), c=r.filter(function(x){ return x.getAttribute('aria-checked')==='true'; })[0]||r[0]; r.forEach(function(x){ x.tabIndex=x===c?0:-1; }); });
+  var o=$$('.bitem'), on=o.filter(function(x){ return x.classList.contains('on'); })[0]||o[0]; o.forEach(function(x){ x.tabIndex=x===on?0:-1; }); }
+function roveKey(e){ var a=document.activeElement, role=a&&a.getAttribute&&a.getAttribute('role'); if(e.metaKey||e.ctrlKey||e.altKey) return false;
+  var grp=role==='radio'?a.closest('[role=radiogroup]'):role==='option'?a.closest('[role=listbox]'):null; if(!grp) return false;
+  var k={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1,Home:'first',End:'last'}[e.key]; if(k==null) return false;
+  if(role==='option'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){ e.preventDefault(); return true; }
+  if(typeof k==='number'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&getComputedStyle(grp).direction==='rtl') k=-k;
+  var it=[].slice.call(grp.querySelectorAll('[role='+role+']')).filter(function(x){ return !x.disabled; }), i=it.indexOf(a); e.preventDefault(); if(i<0) return true;
+  var j=k==='first'?0:k==='last'?it.length-1:role==='radio'?(i+k+it.length)%it.length:Math.max(0,Math.min(it.length-1,i+k)); if(j===i) return true;
+  var n=it[j]; if(n.dataset.type){ it.forEach(function(x){ x.tabIndex=x===n?0:-1; }); n.focus(); return true; }   /* a new kind can clear the box's field, so Kind of box waits for Space or Enter */
+  var q=n.dataset.mode?'[data-mode="'+n.dataset.mode+'"]':n.dataset.type?'[data-type="'+n.dataset.type+'"]':'[data-sel="'+n.dataset.sel+'"]';
+  n.click(); var f=$(q)||n; f.focus({preventScroll:true}); if(role==='option'&&!$('.map.stacked')){ try{ f.scrollIntoView({block:'nearest'}); }catch(x){} } return true; }
 /* the bars stay put under the app bar whatever its height (it wraps on narrow screens) */
-function stick(){ var tb=$('#pvxTopnav'), mb=$('.map-bar'); if(!tb||!mb) return;
+function fitName(){ var n=$('.map-bar .name'), i=$('#tname'), mb=$('.map-bar'); if(!n||!i||!mb) return;   /* PVX-N704 */
+  var cs=getComputedStyle(mb), room=mb.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight), need=n.scrollWidth+i.scrollWidth-i.clientWidth;
+  var w=Math.ceil(Math.min(need,room))+'px'; if(n.style.minWidth!==w) n.style.minWidth=w; }
+function stick(){ var tb=$('#pvxTopnav'), mb=$('.map-bar'); if(!tb||!mb) return; requestAnimationFrame(fitName);
   if(window.ResizeObserver&&stick.el!==tb){ stick.el=tb; (stick.ro=stick.ro||new ResizeObserver(function(){ if(state.view==='map') stick(); })).disconnect(); stick.ro.observe(tb); stick.ro.observe(mb); }   /* PVX-N142 CL-F01 */
-  var a=tb.offsetHeight; mb.style.top=a+'px'; var b=a+mb.offsetHeight; $$('.side,.insp').forEach(function(e){ e.style.top=b+'px'; e.style.maxHeight='calc(100vh - '+b+'px)'; }); }
+  var a=tb.offsetHeight; mb.style.top=a+'px'; var b=a+mb.offsetHeight; $$('.side,.insp').forEach(function(e){ e.style.top=''; e.style.maxHeight=''; if(getComputedStyle(e).position==='sticky'){ e.style.top=b+'px'; e.style.maxHeight='calc(100vh - '+b+'px)'; } }); }  /* PVX-N702 */
+window.addEventListener('resize',function(){ if(state.view==='map') stick(); });
 /* one status line above the page: a notice (for a moment), else the Rosie banner, else the first-time tip */
 function statusHtml(){ var n=state.note;
-  if(n&&n.until>Date.now()) return '<span class="mtoast'+(n.err?' err':'')+'" role="'+(n.err?'alert':'status')+'">'+esc(n.t)+(n.err?'<button type="button" class="tx" data-act="note-x" aria-label="Dismiss">'+ic('x')+'</button>':'')+'</span>';
-  if(state.mode==='rosie') return '<div class="pnote rosie">'+(state.tpl&&state.tpl.purpose==='staff'?'Test data — nothing is saved':'Test data for Rosie — nothing is saved to a patient')+'<button class="btn" type="button" data-act="dl-test"'+(rosie&&rosie.bytes?'':' disabled')+'>'+ic('dl')+'Download test copy</button></div>';
-  if(!ls('pvx_forms_tip1')) return '<div class="tip" id="tip">Drag on the page to draw a box, or use Draw a box. Arrow keys move a box; Option-arrow keys resize it.<button type="button" class="icon-btn" data-act="tip-x" aria-label="Hide tip">'+ic('x')+'</button></div>';
+  if(n&&n.until>Date.now()) return '<span class="mtoast'+(n.err?' err':'')+'" role="'+(n.err?'alert':'status')+'">'+esc(n.t)+(n.undo?'<button type="button" class="undo" data-act="undo-remove" title="Undo ('+kb('Z')+')">Undo</button>':'')+(n.err?'<button type="button" class="tx" data-act="note-x" aria-label="Dismiss">'+ic('x')+'</button>':'')+'</span>';
+  if(state.mode==='rosie') return '<div class="pnote rosie">'+(state.tpl&&state.tpl.purpose==='staff'?'Test data — nothing is saved':'Test data for Rosie — nothing is saved to a patient')+'<button class="btn" type="button" data-act="dl-test"'+(rosie&&rosie.bytes?'':' disabled')+'>'+(shareOk()?ic('share')+'Share test copy…':ic('dl')+'Download test copy')+'</button></div>';   /* PVX-N716 */
+  if(!ls('pvx_forms_tip1')) return '<div class="tip" id="tip">Drag on the page to draw a box, or use Draw a box.'+(keysOk()?' Arrow keys move a box; '+OPT+'-arrow keys resize it.':'')+'<button type="button" class="icon-btn" data-act="tip-x" aria-label="Hide tip" title="Don’t show this tip again">'+ic('x')+'</button></div>';
   return ''; }
 function paintStatus(){ var e=$('#pstatus'); if(e) e.innerHTML=statusHtml(); }
 function zoomBar(){ var t=state.tpl, pages=(t.file&&t.file.pages)||[], multi=pages.length>1, z=state.zoomShown||1;
-  return '<div class="zoom" role="toolbar" aria-label="Zoom and pages"><button type="button" data-zoom="-1" aria-label="Zoom out"'+(z<=ZOOMS[0]?' disabled':'')+'>−</button><span class="z" aria-live="polite">'+Math.round(z*100)+'%</span><button type="button" data-zoom="1" aria-label="Zoom in"'+(z>=ZOOMS[ZOOMS.length-1]?' disabled':'')+'>+</button><button type="button" data-zoom="fit">Fit</button>'
-    +(multi?'<span class="sep" aria-hidden="true"></span><button type="button" data-pg="-1" aria-label="Previous page">'+ic('back')+'</button><span class="z" id="pgno">'+(state.pageNo+1)+' of '+pages.length+'</span><button type="button" data-pg="1" aria-label="Next page">'+ic('fwd')+'</button>':'')+'</div>'; }
+  return '<div class="zoom" role="toolbar" aria-label="Zoom and pages"><button type="button" data-zoom="-1" aria-label="Zoom out" title="Make the page smaller"'+(z<=ZOOMS[0]?' disabled':'')+'>−</button><span class="z" aria-live="polite">'+Math.round(z*100)+'%</span><button type="button" data-zoom="1" aria-label="Zoom in" title="Make the page larger"'+(z>=ZOOMS[ZOOMS.length-1]?' disabled':'')+'>+</button><button type="button" data-zoom="fit" title="Fit the page to the window">Fit</button>'
+    +(multi?'<span class="sep" aria-hidden="true"></span>'+pagerHtml(pages.length):'')+'</div>'; }
+/* PVX-N723 · Page controls: Previous and Next say when there's nowhere further to go, land below the pinned bars, and never lose a press */
+function pagerHtml(n){ var i=Math.min(state.pageNo,n-1), at=function(end){ return end?' aria-disabled="true"':''; };
+  return '<button type="button" data-pg="-1" aria-label="Previous page" title="Go to the previous page"'+at(i<=0)+'>'+ic('back')+'</button><span class="z pgno">'+(i+1)+' of '+n+'</span><button type="button" data-pg="1" aria-label="Next page" title="Go to the next page"'+at(i>=n-1)+'>'+ic('fwd')+'</button>'; }
+function paintPager(){ var n=$$('.page').length; if(n<2) return; $$('.pgno').forEach(function(e){ var w=(state.pageNo+1)+' of '+n; if(e.textContent!==w) e.textContent=w; });
+  $$('[data-pg]').forEach(function(b){ if(+b.dataset.pg<0?state.pageNo<=0:state.pageNo>=n-1) b.setAttribute('aria-disabled','true'); else b.removeAttribute('aria-disabled'); }); pagePill(); }
+function barsEnd(){ var c=0; ['#pvxTopnav','.map-bar'].forEach(function(q){ var e=$(q); if(!e) return; var cs=getComputedStyle(e); if(/sticky|fixed/.test(cs.position)) c=Math.max(c,(parseFloat(cs.top)||0)+e.offsetHeight); }); return c; }
+var goT=0, going=false; function goDone(){ clearTimeout(goT); going=false; }
+['wheel','touchmove'].forEach(function(k){ window.addEventListener(k,goDone,{passive:true}); });
+function goPage(i){ var P=$$('.page'), e=P[i]; if(!e) return; state.pageNo=i; going=true; clearTimeout(goT); goT=setTimeout(goDone,500);
+  window.scrollTo({top:Math.max(0,window.scrollY+e.getBoundingClientRect().top-barsEnd()-30),behavior:calm()?'auto':'smooth'}); paintPager(); }
+/* on an iPhone (and in a short window) the toolbar scrolls away with the page: the pager then sits centred at the bottom while the pages are on screen */
+function pagePill(){ var pill=$('.pgpill'), z=$('.map-bar .zoom'), p=$('.paper'); if(!pill||!z||!p) return; var r=p.getBoundingClientRect(), m=innerHeight*.6, on=z.getBoundingClientRect().bottom<=0&&r.top<m&&r.bottom>m;
+  if(!on&&pill.contains(document.activeElement)) document.activeElement.blur(); if(pill.hidden===on) pill.hidden=!on; }
 function order(a,b){ return (a.page-b.page)||(b.rect[1]-a.rect[1])||(a.rect[0]-b.rect[0]); }
 function formFacts(t){ var pr=F.progress(t), n=(t.file&&t.file.pages||[]).length;
-  return '<div><div class="k">This form</div><h3 style="margin-top:4px">'+esc(t.name||'Untitled form')+'</h3>'+(t.file&&t.file.name?'<div class="pdfname">'+esc(t.file.name)+'</div>':'')+'</div>'
-    +'<div class="facts"><div><span>Pages</span><b>'+n+'</b></div><div><span>Boxes</span><b>'+pr.total+'</b></div><div><span>Confirmed</span><b>'+pr.confirmed+' of '+pr.total+'</b></div>'+(t.purpose==='staff'?'<div><span>Kept as</span><b>Employee form</b></div>':'<div><span>In Flow</span><b>'+(t.status==='ready'?esc(whereShort(t)):'Not yet')+'</b></div>')+'</div>'
+  return '<div><div class="k">This form</div><h3 style="margin-top:4px">'+esc(t.name||'Untitled form')+'</h3>'+(t.file&&t.file.name?'<div class="pdfname">'+esc(t.file.name)+'</div>':'')+(state.mode!=='rosie'?'<button type="button" class="btn quiet printbtn" data-act="print"'+(state.bytes?'':' disabled')+' title="Print the form’s pages with their boxes ('+kb('P')+')">'+ic('print')+'Print field map…</button>':'')+'</div>'
+    +'<div class="facts" role="list" aria-label="About this form"><div role="listitem"><span>Pages</span><b>'+n+'</b></div><div role="listitem"><span>Boxes</span><b>'+pr.total+'</b></div><div role="listitem"><span>Confirmed</span><b>'+pr.confirmed+' of '+pr.total+'</b></div>'+(t.purpose==='staff'?'<div role="listitem"><span>Kept as</span><b>Employee form</b></div>':'<div role="listitem"><span>In Flow</span><b'+(t.status==='ready'?'>'+esc(whereShort(t)):' class="nil">Not yet')+'</b></div>')+'</div>'
     +'<div class="note">Select a box on the page or in the list to change it. Drag on the page to add one.</div>'; }
 var pageCanvas={};
-function drawPage(i){ var slot=$('.page[data-page="'+i+'"] .canvas-slot'); if(!slot) return;
+/* PVX-N712: the page's words, read from the PDF, for VoiceOver (the drawn page is an image it can't read) */
+var pageText={};
+function pgText(i){ var k=state.tpl&&state.tpl.id+':'+i, t=k&&pageText[k]; return '<div class="pvx-vh pgtext" data-pgtext="'+i+'">'+(t?t.map(function(l){ return '<p>'+esc(l)+'</p>'; }).join(''):'')+'</div>'; }
+function readPage(i){ var tid=state.tpl&&state.tpl.id, k=tid+':'+i; if(!tid||!state.bytes||pageText[k]||!P.pdfjs) return;
+  pageText[k]=[]; P.pdfjs(state.bytes).then(function(d){ return d.getPage(i+1); }).then(function(pg){ return pg.getTextContent(); }).then(function(tc){
+    var L=[], cur='';
+    (tc.items||[]).forEach(function(it){ if(typeof it.str!=='string') return; cur+=it.str; if(it.hasEOL){ L.push(cur); cur=''; } else if(it.str&&!/\s$/.test(it.str)) cur+=' '; });
+    if(cur) L.push(cur);
+    L=L.map(function(l){ return l.replace(/_{3,}/g,' blank ').replace(/\s+/g,' ').trim(); }).filter(function(l){ return l&&/[A-Za-z0-9\u00C0-\u024F]/.test(l); });
+    pageText[k]=L; var box=$('.page[data-page="'+i+'"] [data-pgtext]'); if(box&&state.tpl&&state.tpl.id===tid) box.outerHTML=pgText(i);
+  }).catch(function(e){ console.warn('[forms] page text',e); }); }
+/* PVX-N715 */ function boxSay(b,page){ return boxName(b)+(page?', page '+(b.page+1):'')+(!F.isMapped(b)?(b.found?', found by Pravix, not mapped':', not mapped'):b.guess?', suggestion to review':', confirmed'); }
+function drawPage(i){ readPage(i); var slot=$('.page[data-page="'+i+'"] .canvas-slot'); if(!slot) return;
   var key=state.tpl.id+':'+i; if(pageCanvas[key]){ slot.replaceWith(pageCanvas[key]); setTimeout(checkVerify,0); return; }
   var tid=state.tpl.id;
-  P.renderPage(state.bytes,i,2).then(function(c){ c.className='canvas-slot'; c.setAttribute('aria-hidden','true'); pageCanvas[key]=c; var s=$('.page[data-page="'+i+'"] .canvas-slot'); if(s&&state.mode!=='rosie') s.replaceWith(c); if(state.tpl&&state.tpl.id===tid) checkVerify(); }); }
+  P.renderPage(state.bytes,i,2).then(function(c){ c.className='canvas-slot'; c.setAttribute('aria-hidden','true'); pageCanvas[key]=c; var s=$('.page[data-page="'+i+'"] .canvas-slot'); if(s&&state.mode!=='rosie') s.replaceWith(c); if(state.tpl&&state.tpl.id===tid){ checkVerify(); crop(); } }); }   /* PVX-N716 */
 function pxScale(i){ var pg=$('.page[data-page="'+i+'"]'), w=state.tpl.file.pages[i].w; return pg?pg.clientWidth/w:SCALE; }
 function paintBoxes(){ $$('.page .box,.page .vbox').forEach(function(e){ e.remove(); }); if(state.mode==='rosie') return; paintVerify();
   state.tpl.boxes.forEach(function(b){ var pg=$('.page[data-page="'+b.page+'"]'); if(!pg) return; var k=pxScale(b.page), H=state.tpl.file.pages[b.page].h, c=colorOf(b), w=b.rect[2]*k, hh=b.rect[3]*k;
-    var e=document.createElement('div'), small=w<44||hh<13; e.className='box'+(b.id===state.sel?' on':'')+(small?' small':'')+(b.found&&!F.isMapped(b)?' found-todo':''); e.dataset.box=b.id; e.id='box-'+b.id; e.tabIndex=0; e.setAttribute('role','button'); e.setAttribute('aria-pressed',String(b.id===state.sel)); e.setAttribute('aria-label',boxName(b)+', page '+(b.page+1)+(!F.isMapped(b)?(b.found?', found by Pravix, not mapped':', not mapped'):b.guess?', suggestion to review':''));
+    var e=document.createElement('div'), small=w<44||hh<13; e.className='box'+(b.id===state.sel?' on':'')+(small?' small':'')+(b.found&&!F.isMapped(b)?' found-todo':''); e.dataset.box=b.id; e.dataset.who=whoOf(b); e.id='box-'+b.id; e.tabIndex=0; e.setAttribute('role','button'); e.setAttribute('aria-pressed',String(b.id===state.sel)); e.setAttribute('aria-label',boxSay(b,true));   /* PVX-N715: one wording for a box, on the page and in the list */
     e.style.cssText='left:'+(b.rect[0]*k)+'px;top:'+((H-b.rect[1]-b.rect[3])*k)+'px;width:'+w+'px;height:'+hh+'px;background:'+c[0]+';'+(b.guess&&F.isMapped(b)?'border:1.5px dashed '+c[1]:'box-shadow:inset 0 0 0 1px '+c[1]);
-    e.innerHTML=(small?'':'<span class="lab" style="color:'+c[3]+';font-size:'+Math.max(10,Math.min(11.5,hh*0.62)).toFixed(1)+'px">'+esc(boxName(b))+'</span>')+'<em style="background:'+c[2]+';color:'+(whoOf(b)==='sign'?'#3A2C04':'#fff')+'">'+esc(boxName(b))+'</em><span class="h" data-resize="1"></span>';
+    e.innerHTML=(small?'':'<span class="lab" style="color:'+c[3]+';font-size:'+Math.max(10,Math.min(11.5,hh*0.62)).toFixed(1)+'px">'+esc(boxName(b))+'</span>')+'<em style="background:'+(whoOf(b)==='sign'?c[2]:c[3])+';color:'+(whoOf(b)==='sign'?'#3A2C04':'#fff')+'">'+esc(boxName(b))+'</em><span class="h" data-resize="1"></span>';
     e.title=boxName(b)+(b.guess?' · suggested':''); pg.appendChild(e); }); }
 function sourcesFor(b){ return F.SOURCES.filter(function(x){ return x.k==='none'||(b.type==='signature'?x.type==='signature':b.type==='check'?x.type==='check':(x.type==='text'||x.type==='date')); }); }
 function srcList(b){ var q=state.q.trim().toLowerCase(), groups={}, n=0;
@@ -876,15 +1265,18 @@ function srcList(b){ var q=state.q.trim().toLowerCase(), groups={}, n=0;
   return Object.keys(groups).map(function(g){ return '<h5>'+esc(g)+'</h5>'+groups[g].map(function(x){ var on=b.src===x.k&&!b.guess; return '<button type="button" data-src="'+x.k+'" aria-pressed="'+on+'"><span>'+esc(x.t.replace(/ · ticks when chosen$/,''))+'</span>'+(on?ic('ok','ok-ic'):'')+'</button>'; }).join(''); }).join(''); }
 function inspector(b){ var s=F.source(b.src), types=[['text','Text'],['check','Tick box'],['signature','Signature'],['date','Date']], mapped=F.isMapped(b);
   var h='<div><div class="k">Page '+(b.page+1)+'</div><h3 style="margin-top:4px">'+esc(boxName(b))+'</h3>'+(b.field?'<div class="pdfname">PDF field “'+esc(b.field)+'”</div>':b.found?'<div class="pdfname">'+(b.hint&&!/^(Blank line|Tick box|Box)$/.test(b.hint)?'Found next to “'+esc(b.hint)+'”':'Found by Pravix')+'</div>':'')+'</div>';
-  if(b.guess&&s) h+='<div class="sugg"><div class="k">Pravix suggests</div><b>'+esc(groupName(whoOf(b))+' › '+boxName(b))+'</b><span>'+esc(srcHelp(s))+'</span>'+(b.found?'<div class="row2"><button class="btn primary" type="button" data-act="confirm">Confirm</button><button class="btn quiet" type="button" data-act="del">Not a box</button></div>':'<button class="btn primary" type="button" data-act="confirm">Confirm</button>')+'</div>';
+  h+='<button type="button" class="bcrop" data-act="onpage"><canvas aria-hidden="true" width="1" height="1" hidden></canvas><span>Show it on the page</span></button>';   /* PVX-N716 */
+  if(b.guess&&s) h+='<div class="sugg" role="group" aria-labelledby="suggK"><div class="k" id="suggK">Pravix suggests</div><b>'+esc(groupName(whoOf(b))+' › '+boxName(b))+'</b><span>'+esc(srcHelp(s))+'</span>'+(b.found?'<div class="row2"><button class="btn primary" type="button" data-act="confirm">Confirm</button><button class="btn quiet" type="button" data-act="del">Not a box</button></div>':'<button class="btn primary" type="button" data-act="confirm">Confirm</button>')+'</div>';
   else if(mapped) h+='<div class="note">'+esc(srcHelp(s))+'</div>';
-  if(mapped&&!state.showSrc) h+=b.guess?'<button class="btn" type="button" data-act="change" style="align-self:flex-start">Fill it with something else…</button>':'<div class="fld"><span>Fills with</span><div class="chosen"><b>'+esc(boxName(b))+'</b><button class="btn" type="button" data-act="change">Change…</button></div></div>';
-  else h+='<div class="fld"><label for="bq">Fill it with</label><div class="search">'+ic('search')+'<input id="bq" type="text" placeholder="Search fields" value="'+esc(state.q)+'" autocomplete="off"></div><div class="srcs" id="srcs" role="group" aria-label="Fields">'+srcList(b)+'</div></div>';
-  if(b.src==='aftercare.care') h+='<label class="fld"><span>Tick it when the family chooses</span><select id="bopt"><option value="">Choose…</option>'+s.opts.map(function(o){ return '<option value="'+o[0]+'"'+(b.opt===o[0]?' selected':'')+'>'+esc(o[1])+'</option>'; }).join('')+'</select></label>';
-  if(s&&s.custom){ if(b.src==='family.choice') h+='<label class="fld"><span>The question (same for every box in the group)</span><input type="text" id="bgroup" value="'+esc(b.group||'')+'" placeholder="CPR if the heart stops"></label>';
-    h+='<label class="fld"><span>'+(b.src==='family.choice'?'This answer':'What to ask')+' · English</span><input type="text" id="blabel" value="'+esc(b.label&&b.label.en||'')+'" placeholder="'+(b.src==='family.choice'?'Yes, full CPR':'Emergency contact')+'"></label>'
-      +'<label class="fld"><span>Español</span><input type="text" id="blabeles" value="'+esc(b.label&&b.label.es||'')+'" placeholder="Opcional"></label>'; }
-  h+='<div class="fld"><span>Kind of box</span><div class="seg" role="radiogroup" aria-label="Kind of box">'+types.map(function(x){ return '<button type="button" role="radio" aria-checked="'+(b.type===x[0])+'" data-type="'+x[0]+'">'+x[1]+'</button>'; }).join('')+'</div></div>'
+  var dOpen=mapped&&state.showSrc, dBtn=function(t){ return '<button class="btn disc" type="button" data-act="'+(dOpen?'change-x':'change')+'" aria-expanded="'+dOpen+'" aria-controls="srcpick"'+(b.guess?' style="align-self:flex-start"':'')+'>'+t+ic(dOpen?'chevu':'chevd','disc-ic')+'</button>'; };   /* PVX-N714 */
+  if(mapped) h+=b.guess?dBtn('Fill it with something else…'):'<div class="fld"><span>Fills with</span><div class="chosen"><b>'+esc(boxName(b))+'</b>'+dBtn('Change…')+'</div></div>';
+  if(!mapped||state.showSrc) h+='<div class="fld" id="srcpick"><label for="bq">Fill it with</label><div class="search">'+ic('search')+'<input id="bq" type="text" enterkeyhint="search" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Search fields" value="'+esc(state.q)+'" autocomplete="off"><button type="button" class="sclr" aria-label="Clear search" title="Clear the search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"/></svg></button></div><div class="srcs" id="srcs" role="group" aria-label="Fields">'+srcList(b)+'</div></div>';
+  if(b.src==='aftercare.care') h+='<label class="fld"><span>Tick it when the family chooses</span><select id="bopt"><option value="">Choose…</option>'+s.opts.map(function(o){ return '<option value="'+o[0]+'"'+(b.opt===o[0]?' selected':'')+'>'+esc(o[1])+(state.tpl.boxes.some(function(x){ return x!==b&&x.src===b.src&&x.opt===o[0]; })?' · on another box':'')+'</option>'; }).join('')+'</select></label>';
+  if(s&&s.custom){ /* PVX-N725 */ if(b.src==='family.choice') h+=comboHtml('bgroup','The question · English',b.group||'','CPR if the heart stops','questions',b,'<small id="gsame">'+esc(sameSay(b))+'</small>')
+      +'<label class="fld"><span>The question · Español</span><input type="text" id="bgroupes" lang="es" enterkeyhint="done" value="'+esc(b.groupEs||'')+'" placeholder="Opcional"></label>';
+    h+=comboHtml('blabel',(b.src==='family.choice'?'This answer':'What to ask')+' · English',b.label&&b.label.en||'',b.src==='family.choice'?'Yes, full CPR':'Emergency contact',b.src==='family.choice'?'answers':'choices',b,'')
+      +'<label class="fld"><span>'+(b.src==='family.choice'?'This answer · Español':'Español')+'</span><input type="text" id="blabeles" lang="es" enterkeyhint="done" value="'+esc(b.label&&b.label.es||'')+'" placeholder="Opcional"></label>'; }
+  h+='<div class="fld"><span>Kind of box</span><div class="seg" role="radiogroup" aria-label="Kind of box">'+types.map(function(x){ return '<button type="button" role="radio" aria-checked="'+(b.type===x[0])+'" data-type="'+x[0]+'" title="'+esc(kindTip(b,x[0]))+'">'+x[1]+'</button>'; }).join('')+'</div></div>'
     +'<div class="grp"><label><span>Required</span><input type="checkbox" role="switch" id="breq"'+(b.required?' checked':'')+'></label></div>'
     +'<div class="spacer"></div>'+(b.found&&b.guess&&s?'':'<button class="btn quiet danger" type="button" data-act="del" style="align-self:flex-start;padding:0 4px">'+(b.found&&!mapped?'Not a box — remove it':'Remove box')+'</button>');
   return h; }
@@ -899,120 +1291,252 @@ function showRosie(){ var t=state.tpl; if(!state.bytes) return; var vc=F.verifyC
   var R0=rosie;
   P.fill(state.bytes,t.boxes,F.resolve(t,ctx),{at:new Date().toISOString(),title:(t.name||'Form')+' · test',verify:vc==='off'||t.purpose==='staff'?null:{url:F.verifyBase()+'#TESTCOPY',code:'TESTCOPY',corner:vc,lang:'en'}}).then(function(out){ R0.bytes=out; lastTest=out;
     var ch=Promise.resolve(); (t.file.pages||[]).forEach(function(pg,i){ ch=ch.then(function(){ return P.renderPage(out,i,2); }).then(function(c){ c.className='canvas-slot'; c.setAttribute('aria-hidden','true'); R0.canvases[i]=c; }); });
-    return ch; }).then(function(){ if(rosie===R0) put(); }).catch(function(e){ console.warn('[forms] rosie',e); err('Couldn’t make the test copy. Check the boxes, then try Show with Rosie again.'); }); }
+    return ch; }).then(function(){ if(rosie===R0) put(); }).catch(function(e){ console.warn('[forms] rosie',e); err('Couldn’t make the test copy — check the boxes, then try Show with Rosie again.'); }); }
 
 /* ---------- publish sheet ---------- */
 function openPublish(repaint){ var t=state.tpl, pr=F.progress(t), live=t.status==='ready'; state.sheet='publish';
-  var old=$('.scrim'); if(old) old.remove();
+  var old=$('.scrim'), oldY=old&&repaint&&old.querySelector('.pub-body')?old.querySelector('.pub-body').scrollTop:0; if(old) old.remove();
   var v=t.purpose==='staff'?'staff':t.purpose==='ending'?(t.kind==='died'?'ending-died':'ending'):'visit', staff=v==='staff', sigPage=(t.boxes.filter(function(b){ return b.src==='sign.owner'; })[0]||{}).page;
   var row=function(val,title,sub,dis){ return '<label'+(dis?' style="opacity:.5"':'')+'><input type="radio" name="where" value="'+val+'"'+(v===val?' checked':'')+(dis?' disabled':'')+'><span><b>'+title+'</b><span>'+sub+'</span></span></label>'; };
   var chk=function(ok,text,opt,btn){ return '<div>'+(ok?ic('ok','ok-ic'):opt?'<i class="opt-ic" aria-hidden="true"></i>':'<i class="todo-ic" aria-hidden="true"></i>')+'<span'+(opt&&!ok?' class="opt"':'')+'>'+text+'</span>'+(btn||'')+'</div>'; };
   var left=pr.missing+pr.review;
-  var h='<div class="sheet pub" role="dialog" aria-modal="true" aria-labelledby="pubT"><header><button class="btn quiet" type="button" data-act="close-sheet">'+(live?'Close':'Cancel')+'</button><b id="pubT">'+(live?'In Flow':staff?'Employee form':'Publish to Flow')+'</b><span></span></header>'
+  var main=live||staff?'':'<button class="btn primary" type="button" data-act="do-publish"'+(pr.ready?'':' disabled')+'>Publish</button>';   /* PVX-N724 */
+  var h='<div class="sheet pub" role="dialog" aria-modal="true" aria-labelledby="pubT"><header><button class="btn quiet" type="button" data-act="close-sheet">'+(live||staff?'Close':'Cancel')+'</button><b id="pubT">'+(live?'In Flow':staff?'Employee form':'Publish to Flow')+'</b>'+(phone()&&main?main:'<span></span>')+'</header>'
     +'<div class="pub-body"><div class="pub-form"><span class="mini" id="pubMini"></span><span><b>'+esc(t.name||'Untitled form')+'</b><span>'+(t.file.pages||[]).length+' page'+((t.file.pages||[]).length===1?'':'s')+' · '+pr.total+' boxes</span></span></div>'
     +'<fieldset style="margin:0;padding:0;border:0"><legend class="pub-h">Where staff find it</legend><div class="choices">'+row('ending','Euthanasia ending','Other ending › Euthanasia › Send form to reception')+row('ending-died','Died ending','Aftercare only, no euthanasia consent')+row('visit','Patient drawer','Send a form, for any visit')+row('staff','Employee form','For the team, not patients · stays out of Flow',live&&!staff)+'</div></fieldset>'
     +(staff?'<p class="pub-note">Employee forms are kept here with your other forms, out of Flow and away from families. Signing them in Pravix comes later.</p>':'<div><div class="pub-h">'+(live?'Live in Flow':'Ready to go live')+'</div><div class="checks">'
     +chk(!left&&pr.total>0,left?[pr.missing?pr.missing+' box'+(pr.missing===1?'':'es')+' to map':'',pr.review?pr.review+(pr.missing?'':' box'+(pr.review===1?'':'es'))+' to review':''].filter(Boolean).join(' · '):!pr.total?'No boxes yet — find or draw them on the page':'All '+pr.total+' boxes confirmed by you',false,left?'<button class="btn" type="button" data-act="review-next">Review</button>':'')
     +chk(pr.hasOwnerSig,pr.hasOwnerSig?'The owner signs on page '+(sigPage+1):'No box for the owner’s signature yet')
     +chk(pr.hasWitness,pr.hasWitness?'A staff witness signs':'No witness box (optional)',true)
-    +chk(state.previewed,state.previewed?'Previewed with Rosie':'Not previewed yet (optional)',true,state.previewed?'':'<button class="btn" type="button" data-act="preview">Show with Rosie</button>')
+    +chk(state.previewed,state.previewed?'Previewed':'Not previewed yet (optional)',true,state.previewed?'':'<button class="btn" type="button" data-act="preview">Preview</button>')
     +'</div></div>'+verifySection()+'<p class="pub-note">'+(live?'Changes save as you make them. ':'Staff see it in Flow right away. ')+'Forms already signed keep the version they were signed on.</p>')+'</div>'
-    +'<div class="pub-foot">'+(live?'<button class="btn primary" type="button" data-act="close-sheet">Done</button><button class="btn quiet danger" type="button" data-act="unpublish">Take it out of Flow</button>'
-      :staff?'<button class="btn primary" type="button" data-act="close-sheet">Done</button>':'<button class="btn primary" type="button" data-act="do-publish"'+(pr.ready?'':' disabled')+'>Publish</button>')+'<button class="btn quiet danger" type="button" data-act="archive">Archive form</button></div></div>';
-  var s=document.createElement('div'); s.className='scrim'; s.innerHTML=h; document.body.appendChild(s);
+    +'<div class="pub-foot">'+(live?'<button class="btn quiet danger" type="button" data-act="unpublish">Take it out of Flow</button>':phone()?'':main)+'<button class="btn quiet danger" type="button" data-act="archive">Archive form</button></div></div>';
+  var s=document.createElement('div'); s.className='scrim'+(repaint?' still':''); s.innerHTML=h; document.body.appendChild(s); if(oldY) s.querySelector('.pub-body').scrollTop=oldY;   /* PVX-N724: a repaint keeps the sheet's place */
   s.addEventListener('click',function(ev){ if(ev.target===s) closeSheet(); });
   thumb(t,'#pubMini');
   if(!repaint){ var f=s.querySelector('input[name="where"]:checked')||s.querySelector('button'); if(f) f.focus(); } }
-function closeSheet(){ var s=$('.scrim'); if(s) s.remove(); var was=state.sheet; state.sheet=null; if(was==='publish'){ var b=$('[data-act="publish"]'); if(b) b.focus(); } }
-function openHow(){ var s=document.createElement('div'); s.className='scrim'; s.innerHTML='<div class="sheet pub" role="dialog" aria-modal="true" aria-labelledby="howT"><header><button class="btn quiet" type="button" data-act="close-sheet">Close</button><b id="howT">How Forms works</b><span></span></header><div class="how">'+STEPS+'</div></div>';
+/* PVX-N700: closing a sheet puts the focus back where it was (HIG Design principles: preserve a person's context). Welcome opens
+   by itself, so its way back is the library's main button. */
+var sheetOpener=null;
+/* PVX-N724 · on an iPhone a sheet rises from the bottom, and swiping it down closes it, as Cancel or Close does */
+function phone(){ try{ return matchMedia('(max-width:600px)').matches; }catch(e){ return false; } }
+try{ matchMedia('(max-width:600px)').addEventListener('change',function(){ if(state.sheet==='publish'&&$('.scrim')&&!state.publishing) openPublish(true); }); }catch(e){}
+var sw=null;
+document.addEventListener('touchstart',function(e){ sw=null; if(!phone()||e.touches.length!==1||state.publishing) return; var sh=e.target.closest&&e.target.closest('.scrim > .sheet'); if(!sh||e.target.closest('select')) return;
+  var b=e.target.closest('.pub-body,.how'); if(b&&b.scrollTop>0) return; sw={el:sh,y0:e.touches[0].clientY,t0:Date.now(),dy:0,on:false}; },{passive:true});
+document.addEventListener('touchmove',function(e){ if(!sw) return; var dy=e.touches[0].clientY-sw.y0; if(!sw.on){ if(dy<-6||e.touches.length!==1){ sw=null; return; } if(dy<8) return; sw.on=true; sw.el.style.animation='none'; sw.el.style.transition='none'; }
+  if(e.cancelable) e.preventDefault(); sw.dy=Math.max(0,dy); sw.el.style.transform='translateY('+sw.dy+'px)'; },{passive:false});
+function swEnd(e){ var d=sw; sw=null; if(!d||!d.on) return; var go=e.type==='touchend'&&!state.publishing&&(d.dy>Math.min(160,d.el.offsetHeight*.3)||(d.dy>40&&d.dy/Math.max(1,Date.now()-d.t0)>.6));
+  if(!d.el.isConnected) return; d.el.style.transition=calm()?'none':'transform .22s ease-out'; if(!go){ d.el.style.transform=''; return; }
+  if(calm()){ closeSheet(); return; } d.el.style.transform='translateY(100%)'; setTimeout(function(){ if(d.el.isConnected) closeSheet(); },200); }
+document.addEventListener('touchend',swEnd); document.addEventListener('touchcancel',swEnd);
+function closeSheet(){ var s=$('.scrim'), kind=s&&s.dataset.kind; if(s) s.remove(); if(typeof syncInert==='function') syncInert();   /* PVX-N708: free the page before focus goes back */ var was=state.sheet; state.sheet=null; if(was==='publish'){ var b=$('[data-act="publish"]'); if(b) b.focus(); return; }
+  if(!s) return; var o=sheetOpener; sheetOpener=null; if(!(o&&o!==document.body&&document.contains(o))) o=kind==='welcome'?($('main [data-act="upload"]')||$('main h1')):null; if(o) o.focus(); }
+function openHow(){ sheetOpener=document.activeElement; var s=document.createElement('div'); s.className='scrim'; s.innerHTML='<div class="sheet pub" role="dialog" aria-modal="true" aria-labelledby="howT"><header><button class="btn quiet" type="button" data-act="close-sheet">Close</button><b id="howT">How Forms works</b><span></span></header><div class="how">'+STEPS+'</div></div>';
   document.body.appendChild(s); s.addEventListener('click',function(ev){ if(ev.target===s) closeSheet(); }); var b=s.querySelector('button'); if(b) b.focus(); }
+function newWindow(id){ window.open(location.pathname+'#tpl='+encodeURIComponent(id),'_blank','noopener'); }   /* PVX-N724 */
+document.addEventListener('auxclick',function(e){ if(e.button!==1) return; var o=e.target.closest&&e.target.closest('[data-open]'); if(o){ e.preventDefault(); newWindow(o.dataset.open); } });
 function doPublish(){ var t=state.tpl, pr=F.progress(t); if(!pr.ready||state.publishing) return; state.publishing=true;
-  var pb=$('[data-act="do-publish"]'); if(pb){ pb.disabled=true; pb.innerHTML='<span class="spin" aria-hidden="true"></span>Publishing…'; }
-  t.status='ready'; saveNow().then(function(){ state.publishing=false; closeSheet(); toast('Published · '+whereText(t)); renderMap(); }); }
+  var pb=$('[data-act="do-publish"]'); if(pb){ pb.disabled=true; pb.innerHTML='<span class="spin" aria-hidden="true"></span>Publishing…'; pb.setAttribute('aria-busy','true'); }
+  var was=t.status; t.status='ready'; saveNow().then(function(ok){ state.publishing=false;
+    if(!ok){ t.status=was; var pb2=$('[data-act="do-publish"]'); if(pb2){ pb2.disabled=false; pb2.textContent='Publish'; } return; }
+    closeSheet(); toast('Published · '+whereText(t)); renderMap(); }); }
+/* PVX-N717 · a button that waits shows a spinner and a word for what it's doing, and can't be pressed again; on failure it comes back as it was */
+function busyBtn(b,label){ if(typeof b==='string') b=$(b); if(!b||b.disabled) return null; var html=b.innerHTML; b.disabled=true; b.setAttribute('aria-busy','true');
+  b.innerHTML='<span class="spin'+(b.classList.contains('primary')?'':' dark')+'" aria-hidden="true"></span>'+label;
+  return function(){ if(b.isConnected){ b.disabled=false; b.removeAttribute('aria-busy'); b.innerHTML=html; } }; }
 /* archive, never delete: the form leaves the library and Flow, and comes back from Archived with Restore */
-function archive(){ var t=state.tpl; t.status='archived'; saveNow().then(function(){ var a=state.list.findIndex(function(x){ return x.id===t.id; }); var copy=Object.assign({},a>-1?state.list[a]:{},t); if(a>-1) state.list.splice(a,1); state.archived.unshift(copy); state.tpl=null; state.sel=null; closeSheet(); renderLib(); toast('“'+(t.name||'Form')+'” archived. Restore it from Archived at the bottom of the library.'); }); }
-function restore(id){ var t=state.archived.filter(function(x){ return x.id===id; })[0]; if(!t) return; DB.collection('form_templates').doc(id).set({status:'draft',updated_at:new Date().toISOString(),updated_by:who()},{merge:true}).then(function(){ t.status='draft'; t.updated_at=new Date().toISOString(); state.archived=state.archived.filter(function(x){ return x.id!==id; }); state.list.unshift(t); renderLib(); toast('“'+(t.name||'Form')+'” restored as a draft.'); }).catch(function(e){ console.warn('[forms] restore',e); err('Couldn’t restore it — only an admin can change forms.'); }); }
-function unpublish(){ var t=state.tpl; t.status='draft'; saveNow().then(function(){ closeSheet(); toast('Taken out of Flow. It’s a draft again.'); renderMap(); }); }
+function archive(){ var back=busyBtn('[data-act="archive"]','Archiving…'); if(!back) return; var t=state.tpl, was=t.status; t.status='archived'; saveNow().then(function(ok){ if(!ok){ t.status=was; back(); return; }   /* PVX-N717 */ var a=state.list.findIndex(function(x){ return x.id===t.id; }); var copy=Object.assign({},a>-1?state.list[a]:{},t); if(a>-1) state.list.splice(a,1); state.archived.unshift(copy); state.tpl=null; state.sel=null; closeSheet(); state.focusTile={arch:true,mark:true}; renderLib(); undoToast('“'+(t.name||'Form')+'” archived.',function(done,fail){ backFromArchive(t.id,was).then(done,fail); }); }); }
+function backFromArchive(id,status){ var t=state.archived.filter(function(x){ return x.id===id; })[0]; if(!t) return Promise.reject(new Error('gone'));   /* PVX-N722 */
+  return DB.collection('form_templates').doc(id).set({status:status,updated_at:new Date().toISOString(),updated_by:who()},{merge:true}).then(function(){ t.status=status; t.updated_at=new Date().toISOString(); state.archived=state.archived.filter(function(x){ return x.id!==id; }); state.list.unshift(t); if(state.view==='lib'){ state.focusTile={id:id,mark:true}; renderLib(); } toast(status==='ready'?'“'+(t.name||'Form')+'” is back, and in Flow again.':'“'+(t.name||'Form')+'” is back.'); })
+    .catch(function(e){ console.warn('[forms] undo archive',e); err('Couldn’t bring it back — restore it from Archived at the bottom of the library.'); throw e; }); }
+function restore(id){ var t=state.archived.filter(function(x){ return x.id===id; })[0]; if(!t) return; var back=busyBtn($$('[data-restore]').filter(function(x){ return x.dataset.restore===id; })[0],'Restoring…'); if(!back) return; DB.collection('form_templates').doc(id).set({status:'draft',updated_at:new Date().toISOString(),updated_by:who()},{merge:true}).then(function(){ t.status='draft'; t.updated_at=new Date().toISOString(); state.archived=state.archived.filter(function(x){ return x.id!==id; }); state.list.unshift(t); state.focusTile={id:id,mark:true}; renderLib(); toast('“'+(t.name||'Form')+'” restored as a draft.'); }).catch(function(e){ console.warn('[forms] restore',e); back(); err('Couldn’t restore it — only an admin can change forms.'); }); }
+function unpublish(){ var back=busyBtn('[data-act="unpublish"]','Taking it out…'); if(!back) return; var t=state.tpl, was=t.status; t.status='draft'; saveNow().then(function(ok){ if(!ok){ t.status=was; back(); return; }   /* PVX-N717 */ closeSheet(); renderMap(); undoToast('Taken out of Flow. It’s a draft again.',function(done,fail){ backInFlow(t).then(done,fail); }); }); }
+function backInFlow(t){   /* PVX-N722 */
+  var p=state.tpl&&state.tpl.id===t.id?(state.tpl.status='ready',saveNow().then(function(ok){ if(!ok){ state.tpl.status='draft'; throw new Error('not saved'); } if(state.view==='map') renderMap(); })):DB.collection('form_templates').doc(t.id).set({status:'ready',updated_at:new Date().toISOString(),updated_by:who()},{merge:true}).then(function(){ var L=state.list.filter(function(x){ return x.id===t.id; })[0]; if(L) L.status='ready'; if(state.view==='lib') renderLib(); });
+  return p.then(function(){ toast('Back in Flow.'); },function(e){ console.warn('[forms] undo unpublish',e); err('Couldn’t put it back in Flow — open Publish… and publish it again.'); throw e; }); }
 function nextToReview(){ var t=state.tpl, L=t.boxes.slice().sort(order), i=L.findIndex(function(b){ return b.id===state.sel; });
   var todo=function(b){ return !F.isMapped(b)||b.guess; }, after=L.slice(i+1).filter(todo)[0]||L.filter(todo)[0]; return after||null; }
 
 /* ---------- interactions ---------- */
+/* PVX-N725 · combo boxes: the question, its answers and what to ask are chosen from likely choices, or typed */
+function cbKey(v){ return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim(); }
+function mates(b){ var g=String(b.group||'').trim(); return !g?[]:state.tpl.boxes.filter(function(x){ return x!==b&&x.src==='family.choice'&&String(x.group||'')===b.group; }); }
+function setGroup(b,v){ b.group=v; var m=mates(b)[0]; if(m) { b.groupEs=m.groupEs||''; var es=$('#bgroupes'); if(es) es.value=b.groupEs; } }
+function sameSay(b){ if(!String(b.group||'').trim()) return 'Use the same question on each of its boxes.'; var m=mates(b).slice().sort(order);
+  return m.length?'Other answers: '+m.map(function(x){ return x.label&&x.label.en||'not named yet'; }).join(' · '):'No other box has this question yet.'; }
+function cbChoices(id,b){ var out=[], seen={}, isC=b.src==='family.choice', here=state.tpl.boxes.filter(function(x){ return x!==b; }).sort(order), other=[];
+  state.list.forEach(function(t){ if(t.id!==state.tpl.id) (t.boxes||[]).forEach(function(x){ if(!x.guess) other.push(x); }); });
+  var add=function(h,L,byUse){ var by={}, a=[]; L.forEach(function(x){ var v=String(x[0]||'').trim(), k=cbKey(v); if(!k||seen[k]) return; if(by[k]){ by[k].n++; if(!by[k].es) by[k].es=x[1]||''; return; } a.push(by[k]={v:v,es:x[1]||'',n:1}); });
+    if(byUse) a.sort(function(p,q){ return q.n-p.n||p.v.localeCompare(q.v); }); a.forEach(function(x){ seen[cbKey(x.v)]=1; }); if(a.length) out.push({h:h,items:a}); };
+  if(id==='bgroup'){ var q=function(x){ return x.src==='family.choice'; }, qv=function(x){ return [x.group,x.groupEs]; }; add('On this form',here.filter(q).map(qv)); add('On other forms',other.filter(q).map(qv),true); return out; }
+  if(isC) mates(b).forEach(function(x){ if(x.label) seen[cbKey(x.label.en)]=1; });
+  var hint=b.hint&&!/^(Blank line|Tick box|Box)$/.test(b.hint)?b.hint:b.field?F.humanize(b.field):''; if(hint) add('From the PDF',[[hint,'']]);
+  if(isC) add('Common answers',[['Yes','Sí'],['No','No']]);
+  var lv=function(x){ return [x.label&&x.label.en,x.label&&x.label.es]; }, same=function(x){ return x.src===b.src; };
+  if(isC) add('On this form',here.filter(same).map(lv)); add('On other forms',other.filter(same).map(lv),true); return out; }
+function comboHtml(id,label,val,ph,what,b,foot){ var any=cbChoices(id,b).length>0;
+  return '<div class="fld"><label for="'+id+'">'+label+'</label><div class="combo'+(any?' has':'')+'"><input type="text" id="'+id+'" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="'+id+'-list"'+(foot?' aria-describedby="gsame"':'')+' autocomplete="off" enterkeyhint="done" value="'+esc(val)+'" placeholder="'+ph+'">'
+    +'<button type="button" class="cbx" tabindex="-1" data-combo="'+id+'" aria-label="Show '+what+'" title="Show '+what+'">'+ic('chevd')+'</button><div class="cblist" id="'+id+'-list" role="listbox" aria-label="'+what.charAt(0).toUpperCase()+what.slice(1)+'" hidden></div></div>'+foot+'</div>'; }
+function cbOf(t){ return t&&(t.id==='bgroup'||t.id==='blabel')&&t.getAttribute('role')==='combobox'; }
+function cbClose(){ $$('.cblist:not([hidden])').forEach(function(l){ l.hidden=true; l.innerHTML=''; var i=l.parentNode.querySelector('input'); i.setAttribute('aria-expanded','false'); i.removeAttribute('aria-activedescendant'); }); }
+function cbOpen(inp,mode){ var b=cur(), l=document.getElementById(inp.id+'-list'); if(!b||!l) return; var words=mode==='match'?cbKey(inp.value).split(' '):[], now=cbKey(inp.value), n=0;
+  var h=cbChoices(inp.id,b).map(function(g){ var it=g.items.filter(function(x){ var w=cbKey(x.v).split(' '); return words.every(function(q){ return w.some(function(y){ return y.indexOf(q)===0; }); })&&!(mode==='match'&&x.v===inp.value); }); if(!it.length) return '';
+    var hid=inp.id+'-g'+n; return '<div role="group" aria-labelledby="'+hid+'"><h5 id="'+hid+'">'+g.h+'</h5>'+it.map(function(x){ var on=cbKey(x.v)===now; return '<button type="button" tabindex="-1" role="option" id="'+inp.id+'-o'+(n++)+'" aria-selected="'+on+'" data-v="'+esc(x.v)+'" data-es="'+esc(x.es)+'"><span>'+esc(x.v)+'</span>'+(on?ic('ok','ok-ic'):'')+'</button>'; }).join('')+'</div>'; }).join('');
+  cbClose(); if(!h) return; l.innerHTML=h; l.hidden=false; inp.setAttribute('aria-expanded','true'); l.scrollTop=0; if(l.scrollIntoView) l.scrollIntoView({block:'nearest',behavior:'auto'}); }
+function cbMove(inp,d){ var l=document.getElementById(inp.id+'-list'), o=[].slice.call(l.querySelectorAll('[role=option]')); if(!o.length) return; var i=o.findIndex(function(x){ return x.classList.contains('at'); });
+  if(i<0&&d>0) i=Math.max(0,o.findIndex(function(x){ return x.getAttribute('aria-selected')==='true'; })); else i=i<0?o.length-1:(i+d+o.length)%o.length;
+  o.forEach(function(x,j){ x.classList.toggle('at',j===i); }); inp.setAttribute('aria-activedescendant',o[i].id); o[i].scrollIntoView({block:'nearest',behavior:'auto'}); }
+function cbPick(o){ var l=o.closest('.cblist'), inp=l.parentNode.querySelector('input'), b=cur(), es=o.dataset.es||''; if(!b) return; snap('label'); inp.value=o.dataset.v; inp.dispatchEvent(new Event('input',{bubbles:true}));
+  if(inp.id==='bgroup'){ if(!mates(b).length){ b.groupEs=es; var ge=$('#bgroupes'); if(ge) ge.value=es; } }
+  else { b.label.es=es; var le=$('#blabeles'); if(le) le.value=es; }
+  queueSave(); cbClose(); inp.focus({preventScroll:true}); inp.setSelectionRange(inp.value.length,inp.value.length); }
+document.addEventListener('mousedown',function(e){ if(e.target.closest&&e.target.closest('.cblist,.cbx')) e.preventDefault(); });
+document.addEventListener('click',function(e){ var t=e.target; if(!t.closest) return; var o=t.closest('.cblist [role=option]'); if(o){ cbPick(o); return; }
+  var c=t.closest('.cbx'); if(c){ var i=document.getElementById(c.dataset.combo), was=i.getAttribute('aria-expanded')==='true'; i.focus({preventScroll:true}); if(was) cbClose(); else cbOpen(i,'all'); return; }
+  if(cbOf(t)&&!keysOk()&&t.getAttribute('aria-expanded')!=='true') cbOpen(t,'all'); });
+document.addEventListener('focusout',function(e){ if(cbOf(e.target)&&e.target.isConnected) cbClose(); });
+document.addEventListener('change',function(e){ var t=e.target, b=cur(); if(t.id!=='bgroup'||!b) return; var k=cbKey(t.value), m=k&&state.tpl.boxes.filter(function(x){ return x!==b&&x.src==='family.choice'&&cbKey(x.group)===k; })[0], v=m?m.group:t.value.trim();
+  if(v!==b.group){ setGroup(b,v); t.value=v; queueSave(); refreshSide(); } });   /* the same question, typed a little differently, is still one question */
+document.addEventListener('keydown',function(e){ var i=document.activeElement; if(!cbOf(i)||e.isComposing) return; var open=i.getAttribute('aria-expanded')==='true', at=open&&document.querySelector('.cblist .at');
+  if((e.key==='ArrowDown'||e.key==='ArrowUp')&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey){ e.preventDefault(); e.stopPropagation(); if(!open){ cbOpen(i,'all'); if(e.altKey) return; } cbMove(i,e.key==='ArrowDown'?1:-1); }
+  else if(e.key==='Enter'&&at){ e.preventDefault(); e.stopPropagation(); cbPick(at); }
+  else if(open&&(e.key==='Escape'||(e.key==='.'&&(e.metaKey||e.ctrlKey)))){ e.preventDefault(); e.stopPropagation(); cbClose(); }
+  else if(open&&e.key==='Enter') cbClose(); },true);
 function touch(b){ b.guess=false; }
-function setSrc(b,k){ b.src=k||null; var s=F.source(b.src); if(s&&s.type!==b.type&&!(s.type==='date'&&b.type==='text')) b.type=s.type; if(!(s&&s.custom)) b.label=null; else b.label=b.label||{en:'',es:''};
+/* PVX-N726 */ var KINDA={text:'a text box',check:'a tick box',signature:'a signature box',date:'a date box'};
+function kindFits(b,k){ var s=F.source(b.src); return !s||s.k==='none'||(k==='signature'?s.type==='signature':k==='check'?s.type==='check':(s.type==='text'||s.type==='date')); }
+function kindTip(b,k){ return ({text:'Words are written here',check:'Ticked when it applies',signature:'Someone signs here',date:'A date is written here'})[k]+(kindFits(b,k)?'':' · clears what fills it now'); }
+function setSrc(b,k){ snap('source'); b.src=k||null; var s=F.source(b.src); if(s&&s.type!==b.type&&!(s.type==='date'&&b.type==='text')) b.type=s.type; if(!(s&&s.custom)) b.label=null; else b.label=b.label||{en:'',es:''};
   if(b.src!=='aftercare.care') b.opt=null; if(b.src==='sign.owner') b.required=true; touch(b); state.q=''; state.showSrc=false; queueSave(); renderMap();
-  var n=document.getElementById(s&&s.custom?(b.src==='family.choice'?'bgroup':'blabel'):b.src==='aftercare.care'?'bopt':''); if(n) n.focus(); else { var x=$('[data-act="change"]'); if(x) x.focus(); } }
+  var n=document.getElementById(s&&s.custom?(b.src==='family.choice'?'bgroup':'blabel'):b.src==='aftercare.care'?'bopt':''); if(n){ n.focus(); if(cbOf(n)&&!n.value) cbOpen(n,'all'); } else { var x=$('[data-act="change"]'); if(x) x.focus(); } }
 document.addEventListener('click',function(e){ var t=e.target; if(!t.closest) return;
   var go=t.closest('[data-go="lib"]'); if(go){ e.preventDefault(); leave(); return; }
   var a=t.closest('[data-act]'); if(a){ var w=a.dataset.act;
-    if(w==='note-x'){ state.note=null; paintStatus(); return; } if(w==='find'){ findBoxes(); return; } if(w==='unfind'){ unfind(); return; } if(w==='change'){ state.showSrc=true; renderMap(); var q2=$('#bq'); if(q2) q2.focus(); return; } if(w==='archive'){ archive(); return; }
+    if(w==='note-x'){ state.note=null; paintStatus(); return; } if(w==='undo-remove'){ var tn=a.closest('.toast'); if(tn) tn.remove(); undoLast(); return; } if(w==='find'){ findBoxes(); return; } if(w==='unfind'){ unfind(); return; } if(w==='change'){ state.showSrc=true; renderMap(); var q2=$('#bq'); if(q2) q2.focus(); return; } if(w==='change-x'){ state.showSrc=false; state.q=''; renderMap(); var c2=$('[data-act="change"]'); if(c2) c2.focus(); return; }   /* PVX-N714 */ if(w==='archive'){ archive(); return; }
     if(w==='logout'){ AUTH.signOut(); return; } if(w==='theme'){ setTheme(isLight()?'dark':'light'); return; }
+    if(w==='print'){ if(state.bytes) window.print(); return; }   /* PVX-N710 */
+    if(w==='retry-list'){ retryList(); var rb=$('main [data-act="upload"]'); if(rb) rb.focus(); return; }   /* PVX-N707 */
     if(w==='clear-search'){ state.search=''; if(state.view==='signed') renderSigned(); else renderLib(); var cs=$('#fsearch'); if(cs) cs.focus(); return; }   /* PVX-N142 */
     if(w==='welcome-ok'){ ls('pvx_forms_welcome1','1'); closeSheet(); return; }
     if(w==='upload') pickFile(); else if(w==='back') leave(); else if(w==='publish') openPublish(); else if(w==='do-publish') doPublish(); else if(w==='unpublish') unpublish();
     else if(w==='del') removeSel(); else if(w==='addhelp') addBox();
-    else if(w==='close-sheet') closeSheet(); else if(w==='dl-test') downloadTest(); else if(w==='how') openHow();
+    else if(w==='close-sheet') closeSheet(); else if(w==='dl-test') downloadTest(); else if(w==='onpage') onPage(); else if(w==='how') openHow();
     else if(w==='rename'){ var n=$('#tname'); if(n){ n.focus(); n.select(); } }
     else if(w==='tip-x'){ ls('pvx_forms_tip1','1'); paintStatus(); }
-    else if(w==='confirm'){ var b=cur(); if(b){ touch(b); queueSave(); var nx=nextToReview(); if(nx) select(nx.id,true); else { state.sel=null; renderMap(); toast('All boxes confirmed'); } } }
+    else if(w==='confirm'){ var b=cur(); if(b){ if(b.guess) snap('confirm'); touch(b); queueSave(); var nx=nextToReview(); if(nx) select(nx.id,true); else { state.sel=null; renderMap(); toast('All boxes confirmed'); } } }
     else if(w==='next'||w==='review-next'){ if(w==='review-next') closeSheet(); state.mode='edit'; var nb=nextToReview(); if(nb) select(nb.id,true); }
     else if(w==='preview'){ closeSheet(); setMode('rosie'); }
     return; }
   var md=t.closest('[data-mode]'); if(md){ setMode(md.dataset.mode); return; }
-  var tb=t.closest('[data-tab]'); if(tb){ var tk=tb.dataset.tab; state.search=''; if(tk==='signed'){ SIGNED=null; renderSigned(); } else renderLib(); var nb=$('[data-tab="'+tk+'"]'); if(nb) nb.focus(); return; }   /* PVX-N142 GKF-F01: focus stays on the section you chose */
+  var tb=t.closest('[data-tab]'); if(tb){ var tk=tb.dataset.tab; state.searchBy=state.searchBy||{}; state.searchBy[state.view==='signed'?'signed':'lib']=state.search; state.search=state.searchBy[tk]||'';   /* PVX-N721 */ if(tk==='signed'){ SIGNED=null; renderSigned(); } else renderLib(); var nb=$('[data-tab="'+tk+'"]'); if(nb) nb.focus(); return; }   /* PVX-N142 GKF-F01: focus stays on the section you chose */
   var sl2=t.closest('[data-slot]'); if(sl2){ var S=SLOTS[+sl2.dataset.slot]; pickFile({k:S.k,kind:S.kind}); return; }
-  var dl=t.closest('[data-dl]'); if(dl){ downloadSigned(dl.dataset.dl); return; }
+  var dl=t.closest('[data-dl]'); if(dl){ downloadSigned(dl.dataset.dl,dl); return; }
   var rs=t.closest('[data-restore]'); if(rs){ restore(rs.dataset.restore); return; }
   var tx=t.closest('.toast .tx'); if(tx){ tx.closest('.toast').remove(); return; }
   var zm=t.closest('[data-zoom]'); if(zm){ var z=state.zoomShown||1, v=zm.dataset.zoom; if(v==='fit') state.zoom=null; else if(+v>0) state.zoom=ZOOMS.filter(function(x){ return x>z+0.001; })[0]||ZOOMS[ZOOMS.length-1]; else state.zoom=ZOOMS.filter(function(x){ return x<z-0.001; }).pop()||ZOOMS[0]; renderMap(); return; }
-  var pgb=t.closest('[data-pg]'); if(pgb){ var n2=state.tpl.file.pages.length; state.pageNo=Math.max(0,Math.min(n2-1,state.pageNo+(+pgb.dataset.pg))); var pe=$('.page[data-page="'+state.pageNo+'"]'); if(pe&&pe.scrollIntoView) pe.scrollIntoView({block:'start',behavior:'smooth'}); var pn=$('#pgno'); if(pn) pn.textContent=(state.pageNo+1)+' of '+n2; return; }
+  var pgb=t.closest('[data-pg]'); if(pgb){ var n2=state.tpl.file.pages.length; var to=state.pageNo+(+pgb.dataset.pg); if(to>=0&&to<n2) goPage(to); return; }
   var f=t.closest('[data-filter]'); if(f){ state.filter=f.dataset.filter; renderLib(); return; }
-  var o=t.closest('[data-open]'); if(o){ var tp2=state.list.filter(function(x){ return x.id===o.dataset.open; })[0]; if(tp2) openTpl(tp2); return; }
+  var o=t.closest('[data-open]'); if(o){ var tp2=state.list.filter(function(x){ return x.id===o.dataset.open; })[0]; if(tp2){ if(e.metaKey||e.ctrlKey) newWindow(tp2.id); else openTpl(tp2); } return; }
   var sl=t.closest('[data-sel]'); if(sl){ state.mode='edit'; select(sl.dataset.sel,true); return; }
   var sr=t.closest('[data-src]'); if(sr){ var b2=cur(); if(b2) setSrc(b2,sr.dataset.src); return; }
-  var ty=t.closest('[data-type]'); if(ty&&state.sel){ var b=cur(); if(b){ b.type=ty.dataset.type; var s=F.source(b.src); if(s&&s.k!=='none'&&!(b.type==='signature'?s.type==='signature':b.type==='check'?s.type==='check':(s.type==='text'||s.type==='date'))){ b.src=null; b.opt=null; } touch(b); queueSave(); renderMap(); } return; }
+  var ty=t.closest('[data-type]'); if(ty&&state.sel){ var b=cur(); if(b){ if(b.type===ty.dataset.type) return; var lost=!kindFits(b,ty.dataset.type), was=lost?boxName(b):''; snap('kind'); b.type=ty.dataset.type; if(lost){ b.src=null; b.opt=null; } touch(b); queueSave(); renderMap();
+    if(lost){ var ut=undoToast('“'+was+'” can’t fill '+KINDA[b.type]+'. Choose what does.',function(done){ undoLast(); done(); }); ut.dataset.edit='1'; } } return; }
 });
 document.addEventListener('change',function(e){ var t=e.target;
   if(t.id==='vcorner'){ state.tpl.verify={corner:t.value}; rosie=null; queueSave(); paintBoxes(); openPublish(true); var vs=$('#vcorner'); if(vs) vs.focus(); return; }
   if(t.name==='where'){ var v=t.value, T=state.tpl, was=T.purpose==='staff'; T.purpose=v==='visit'?'visit':v==='staff'?'staff':'ending'; T.kind=v==='ending-died'?'died':v==='ending'?'euthanasia':null; queueSave();
     if(was!==(v==='staff')) renderMap(); var c=$('input[name="where"][value="'+v+'"]'); if(c) c.focus(); return; }
   var b=cur(); if(!b) return;
-  if(t.id==='bopt'){ b.opt=t.value||null; touch(b); queueSave(); renderMap(); var o=$('#bopt'); if(o) o.focus(); }
-  else if(t.id==='breq'){ b.required=t.checked; queueSave(); }
+  if(t.id==='bopt'){ snap('edit'); b.opt=t.value||null; touch(b); queueSave(); renderMap(); var o=$('#bopt'); if(o) o.focus(); }
+  else if(t.id==='breq'){ snap('edit'); b.required=t.checked; queueSave(); }
 });
+function clearSearch(inp){ inp.focus({preventScroll:true}); inp.value=''; inp.dispatchEvent(new Event('input',{bubbles:true})); var n=document.getElementById(inp.id); if(n&&n!==document.activeElement) n.focus({preventScroll:true}); }   /* PVX-N721 */
+document.addEventListener('click',function(e){ var c=e.target.closest&&e.target.closest('.sclr'); if(!c) return; var i=c.parentNode.querySelector('input'); if(i){ e.preventDefault(); clearSearch(i); } });
 document.addEventListener('input',function(e){ var t=e.target, b=cur();
   if(t.id==='fsearch'){ state.search=t.value; if(state.view==='signed') renderSigned(); else renderLib(); return; }
-  if(t.id==='tname'){ state.tpl.name=t.value; t.size=Math.max(8,Math.min(40,t.value.length+1)); queueSave(); return; }
+  if(t.id==='tname'){ state.tpl.name=t.value; t.title=t.value; winTitle(); t.size=Math.max(8,Math.min(40,t.value.length+1)); fitName(); queueSave(); return; }
   if(t.id==='bq'){ state.q=t.value; var L=$('#srcs'); if(L&&b) L.innerHTML=srcList(b); return; }
   if(!b) return;
-  if(t.id==='blabel'){ b.label=b.label||{en:'',es:''}; b.label.en=t.value; touch(b); queueSave(); refreshSide(); }
-  else if(t.id==='blabeles'){ b.label=b.label||{en:'',es:''}; b.label.es=t.value; touch(b); queueSave(); }
-  else if(t.id==='bgroup'){ b.group=t.value; touch(b); queueSave(); refreshSide(); }
+  if(t.id==='blabel'){ snapOnce('label'); b.label=b.label||{en:'',es:''}; b.label.en=t.value; touch(b); queueSave(); refreshSide(); }
+  else if(t.id==='blabeles'){ snapOnce('label'); b.label=b.label||{en:'',es:''}; b.label.es=t.value; touch(b); queueSave(); }
+  else if(t.id==='bgroup'){ snapOnce('label'); setGroup(b,t.value); touch(b); queueSave(); refreshSide(); }
+  else if(t.id==='bgroupes'){ snapOnce('label'); b.groupEs=t.value; mates(b).forEach(function(x){ x.groupEs=t.value; }); touch(b); queueSave(); }   /* PVX-N725 */
+  if(cbOf(t)) cbOpen(t,t.value.trim()?'match':'all');
 });
 function refreshSide(){ /* names in the list and on the page follow typing, without a full repaint (keeps the caret) */
   var t=state.tpl;
-  $$('.bitem').forEach(function(el){ var b=t.boxes.filter(function(x){ return x.id===el.dataset.sel; })[0]; if(!b) return; el.querySelector('b').firstChild.textContent=boxName(b); });
-  var h=$('.insp h3'), b0=cur(); if(h&&b0) h.textContent=boxName(b0);
+  $$('.bitem').forEach(function(el){ var b=t.boxes.filter(function(x){ return x.id===el.dataset.sel; })[0]; if(!b) return; el.querySelector('b').firstChild.textContent=boxName(b); el.setAttribute('aria-label',boxSay(b,((t.file&&t.file.pages)||[]).length>1)); });   /* PVX-N715 */
+  var h=$('.insp h3'), b0=cur(); if(h&&b0) h.textContent=boxName(b0); var gs=$('#gsame'); if(gs&&b0) gs.textContent=sameSay(b0);
   paintBoxes(); }
 function cur(){ var t=state.tpl; return t&&t.boxes.filter(function(b){ return b.id===state.sel; })[0]||null; }
-function select(id,scroll){ state.sel=id; state.q=''; state.showSrc=false; renderMap(); if(scroll){ var e=$('.box[data-box="'+id+'"]'); if(e&&e.scrollIntoView) e.scrollIntoView({block:'center',behavior:'smooth'}); } }
-function removeSel(){ var t=state.tpl, i=t.boxes.findIndex(function(b){ return b.id===state.sel; }); if(i<0) return; var gone=t.boxes.splice(i,1)[0], nx=gone.found?nextToReview():null; state.sel=null; queueSave(); lastRemoved=[gone];
-  if(nx&&nx.id!==gone.id){ select(nx.id,true); } else renderMap(); toast('Box removed · press ⌘Z to bring it back'); }
-var lastRemoved=null;
-function leave(){ closeSheet(); (state.dirty?saveNow():Promise.resolve()).then(function(){ var t=state.tpl; if(t){ var i=state.list.findIndex(function(x){ return x.id===t.id; }); if(i>-1) state.list[i]=Object.assign(state.list[i],t); } state.tpl=null; state.sel=null; state.view='lib'; renderLib(); }); }
+var selT=0; ['pointerdown','keydown','wheel','touchstart'].forEach(function(k){ document.addEventListener(k,function(){ clearTimeout(selT); },{capture:true,passive:true}); });   /* PVX-N720 */
+function select(id,scroll){ state.sel=id; state.q=''; state.showSrc=false; renderMap(); if(scroll&&stack()){ var ins=$('.insp'); if(ins&&ins.scrollIntoView) ins.scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'}); clearTimeout(selT); selT=setTimeout(function(){ var i2=$('.insp'); if(i2&&state.sel===id&&stack()&&i2.getBoundingClientRect().top>innerHeight*0.5) i2.scrollIntoView({block:'start',behavior:'auto'}); },700); return; }   /* PVX-N716 · PVX-N720: finish a cut-short scroll */
+  if(scroll){ var e=$('.box[data-box="'+id+'"]'); if(e&&e.scrollIntoView) e.scrollIntoView({block:'center',behavior:calm()?'auto':'smooth'}); } }
+function removeSel(msg){ var t=state.tpl, i=t.boxes.findIndex(function(b){ return b.id===state.sel; }); if(i<0) return; snap('remove'); var gone=t.boxes.splice(i,1)[0], nx=gone.found?nextToReview():null; state.sel=null; queueSave(); lastRemoved=null;
+  if(nx&&nx.id!==gone.id){ select(nx.id,true); } else renderMap(); toast(msg||'Box removed',{undo:true}); }
+var lastRemoved=null, lastRemovedAt=0;
+/* PVX-N705: what ⌘Z can put back besides a removal: the boxes as they were before a move, a resize or a new box */
+var hist=[], nudgeAt=0, nudgeId=null;
+var redo=[];   /* PVX-N711 */
+/* PVX-N718 */ var boxClip=null;
+function editOk(){ var a=document.activeElement, tg=(a&&a.tagName)||''; if(state.view!=='map'||state.mode==='rosie'||!state.tpl||$('.scrim')) return false;
+  if(/INPUT|TEXTAREA|SELECT/.test(tg)||(a&&a.isContentEditable)) return false; var sl=window.getSelection&&getSelection(); return !(sl&&String(sl).length); }
+function clipBox(e,cut){ var b=cur(); if(!b||!editOk()) return; e.preventDefault(); boxClip={box:JSON.parse(JSON.stringify(b)),mark:boxName(b),cut:!!cut};
+  try{ e.clipboardData.setData('text/plain',boxClip.mark); }catch(x){} if(cut) removeSel('Box cut'); else toast('Box copied'); }
+function pasteBox(){ var t=state.tpl, c=boxClip.box, i=Math.min(state.pageNo||0,t.file.pages.length-1), b=JSON.parse(JSON.stringify(c));
+  b.id=F.newId('b'); b.page=i; delete b.field; delete b.found; delete b.hint; if(c.page===i&&!boxClip.cut){ b.rect[0]+=12; b.rect[1]-=12; } boxClip.cut=false;   /* a cut box comes back where it was; copies step down and right */
+  clampBox(b); snap('paste'); t.boxes.push(b); boxClip.box=JSON.parse(JSON.stringify(b)); state.sel=b.id; state.q=''; state.showSrc=false; queueSave(); renderMap(); showBox(); toast('Box pasted'); }
+document.addEventListener('copy',function(e){ clipBox(e,false); });
+document.addEventListener('cut',function(e){ clipBox(e,true); });
+document.addEventListener('paste',function(e){ if(!boxClip||!editOk()) return; var tx=''; try{ tx=e.clipboardData.getData('text/plain'); }catch(x){} if(tx!==boxClip.mark) return; e.preventDefault(); pasteBox(); });
+function snap(kind){ var t=state.tpl; if(!t) return; $$('.toast[data-edit]').forEach(function(x){ x.remove(); }); hist.push({tpl:t.id,kind:kind,boxes:JSON.stringify(t.boxes),sel:state.sel,at:Date.now()}); if(hist.length>100) hist.shift(); redo=[]; }
+function snapOnce(kind){ var l=hist[hist.length-1]; if(l&&l.kind===kind&&l.sel===state.sel&&Date.now()-l.at<2500){ l.at=Date.now(); return; } snap(kind); }   /* typing is one step */
+var UNDID={paste:'Pasted box taken away',move:'Box moved back',size:'Box size put back','new':'New box taken away',remove:'Box put back',unfind:'The boxes Pravix found are back',source:'What the box is for is put back',kind:'Kind of box put back',confirm:'Back to review',label:'Wording put back',edit:'Change undone'};
+var REDID={paste:'Box pasted again',move:'Box moved again',size:'Box resized again','new':'New box back',remove:'Box removed again',unfind:'The boxes Pravix found are removed again',source:'What the box is for is changed again',kind:'Kind of box changed again',confirm:'Confirmed again',label:'Wording changed again',edit:'Change redone'};
+function showBox(){ var el=state.sel&&document.getElementById('box-'+state.sel); if(el){ try{ el.scrollIntoView({block:'nearest',inline:'nearest',behavior:calm()?'auto':'smooth'}); }catch(e){} el.focus({preventScroll:true}); } }
+function redoEdit(){ var h=redo.pop(), t=state.tpl; if(!h||!t||h.tpl!==t.id) return false; var n0=t.boxes.length;
+  hist.push({tpl:t.id,kind:h.kind,boxes:JSON.stringify(t.boxes),sel:state.sel,at:Date.now()});
+  t.boxes=JSON.parse(h.boxes); state.sel=t.boxes.some(function(b){ return b.id===h.sel; })?h.sel:null; queueSave(); renderMap();
+  var d=n0-t.boxes.length; toast((h.kind==='remove'||h.kind==='unfind')&&d>1?d+' boxes removed again':REDID[h.kind]||'Change redone'); showBox(); return true; }
+function undoEdit(){ $$('.toast[data-edit]').forEach(function(x){ x.remove(); }); var h=hist.pop(), t=state.tpl; if(!h||!t||h.tpl!==t.id) return false; var n0=t.boxes.length;
+  redo.push({tpl:t.id,kind:h.kind,boxes:JSON.stringify(t.boxes),sel:state.sel});   /* PVX-N711 */
+  t.boxes=JSON.parse(h.boxes); state.sel=t.boxes.some(function(b){ return b.id===h.sel; })?h.sel:null; if(state.note&&state.note.undo) state.note=null;
+  queueSave(); renderMap(); var d=t.boxes.length-n0; toast((h.kind==='remove'||h.kind==='unfind')&&d>1?d+' boxes are back':UNDID[h.kind]||'Change undone');
+  showBox(); return true; }
+function undoLast(){ if(lastRemoved&&(!hist.length||lastRemovedAt>=hist[hist.length-1].at)) return undoRemove(); return undoEdit(); }
+/* PVX-N700: Undo on screen does what ⌘Z does (HIG Design principles: help people recover from mistakes; an iPad may have no keyboard).
+   The box comes back selected and takes the focus, so the keyboard isn't left on a button that's gone. */
+function undoRemove(){ if(!lastRemoved||!state.tpl) return false; var back=[].concat(lastRemoved); back.forEach(function(x){ state.tpl.boxes.push(x); }); state.sel=back.length===1?back[0].id:null; lastRemoved=null;
+  if(state.note&&state.note.undo) state.note=null; queueSave(); renderMap(); if(back.length>1) toast(back.length+' boxes are back');
+  var el=document.getElementById('box-'+back[0].id); if(el) el.focus({preventScroll:true}); return true; }
+var leaveAnyway=false;
+function leave(){ closeSheet(); var force=leaveAnyway; leaveAnyway=false; (state.dirty&&!force?saveNow():Promise.resolve(true)).then(function(ok){   /* PVX-N706 */
+  if(!ok){ leaveAnyway=true; $$('.toast.err').forEach(function(x){ x.remove(); }); state.note=null; paintStatus(); err('Couldn’t save your changes — press Forms again to leave without them.'); return; }
+  if(force) state.dirty=false; var t=state.tpl; if(t){ var i=state.list.findIndex(function(x){ return x.id===t.id; }); if(i>-1) state.list[i]=Object.assign(state.list[i],t); state.focusTile={id:t.id}; } state.tpl=null; state.sel=null; state.view='lib'; renderLib(); }); }
 document.addEventListener('keydown',function(e){
+  var sf=document.activeElement; if(e.key==='Escape'&&!e.isComposing&&sf&&/^(fsearch|bq)$/.test(sf.id)&&sf.value){ e.preventDefault(); e.stopPropagation(); clearSearch(sf); return; }   /* PVX-N721 */
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&$('#fsearch')){ e.preventDefault(); $('#fsearch').focus(); return; }
-  if(e.key==='Escape'&&$('.scrim')){ e.preventDefault(); if($('.scrim').dataset.kind==='welcome') ls('pvx_forms_welcome1','1'); closeSheet(); return; }
-  if($('.scrim')&&e.key==='Enter'&&!/BUTTON|TEXTAREA|A/.test((document.activeElement||{}).tagName||'')){ var pr2=$('.scrim .pub-foot .btn.primary:not([disabled]),.scrim [data-act="welcome-ok"]'); if(pr2){ e.preventDefault(); pr2.click(); return; } }
+  if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='o'&&state.view==='lib'&&!$('.scrim')){ e.preventDefault(); if(!state.busy) pickFile(); return; }   /* PVX-N706 */
+  if((e.key==='Escape'||(e.key==='.'&&(e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey))&&$('.scrim')){   /* PVX-N722: ⌘. too */ e.preventDefault(); if($('.scrim').dataset.kind==='welcome') ls('pvx_forms_welcome1','1'); closeSheet(); return; }
+  if(e.key==='Enter'&&!e.isComposing&&!keysOk()&&/^(fsearch|bq|tname|bgroup|bgroupes|blabel|blabeles)$/.test((document.activeElement||{}).id||'')){ e.preventDefault(); document.activeElement.blur(); return; }   /* PVX-N712 */
+  if($('.scrim')&&e.key==='Enter'&&!/BUTTON|TEXTAREA|A/.test((document.activeElement||{}).tagName||'')){ var pr2=$('.scrim .sheet.pub .btn.primary:not([disabled]),.scrim [data-act="welcome-ok"]'); if(pr2){ e.preventDefault(); pr2.click(); return; } }
   if($('.scrim')){ if(e.key==='Tab'){ var fs=$$('.scrim button:not([disabled]),.scrim input'); if(fs.length){ var i=fs.indexOf(document.activeElement); if(e.shiftKey&&i<=0){ e.preventDefault(); fs[fs.length-1].focus(); } else if(!e.shiftKey&&i===fs.length-1){ e.preventDefault(); fs[0].focus(); } } } return; }
+  if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==='s'&&state.view==='map'&&state.tpl&&!$('.scrim')){ e.preventDefault(); saveNow().then(paintSaved,paintSaved); paintSaved(); return; }   /* PVX-N720 */
   if(state.view!=='map') return; var tag=(e.target&&e.target.tagName)||''; if(/INPUT|SELECT|TEXTAREA/.test(tag)) return;
-  if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'&&lastRemoved){ e.preventDefault(); var back=[].concat(lastRemoved); back.forEach(function(x){ state.tpl.boxes.push(x); }); state.sel=back.length===1?back[0].id:null; lastRemoved=null; queueSave(); renderMap(); if(back.length>1) toast(back.length+' boxes are back'); return; }
+  if(roveKey(e)) return;   /* PVX-N716 */
+  if((((e.metaKey||e.ctrlKey)&&e.shiftKey&&e.key.toLowerCase()==='z')||(e.ctrlKey&&!e.metaKey&&!e.shiftKey&&e.key.toLowerCase()==='y'))&&redo.length){ e.preventDefault(); redoEdit(); return; }   /* PVX-N711 */
+  if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&(lastRemoved||hist.length)){ e.preventDefault(); undoLast(); return; }
   var fb=document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('box')?document.activeElement:null;
   if(fb&&(e.key==='Enter'||e.key===' ')&&fb.dataset.box!==state.sel){ e.preventDefault(); select(fb.dataset.box); var nb2=document.getElementById('box-'+fb.dataset.box); if(nb2) nb2.focus({preventScroll:true}); return; }
   var b=cur(); if(!b||state.mode==='rosie') return;
   if(e.key==='Backspace'||e.key==='Delete'){ e.preventDefault(); removeSel(); return; }
   if(e.key==='Escape'){ state.sel=null; renderMap(); return; }
   if(e.key==='Enter'&&document.activeElement===document.body&&b.guess&&F.isMapped(b)){ e.preventDefault(); var c=$('[data-act="confirm"]'); if(c) c.click(); return; }
-  var d=e.shiftKey?10:1, m={ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,d],ArrowDown:[0,-d]}[e.key]; if(!m) return; e.preventDefault();
+  var d=e.shiftKey?10:1, m={ArrowLeft:[-d,0],ArrowRight:[d,0],ArrowUp:[0,d],ArrowDown:[0,-d]}[e.key]; if(!m) return;
+  var ae=document.activeElement; if(ae&&ae!==document.body&&ae!==document.documentElement&&!(ae.closest&&ae.closest('.paper'))) return;   /* PVX-N716: arrows move a box only from the page */
+  e.preventDefault();
+  if(nudgeId!==b.id+(e.altKey?':size':'')||Date.now()-nudgeAt>1500) snap(e.altKey?'size':'move'); nudgeId=b.id+(e.altKey?':size':''); nudgeAt=Date.now();
   if(e.altKey){ var top=b.rect[1]+b.rect[3]; b.rect[2]=Math.max(6,Math.round((b.rect[2]+m[0])*10)/10); b.rect[3]=Math.max(6,Math.round((b.rect[3]+m[1])*10)/10); b.rect[1]=Math.round((top-b.rect[3])*10)/10; }
   else { b.rect[0]=Math.round((b.rect[0]+m[0])*10)/10; b.rect[1]=Math.round((b.rect[1]+m[1])*10)/10; }
   clampBox(b); queueSave(); var foc=document.activeElement&&document.activeElement.id; paintBoxes(); if(foc){ var fe=document.getElementById(foc); if(fe) fe.focus({preventScroll:true}); } });
@@ -1020,23 +1544,36 @@ function clampBox(b){ var pg=state.tpl.file.pages[b.page]; b.rect[2]=Math.max(6,
 function addBox(){ var t=state.tpl, i=Math.min(state.pageNo||0,t.file.pages.length-1), pg=t.file.pages[i], el=$('.page[data-page="'+i+'"]'), cy=pg.h/2;
   if(el){ var r=el.getBoundingClientRect(), k=pxScale(i), mid=Math.min(Math.max(innerHeight/2,r.top+20),r.bottom-20); cy=pg.h-(mid-r.top)/k; }
   var b={id:F.newId('b'),page:i,rect:[Math.round((pg.w/2-90)*10)/10,Math.round((cy-9)*10)/10,180,18],type:'text',src:null,opt:null,label:null,required:false};
-  clampBox(b); t.boxes.push(b); state.sel=b.id; state.q=''; state.showSrc=false; tipSeen(); queueSave(); renderMap(); var q=$('#bq'); if(q) q.focus(); toast('Box added. Arrow keys move it; Option-arrow keys resize it.'); }
+  clampBox(b); snap('new'); t.boxes.push(b); state.sel=b.id; state.q=''; state.showSrc=false; tipSeen(); queueSave(); renderMap(); var q=$('#bq'); if(q) q.focus(); toast('Box added.'+(keysOk()?' Arrow keys move it; '+OPT+'-arrow keys resize it.':'')); }
 document.addEventListener('toggle',function(e){ if(e.target&&e.target.classList&&e.target.classList.contains('arch')) state.archOpen=e.target.open; },true);
 /* drop a PDF anywhere on the library to add it */
-var dz=null, dzN=0;
+var dz=null, dzN=0, dzT=null;   /* PVX-N705 */
 function isFileDrag(e){ var t=e.dataTransfer&&e.dataTransfer.types; return t&&[].indexOf.call(t,'Files')>-1; }
-document.addEventListener('dragenter',function(e){ if(!isFileDrag(e)||state.view==='map') return; e.preventDefault(); dzN++; if(!dz){ dz=document.createElement('div'); dz.className='dropzone'; dz.innerHTML='<div><span class="pg" aria-hidden="true"></span><b>Drop to add a form</b><span>Pravix finds the blanks — even on a scan — and suggests what goes in each.</span></div>'; document.body.appendChild(dz); } });
-document.addEventListener('dragover',function(e){ if(!isFileDrag(e)||state.view==='map') return; e.preventDefault(); e.dataTransfer.dropEffect='copy'; });
-document.addEventListener('dragleave',function(e){ if(!dz) return; dzN--; if(dzN<=0){ dz.remove(); dz=null; dzN=0; } });
-document.addEventListener('drop',function(e){ if(!isFileDrag(e)||state.view==='map') return; e.preventDefault(); if(dz){ dz.remove(); dz=null; } dzN=0; if(state.busy) return;
-  var f=[].filter.call(e.dataTransfer.files||[],function(x){ return /pdf$/i.test(x.type)||/\.pdf$/i.test(x.name); })[0]; if(f){ var sc=$('.scrim'); if(sc){ ls('pvx_forms_welcome1','1'); sc.remove(); } upload(f); } else err('Only PDFs can be added. Save the file as a PDF, then drop it again.'); });
+/* the kinds being dragged, when the browser tells (an empty type can't be told yet and counts as maybe a PDF) */
+function notPdf(e){ var it=e.dataTransfer&&e.dataTransfer.items; if(!it||!it.length) return false; return [].every.call(it,function(x){ return x.kind!=='file'||(x.type&&!/pdf/i.test(x.type)); }); }
+function dzKind(e){ return state.view==='map'?'map':notPdf(e)?'no':'ok'; }
+function dzOff(){ clearTimeout(dzT); if(dz){ dz.remove(); dz=null; } dzN=0; }
+function dzPaint(k){ if(!dz||dz.dataset.k===k) return; dz.dataset.k=k; dz.className='dropzone'+(k==='ok'?'':' no');
+  dz.innerHTML='<div><span class="pg" aria-hidden="true"></span>'+(k==='ok'?'<b>Drop to add a form</b><span>Pravix finds the blanks — even on a scan — and suggests what goes in each.</span>'
+    :k==='map'?'<b>Add forms from the library</b><span>Go back to Forms, then drop the PDF there.</span>':'<b>Only PDFs can be added</b><span>Save the file as a PDF, then drop it again.</span>')+'</div>'; }
+document.addEventListener('dragenter',function(e){ if(!isFileDrag(e)) return; e.preventDefault(); if(state.view==='gate') return; dzN++;
+  if(!dz){ dz=document.createElement('div'); dz.className='dropzone'; document.body.appendChild(dz); } dzPaint(dzKind(e)); });
+document.addEventListener('dragover',function(e){ if(!isFileDrag(e)) return; e.preventDefault(); if(state.view==='gate'){ e.dataTransfer.dropEffect='none'; return; }
+  var k=dzKind(e); e.dataTransfer.dropEffect=k==='ok'?'copy':'none'; if(!dz){ dz=document.createElement('div'); dz.className='dropzone'; document.body.appendChild(dz); dzN=1; } dzPaint(k);
+  clearTimeout(dzT); dzT=setTimeout(dzOff,450); });
+document.addEventListener('dragleave',function(e){ if(!dz) return; dzN--; if(dzN<=0) dzOff(); });
+document.addEventListener('drop',function(e){ if(!isFileDrag(e)) return; e.preventDefault(); dzOff(); if(state.view==='gate') return;
+  if(state.view==='map'){ err('Couldn’t add that PDF here — go back to Forms, then drop it on the library.'); return; } if(state.busy) return;
+  var f=[].filter.call(e.dataTransfer.files||[],function(x){ return /pdf$/i.test(x.type)||/\.pdf$/i.test(x.name); })[0]; if(f){ dropSheets(); upload(f); } else err('Couldn’t add that file — only PDFs can be added. Save it as a PDF, then drop it again.'); });
+document.addEventListener('paste',function(e){ /* PVX-N705 */ var tg=(e.target&&e.target.tagName)||''; if(/INPUT|TEXTAREA/.test(tg)||state.view!=='lib'||state.busy) return;
+  var f=[].filter.call((e.clipboardData&&e.clipboardData.files)||[],function(x){ return /pdf$/i.test(x.type)||/\.pdf$/i.test(x.name); })[0]; if(!f) return; e.preventDefault(); dropSheets(); upload(f); });
 /* drag: draw a new box, move one, or resize one (pointer events, so mouse, pen and touch all work) */
 var drag=null;
 function tipSeen(){ if(!ls('pvx_forms_tip1')){ ls('pvx_forms_tip1','1'); paintStatus(); } }
 document.addEventListener('pointerdown',function(e){ if(state.view!=='map'||state.mode==='rosie'||e.button>0) return; var pg=e.target.closest&&e.target.closest('.page'); if(!pg) return;
   var i=+pg.dataset.page, k=pxScale(i), H=state.tpl.file.pages[i].h, r=pg.getBoundingClientRect(), bx=e.target.closest('.box');
   if(bx){ var b=state.tpl.boxes.filter(function(x){ return x.id===bx.dataset.box; })[0]; if(!b) return; if(state.sel!==b.id){ state.sel=b.id; state.q=''; renderMap(); }
-    drag={mode:e.target.dataset.resize?'resize':'move',b:b,x0:e.clientX,y0:e.clientY,r0:b.rect.slice(),k:k,moved:false}; e.preventDefault(); return; }
+    drag={mode:e.target.dataset.resize?'resize':'move',b:b,x0:e.clientX,y0:e.clientY,r0:b.rect.slice(),k:k,moved:false,before:JSON.stringify(state.tpl.boxes),sel0:state.sel}; e.preventDefault(); return; }
   var x=(e.clientX-r.left), y=(e.clientY-r.top); var g=document.createElement('div'); g.className='drawing'; pg.appendChild(g);
   drag={mode:'draw',page:i,x0:x,y0:y,el:g,pg:pg,k:k,H:H}; e.preventDefault(); try{ pg.setPointerCapture(e.pointerId); }catch(_){} });
 document.addEventListener('pointermove',function(e){ if(!drag) return;
@@ -1045,16 +1582,17 @@ document.addEventListener('pointermove',function(e){ if(!drag) return;
   if(drag.mode==='move'){ b.rect[0]=drag.r0[0]+dx; b.rect[1]=drag.r0[1]-dy; } else { b.rect[2]=Math.max(6,drag.r0[2]+dx); b.rect[3]=Math.max(6,drag.r0[3]+dy); b.rect[1]=drag.r0[1]-dy; if(b.rect[3]<=6) b.rect[1]=drag.r0[1]+drag.r0[3]-6; }
   clampBox(b); var el=$('.box[data-box="'+b.id+'"]'), H=state.tpl.file.pages[b.page].h, k=drag.k; if(el){ el.style.left=(b.rect[0]*k)+'px'; el.style.top=((H-b.rect[1]-b.rect[3])*k)+'px'; el.style.width=(b.rect[2]*k)+'px'; el.style.height=(b.rect[3]*k)+'px'; } });
 document.addEventListener('pointerup',function(e){ if(!drag) return; var d=drag; drag=null;
-  if(d.mode==='draw'){ d.el.remove(); if(d.x1==null||Math.abs(d.x1-d.x0)<8||Math.abs(d.y1-d.y0)<6) return;
+  if(d.mode==='draw'){ d.el.remove(); if(d.x1==null||Math.abs(d.x1-d.x0)<8||Math.abs(d.y1-d.y0)<6){ if(state.sel&&(d.x1==null||(Math.abs(d.x1-d.x0)<8&&Math.abs(d.y1-d.y0)<6))){ clearTimeout(selT); state.sel=null; state.q=''; renderMap(); } return; }   /* PVX-N723 */
     var k=d.k, L=Math.min(d.x1,d.x0)/k, T=Math.min(d.y1,d.y0)/k, W=Math.abs(d.x1-d.x0)/k, Hh=Math.abs(d.y1-d.y0)/k;
     var hasOwner=state.tpl.boxes.some(function(b){ return b.src==='sign.owner'; });
     var b={id:F.newId('b'),page:d.page,rect:[Math.round(L*10)/10,Math.round((d.H-T-Hh)*10)/10,Math.round(W*10)/10,Math.round(Hh*10)/10],type:Hh>26&&!hasOwner?'signature':'text',src:Hh>26&&!hasOwner?'sign.owner':null,opt:null,label:null,required:Hh>26&&!hasOwner};
     if(Math.abs(W-Hh)<4&&W<24){ b.type='check'; b.src=null; b.required=false; }
-    clampBox(b); state.tpl.boxes.push(b); state.sel=b.id; state.q=''; tipSeen(); queueSave(); renderMap(); var s=document.getElementById('bq'); if(s) s.focus(); return; }
-  if(d.moved){ d.b.rect=d.b.rect.map(function(v){ return Math.round(v*10)/10; }); tipSeen(); queueSave(); } });
+    clampBox(b); snap('new'); state.tpl.boxes.push(b); state.sel=b.id; state.q=''; tipSeen(); queueSave(); renderMap(); var s=document.getElementById('bq'); if(s) s.focus(); return; }
+  if(d.moved){ hist.push({tpl:state.tpl.id,kind:d.mode==='resize'?'size':'move',boxes:d.before,sel:d.sel0||d.b.id,at:Date.now()}); if(hist.length>30) hist.shift();
+    d.b.rect=d.b.rect.map(function(v){ return Math.round(v*10)/10; }); tipSeen(); queueSave(); } });
 window.addEventListener('resize',function(){ if(state.view==='map'){ stick(); if(state.zoom==null) renderMap(); else paintBoxes(); } });
-window.addEventListener('scroll',function(){ if(state.view!=='map') return; var P2=$$('.page'); if(P2.length<2) return; var mid=innerHeight/2, best=0, bd=1e9;
-  P2.forEach(function(p,i){ var r=p.getBoundingClientRect(), dd=Math.abs((r.top+r.bottom)/2-mid); if(dd<bd){ bd=dd; best=i; } }); if(best!==state.pageNo){ state.pageNo=best; var pn=$('#pgno'); if(pn) pn.textContent=(best+1)+' of '+P2.length; } },{passive:true});
+window.addEventListener('scroll',function(){ if(state.view!=='map') return; var P2=$$('.page'); if(P2.length<2) return; pagePill(); if(going){ clearTimeout(goT); goT=setTimeout(goDone,160); return; } var mid=innerHeight/2, best=0, bd=1e9;
+  P2.forEach(function(p,i){ var r=p.getBoundingClientRect(), dd=Math.abs((r.top+r.bottom)/2-mid); if(dd<bd){ bd=dd; best=i; } }); if(best!==state.pageNo){ state.pageNo=best; paintPager(); } },{passive:true});
 
 /* ---------- Pravix finds the boxes (n126) ----------
    For a PDF with no form fields — a flat PDF or a scan. Underlines, boxed fields and tick boxes are found in a picture of
@@ -1076,11 +1614,11 @@ function findBoxes(){ var t=state.tpl; if(!t||!state.bytes||state.finding) retur
       queueSave(); renderMap();
       if(!add.length) toast('Pravix didn’t find any blanks. Drag on the page where each answer goes.');
       else toast('Pravix found '+add.length+' box'+(add.length===1?'':'es')+(found.ocr?' on the scan':'')+(named?' · '+named+' suggestion'+(named===1?'':'s')+' to review':'')+(add.length>named?' · '+(add.length-named)+' to map':''));
-      if(found.ocrFailed) err('Couldn’t read the words on this scan, so the boxes aren’t named yet. Select each one to say what goes there.'); })
-    .catch(function(e){ console.warn('[forms] find',e); if(state.tpl!==t) return; state.finding=null; renderMap(); err('Couldn’t look for the boxes. Drag on the page where each answer goes, or try Find the boxes again.'); }); }
+      if(found.ocrFailed) err('Couldn’t read the words on this scan — select each box to say what goes there.'); })
+    .catch(function(e){ console.warn('[forms] find',e); if(state.tpl!==t) return; state.finding=null; renderMap(); err('Couldn’t look for the boxes — drag on the page where each answer goes, or try Find the boxes again.'); }); }
 /* take back what Pravix found, as long as none of it has been confirmed yet (⌘Z brings it back) */
 function unfind(){ var t=state.tpl, gone=t.boxes.filter(function(b){ return b.found&&(b.guess||!F.isMapped(b)); }); if(!gone.length) return;
-  t.boxes=t.boxes.filter(function(b){ return gone.indexOf(b)<0; }); lastRemoved=gone; state.sel=null; queueSave(); renderMap(); toast('Removed the boxes Pravix found · press ⌘Z to bring them back'); }
+  snap('unfind'); t.boxes=t.boxes.filter(function(b){ return gone.indexOf(b)<0; }); lastRemoved=null; state.sel=null; queueSave(); renderMap(); toast('Removed the boxes Pravix found',{undo:true}); }
 
 /* ---------- the verify code's spot (n126) ----------
    Every signed copy gets a small QR code and code on each page (lib/pvx-pdf.js verifyRect). Here it shows as a dashed spot;
@@ -1101,9 +1639,12 @@ function paintVerify(){ $$('.page .vbox').forEach(function(e){ e.remove(); }); v
     v.style.cssText='left:'+(r[0]*k)+'px;top:'+((pg.h-r[1]-r[3])*k)+'px;width:'+(r[2]*k)+'px;height:'+(r[3]*k)+'px';
     v.innerHTML='<span>'+(state.vclash&&state.vclash[i]?'Verify code covers printing':'Verify code')+'</span><i></i>'; el.appendChild(v); }); }
 var QRICON='<svg viewBox="0 0 21 21" aria-hidden="true"><path fill="#14181F" d="M0 0h7v7H0zM2 2v3h3V2zM14 0h7v7h-7zm2 2v3h3V2zM0 14h7v7H0zm2 2v3h3v-3zM9 0h2v2H9zm0 4h3v3H9zm-1 5h3v2H8zM13 9h2v3h-2zm4 0h4v2h-4zM9 13h2v4H9zm4 1h3v2h-3zm5 0h3v3h-3zm-4 4h2v3h-2zm4 1h3v2h-3z"/></svg>';
+/* PVX-N719 */ function vLabel(x){ var t=state.tpl; if(x[0]==='off'||!t||t.purpose==='staff') return x[1]; var n=t.file.pages.length, on=[];
+  for(var j=0;j<n;j++) if(pageCanvas[t.id+':'+j]&&inkUnder(j,x[0])>0.004) on.push(j+1);
+  return x[1]+(on.length?' · covers printing'+(n>1?' on page '+on.join(', '):''):''); }
 function verifySection(){ var t=state.tpl, c=F.verifyCorner(t), cl=Object.keys(state.vclash||{}).map(function(k){ return +k+1; });
   return '<div><div class="pub-h">Verify code</div><div class="vrow"><span class="qr">'+QRICON+'</span><span><b>'+(c==='off'?'No verify code':'On every signed page · '+vName(c).toLowerCase())+'</b><span>Anyone holding a signed copy can scan it to check it’s genuine. The check shows no patient or family details.</span></span>'
-    +'<select id="vcorner" aria-label="Where the verify code goes">'+VCORNERS.map(function(x){ return '<option value="'+x[0]+'"'+(x[0]===c?' selected':'')+'>'+x[1]+'</option>'; }).join('')+'</select></div>'
+    +'<select id="vcorner" aria-label="Where the verify code goes">'+VCORNERS.map(function(x){ return '<option value="'+x[0]+'"'+(x[0]===c?' selected':'')+'>'+vLabel(x)+'</option>'; }).join('')+'</select></div>'
     +(c!=='off'&&cl.length?'<div class="vwarn">'+ic('info')+'It covers printing on page '+cl.join(', ')+'. Choose another corner.</div>':c!=='off'&&t.verify&&t.verify.auto?'<p class="pub-note" style="margin-top:8px">Pravix moved it here so it doesn’t cover the printing in the bottom right.</p>':'')+'</div>'; }
 
 /* ---------- test data ---------- */
@@ -1111,13 +1652,17 @@ function sampleSig(name){ var c=document.createElement('canvas'); c.width=480; c
   var seed=name.length; x.moveTo(20,80); for(var i=0;i<9;i++){ x.bezierCurveTo(40+i*48,10+((i*37+seed)%60),60+i*48,110-((i*23+seed)%50),70+i*48,60+((i*13)%30)); } x.stroke(); return c.toDataURL('image/png'); }
 var lastTest=null;
 function sampleCtx(){ var now=new Date().toISOString();
-  return {p:{id:'test',name:'Rosie',last:'Testa',owner:'Mary Ann Smith',ownerPhone:'(203) 555-0142',species:'Canine',breed:'Beagle',sex:'Female spayed',weight:'12',ageDisplay:'11 years',hid:'SH-1042',doctor:'Annie Downes',arrival:new Date()},
+  return {p:{id:'test',name:'Rosie',last:'Testa',owner:'Mary Ann Smith',ownerPhone:'(203) 555-0142',species:'Canine',breed:'Beagle',sex:'Female spayed',weight:'12',ageDisplay:'11 years',hid:'SH-1042',doctor:'Dr. Sample',arrival:new Date()},
     answers:{'owner.name':'Mary Ann Smith','owner.phone':'(203) 555-0142','family.address':'12 Test Lane','family.city':'Shelton','family.state':'CT','family.zip':'06484','family.email':'test@example.com'},
     aftercare:{care:'private',urn:'Trail to Heaven',clay:true,total:712.82},sign:{owner:{name:'Mary Ann Smith',at:now,png:sampleSig('Mary Ann Smith')},witness:{name:who(),at:now,png:sampleSig(who())}},hospital:HOSPITAL}; }
 function testCtx(){ var t=state.tpl, ctx=sampleCtx();
   (t.boxes||[]).forEach(function(b){ if(b.src==='family.text'||b.src==='staff.text') ctx.answers[b.id]='Test answer'; if(b.src==='family.check') ctx.answers[b.id]=true; if(b.src==='family.choice'&&ctx.answers['g:'+b.group]==null) ctx.answers['g:'+String(b.group||'Choose one')]=b.id; });
   return ctx; }
-function downloadTest(){ if(!lastTest) return; var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([lastTest],{type:'application/pdf'})); a.download=(state.tpl.name||'form')+' - test.pdf'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000); }
+/* PVX-N716 */ function shareOk(){ try{ return !keysOk()&&!!navigator.share&&!!navigator.canShare&&navigator.canShare({files:[new File([''],'t.pdf',{type:'application/pdf'})]}); }catch(e){ return false; } }
+function downloadTest(){ if(!lastTest) return; var nm=(state.tpl.name||'form')+' - test.pdf';
+  if(shareOk()){ try{ var f=new File([lastTest],nm,{type:'application/pdf'}); if(navigator.canShare({files:[f]})){ navigator.share({files:[f],title:nm}).catch(function(e){ if(!e||e.name!=='AbortError') saveTest(); }); return; } }catch(e){} }
+  saveTest(); }
+function saveTest(){ var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([lastTest],{type:'application/pdf'})); a.download=(state.tpl.name||'form')+' - test.pdf'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },1000); }
 window.__forms={findBoxes:findBoxes,checkVerify:checkVerify,state:state,signed:function(){ return SIGNED; },render:render,openTpl:openTpl,upload:upload,select:select,saveNow:saveNow,setMode:setMode,rosie:function(){ return rosie; }};
 })();
 </script>

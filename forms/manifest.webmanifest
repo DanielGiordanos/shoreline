@@ -1,0 +1,55 @@
+{
+  "name": "Forms",
+  "short_name": "Forms",
+  "start_url": "/forms/",
+  "scope": "/forms/",
+  "display": "standalone",
+  "background_color": "#0A1222",
+  "theme_color": "#0A1222",
+  "icons": [
+    {
+      "src": "/forms/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/forms/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/forms/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Find a form",
+      "short_name": "Find",
+      "description": "Search the library by name, file or place in Flow",
+      "url": "/forms/#find",
+      "icons": [
+        {
+          "src": "/forms/sc-find.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Signed forms",
+      "short_name": "Signed",
+      "description": "The forms families have signed",
+      "url": "/forms/#signed",
+      "icons": [
+        {
+          "src": "/forms/sc-signed.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}
