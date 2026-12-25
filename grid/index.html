@@ -139,7 +139,7 @@
   <!-- PVX-N600: Grid's own icon (HIG App icons) -->
   <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=93b6d2e55b">
   <link rel="apple-touch-icon" href="icon-180.png?v=a217b68da9">
-  <link rel="manifest" href="manifest.webmanifest?v=df7a123e86">
+  <link rel="manifest" href="manifest.webmanifest?v=5b44485bad">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Grid">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -155,9 +155,9 @@
   </script>
   <style>
     /* Grid draws its own toolbar (brand, workbook, tools, day/night switch): the page is just the window. */
-    :root { --bg:#F2F4F8; --ink:#1B2033; --ink2:#5A627A; --hair:rgba(30,45,90,.09); --accent:#23439C; --card:#FFFFFF; --line:#D5DAE4; --field:#FFFFFF; --ring:rgba(35,67,156,.25); --primary:#23439C; --danger:#C42B23;
+    :root { --bg:#F2F4F8; --ink:#1B2033; --ink2:#5A627A; --hair:rgba(30,45,90,.09); --accent:#23439C; --card:#FFFFFF; --line:#D5DAE4; --field:#FFFFFF; --ring:#23439C; --primary:#23439C; --danger:#C42B23;
       --font:-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Inter, "Helvetica Neue", Arial, sans-serif; }
-    :root[data-theme="dark"] { --bg:#080E1A; --ink:#E8EEF6; --ink2:#A7C2D8; --hair:rgba(77,200,224,.12); --accent:#38BDD2; --card:#0E1628; --line:#24314D; --field:#0B1322; --ring:rgba(56,189,210,.3); --primary:#2A76AD; --danger:#FF7B72; }
+    :root[data-theme="dark"] { --bg:#080E1A; --ink:#E8EEF6; --ink2:#A7C2D8; --hair:rgba(77,200,224,.12); --accent:#38BDD2; --card:#0E1628; --line:#24314D; --field:#0B1322; --ring:#38BDD2; --primary:#2A76AD; --danger:#FF7B72; }
     html, body { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:var(--bg); font-family:var(--font); -webkit-font-smoothing:antialiased; }
     .stage { position:fixed; inset:0; }
     #gridcraft_canvas { position:absolute; inset:0; width:100%; height:100%; display:block; }
@@ -211,6 +211,19 @@ body{padding:0}
 <!-- PVX-N605: HIG Collaboration and sharing, Drag and drop, Entering data (Grid round 6) -->
 <!-- PVX-N606: HIG Feedback, File management, Going full screen (Grid round 7) -->
 <!-- PVX-N607: HIG Launching, Loading, Managing accounts (Grid round 8) -->
+<!-- PVX-N608: HIG Managing notifications, Modality, Multitasking (Grid round 9) -->
+<!-- PVX-N609: HIG Offering help, Onboarding, Playing audio (Grid round 10) -->
+<!-- PVX-N610: HIG Playing haptics, Printing, Ratings and reviews (Grid round 11) -->
+<!-- PVX-N611: HIG Searching, Settings, Undo and redo (Grid round 12) -->
+<!-- PVX-N612: HIG Charts, Image views, Text views (Grid round 13) -->
+<!-- PVX-N613: HIG Web views, Boxes, Collections (Grid round 14): the focus ring is the solid accent, 8:1 -->
+<!-- PVX-N614: HIG Column views, Disclosure controls, Labels (Grid round 15) -->
+<!-- PVX-N615: HIG Lists and tables, Lockups, Outline views (Grid round 16) -->
+<!-- PVX-N616: HIG Split views, Tab views, Activity views (Grid round 17) -->
+<!-- PVX-N617: HIG Buttons, Context menus, Dock menus (Grid round 18) -->
+<!-- PVX-N618: HIG Edit menus, Home Screen quick actions, Menus (Grid round 19) -->
+<!-- PVX-N619: HIG Ornaments, Pop-up buttons, Pull-down buttons (Grid round 20) -->
+<!-- PVX-N620: HIG The menu bar, Toolbars, Path controls (Grid round 21) -->
 <style id="pvx-n607-css">
 /* PVX-N607 - HIG Loading: how far the engine has come down */
 #grid-bar{width:180px;height:4px;border:0;border-radius:2px;overflow:hidden;background:var(--hair);color:var(--accent);-webkit-appearance:none;appearance:none}
@@ -277,8 +290,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 :root{color-scheme:light} :root[data-theme="dark"]{color-scheme:dark}
 ::placeholder{color:var(--ink2);opacity:1}
 @media (prefers-contrast:more){
-  :root{--ink2:#3E4559;--hair:rgba(30,45,90,.38);--line:#5D6680;--accent:#1B3478;--primary:#1B3478;--ring:rgba(27,52,120,.55)}
-  :root[data-theme="dark"]{--ink2:#C6D7E6;--hair:rgba(166,200,224,.42);--line:#8EA3C0;--accent:#6FD3E3;--primary:#1A4F78;--ring:rgba(111,211,227,.6)}
+  :root{--ink2:#3E4559;--hair:rgba(30,45,90,.38);--line:#5D6680;--accent:#1B3478;--primary:#1B3478;--ring:#1B3478}
+  :root[data-theme="dark"]{--ink2:#C6D7E6;--hair:rgba(166,200,224,.42);--line:#8EA3C0;--accent:#6FD3E3;--primary:#1A4F78;--ring:#6FD3E3}
   .gate-card{border-color:var(--line)} .gate-card input{border-color:var(--line)}
 }
 </style>
@@ -325,7 +338,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
       <p class="gate-sub" id="gate-sub">Grid holds the hospital’s weekly figures, so it opens only for signed-in staff.</p>
       <div id="gate-fields">
         <label for="gate-email">Email</label><input id="gate-email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" enterkeyhint="next" required>
-        <label for="gate-pass">Password</label><div class="gate-pw"><input id="gate-pass" type="password" autocomplete="current-password" enterkeyhint="go" required><button type="button" class="gate-eye" id="gate-eye" aria-label="Show password" aria-pressed="false" aria-controls="gate-pass"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></div><p class="gate-caps" id="gate-caps" hidden>Caps Lock is on.</p>
+        <label for="gate-pass">Password</label><div class="gate-pw"><input id="gate-pass" type="password" autocomplete="current-password" enterkeyhint="go" required><button type="button" class="gate-eye" id="gate-eye" aria-label="Show password" title="See what you typed" aria-pressed="false" aria-controls="gate-pass"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg></button></div><p class="gate-caps" id="gate-caps" hidden>Caps Lock is on.</p>
         <button type="submit" id="gate-go">Sign in</button>
         <button type="button" class="link" id="gate-forgot">Forgot password?</button>
       </div>
@@ -362,7 +375,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <script src="/assets/vendor/firebase-10.12.5/firebase-app-compat.js"></script>
   <script src="/assets/vendor/firebase-10.12.5/firebase-auth-compat.js"></script>
   <script src="/assets/vendor/firebase-10.12.5/firebase-firestore-compat.js"></script>
-  <script src="reports.js?v=0235a537d4"></script>
+  <script src="reports.js?v=7c2b10d996"></script>
   <script type="module">
     // The same Pravix sign-in (and session) as Flow, Treatment Sheets and Kura. Grid only opens for
     // the accounts below; nothing else (not even the 13 MB engine) loads until then.
@@ -442,7 +455,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
     $('gate-out').addEventListener('click', () => auth.signOut());
     /* PVX-N607 (HIG Managing accounts): Show password, Caps Lock and Forgot password?, as in the suite's other sign-ins */
     const pw = $('gate-pass'), eye = $('gate-eye'), caps = $('gate-caps');
-    eye.addEventListener('click', () => { const on = pw.type === 'password'; pw.type = on ? 'text' : 'password'; eye.setAttribute('aria-pressed', String(on)); eye.setAttribute('aria-label', on ? 'Hide password' : 'Show password'); pw.focus(); });
+    eye.addEventListener('click', () => { const on = pw.type === 'password'; pw.type = on ? 'text' : 'password'; eye.setAttribute('aria-pressed', String(on)); eye.setAttribute('aria-label', on ? 'Hide password' : 'Show password'); eye.title = on ? 'Hide what you typed' : 'See what you typed'; pw.focus(); });   /* PVX-N609 */
     const capsCheck = e => { if (e.getModifierState) caps.hidden = !e.getModifierState('CapsLock'); };
     pw.addEventListener('keydown', capsCheck); pw.addEventListener('keyup', capsCheck); pw.addEventListener('blur', () => { caps.hidden = true; });
     $('gate-forgot').addEventListener('click', async () => {
