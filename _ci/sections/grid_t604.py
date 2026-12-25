@@ -42,7 +42,7 @@ async def s_t604(br):
 
     # ── Writing: buttons say what they do; the kicker and heading don't borrow the email's wording ──
     b = await pg.evaluate("[[...document.querySelectorAll('#rp .rp-acts button')].map(x=>x.textContent.trim()), document.querySelector('#rp .rp-k.acc').textContent, [...document.querySelectorAll('#rp h4')].map(h=>h.textContent)]")
-    verbs = all(re.match(r'^(Open|Download|Mark|Undo) ', t) for t in b[0])
+    verbs = all(re.match(r'^(Open|Download|Mark|Undo) |^Print…?$', t) for t in b[0])   # n610 added Print; n617 its ellipsis
     ok('n604: every button in the report starts with what it does ("Download draft ER PDF"; it was "Draft PDF · ER"), the service block is headed "This week in", and the list is "Who gets the report"',
        verbs and 'Download draft ER PDF' in b[0] and b[1] == 'This week in' and 'Who gets the report' in b[2] and 'Who gets it' not in b[2], b)
     note = await pg.evaluate("(()=>{const h=[...document.querySelectorAll('#rp h4')].find(x=>x.textContent==='Last 8 weeks'); const n=h&&h.nextElementSibling; return n&&n.classList.contains('rp-note')?n.textContent:''})()")
@@ -101,9 +101,9 @@ async def s_t604(br):
     ok('n604: the eight-week chart shows its first and last week ("Aug 24", "Oct 12 · this week") and a key ("Usual range 14 min–18 min", "This week 24 min") in text of 11 pt or more (it was the tile\'s sparkline enlarged, with no labels)',
        c['fig'] == 'FIGURE' and c['ax'] == ['Aug 24', 'Oct 12 · this week'] and c['key'] == ['Usual range 14 min–18 min', 'This week 24 min'] and min(c['sizes'] or [0]) >= 11 and c['sw'] == [True, True], c)
     ok('n604: …and VoiceOver reads it as an image with what it says: the figure, this week\'s value, the usual range and that this week is outside it (it was hidden, with no description)',
-       c['role'] == 'img' and c['hidden'] is None and all(w in c['label'] for w in ('Door to doctor', 'This week 24 min', 'Usual range 14 min to 18 min', 'outside')), c['label'])
+       c['role'] == 'img' and c['hidden'] is None and all(w in c['label'] for w in ('Door to doctor', 'This week 24 minutes', 'Usual range 14 to 18 minutes', 'outside')), c['label'])
     await go(pg, '#trend/admitted/2026-10-12')
-    g = await pg.evaluate("[document.querySelectorAll('#rp .rp-big polyline').length, document.querySelectorAll('#rp .rp-big circle').length, [...document.querySelectorAll('#rp .rp-tbl td:last-child')].filter(t=>t.textContent==='—').length]")
+    g = await pg.evaluate("[document.querySelectorAll('#rp .rp-big polyline').length, document.querySelectorAll('#rp .rp-big circle').length, [...document.querySelectorAll('#rp .rp-tbl td:last-child')].filter(t=>/^—(No figure)?$/.test(t.textContent)).length]")
     ok('n604: a week with no figure breaks the line (two missing weeks: three pieces, and "—" in the table); the line used to run straight across them', g == [3, 1, 2], g)
     await go(pg, '#trend/surgeries/2026-10-12')
     fl = await pg.evaluate("[+document.querySelector('#rp .rp-big circle.dot').getAttribute('cy'), [...new Set(document.querySelector('#rp .rp-big polyline').getAttribute('points').split(' ').map(p=>p.split(',')[1]))]]")

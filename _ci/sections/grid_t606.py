@@ -51,7 +51,7 @@ async def s_t606(br):
     r3 = await pg.evaluate(STATE); t3 = await pg.evaluate(TOAST)
     tm = await pg.evaluate("new Date('2026-10-19T14:41:00Z').toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})")
     ok('n606: when it has gone out, the report says "Sent" with when and "4 emails", offers the three services\' PDFs, drops "Goes to…", and a status says "Sent. 4 emails went out at …"',
-       r3['status'] == 'Sent' and r3['pill'].endswith('· Sent') and any('4 emails' in n for n in r3['notes']) and r3['acts'] == ['open', 'xlsx', 'pdf', 'pdf', 'pdf'] and t3 == [True, 'status', f'Sent. 4 emails went out at {tm}.'], (r3, t3))
+       r3['status'] == 'Sent' and r3['pill'].endswith('· Sent') and any('4 emails' in n for n in r3['notes']) and r3['acts'] == ['open', 'xlsx', 'pdf', 'pdf', 'pdf', 'print'] and t3 == [True, 'status', f'Sent. 4 emails went out at {tm}.'], (r3, t3))
     ok('n606: the person\'s own review is confirmed once, and the job\'s changes are each said once (no question was asked again)', len(dialogs) == 1, dialogs)
     await ctx.close()
 
