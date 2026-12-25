@@ -1,7 +1,7 @@
 {
   "name": "Grid · Pravix",
   "short_name": "Grid",
-  "description": "Spreadsheets and the weekly leadership report for VCA Shoreline",
+  "description": "Spreadsheets and the weekly leadership report",
   "id": "/grid/",
   "start_url": "/grid/",
   "scope": "/grid/",
@@ -32,5 +32,20 @@
       "focus-existing",
       "auto"
     ]
-  }
+  },
+  "shortcuts": [
+    {
+      "name": "This week's report",
+      "short_name": "Weekly report",
+      "description": "Open the weekly leadership report for the latest week",
+      "url": "/grid/#report/",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
 }
