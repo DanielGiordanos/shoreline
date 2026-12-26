@@ -1,21 +1,47 @@
 """n729 · Forms against the HIG: Gauges, Progress indicators, Rating indicators (round 30 of Forms' own pass).
 Forms on the fake Firebase with a two-page scan drawn for the test (fictional, no names), the t700 consent PDF and a slow or failing database."""
-import tempfile
+import base64, os, tempfile
 from core import *
 from forms_t700 import forms700, add700, U700, _fx
 
 
+# a scanned page (five made-up labels, each with a line to write on), 1275 x 1650 in black and white; built in, because CI has no image library
+SCAN = (
+    'eNrt3b9u3eYZB+CjqMhZAhNBFw9BviE3kG4JYJjtko69hRa9AWfLIIgyDJQdgvAScisSTlCOvYVzzCEr2SwciPP1I2U3SuChaIr6dfFQgCBtD/Dx/UMOP+Yc+jpmPj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj'
+    '4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+'
+    'Pj4+Pj4+Pj6+t+MbU2zfzT62b/8itO+cTqF9Sz2H9s3N/Oychv4yH5u/pfnYzGl6PtZLFcWXl2fnavjuIt/U36X5pj7up90xjfs4vs9W3x/zo3TbzF+nQzt++kV1OgTxjflcfP3dfF13d3muq/YwXq'
+    'Wun4L4puK7+kN/WK6a/lDuxq4bxiW13RzH9+Tq9z/1netgvr74vsp9v/ryMJ3rPsXydf0rXw7oe/rZ96tvt9984+Xq2+0i+YYHvttYvtJfnn4+fLueb9587f355jj9uf58SD/6qnC+5sMfHvhSMF8z'
+    'Nx9Odb/2vwe+MP1v3a9+fe9r732HzTcG2k9fjKuv7u7vv83XToH2+xdz0y/Xj9J9/W795e4Q6Plo8zW7evPdfLL6jvtAz5f95ru9r9/jn1ffnDyf8/Hx/a99u//ilfjC+dQHHx8fHx8fHx8fHx8fHx'
+    '8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8f37/j6/h+Qf7krgnuS7F95yq2L3fBfW1wX//NPpfsyTXAPabvr5d5V28B7kF9d+cP0hbgHtP3Ylzq'
+    'agtwj1kf7Tw37RaQHrO/FF/uw/rOVTuP+bAFuAedb/OUhz6sr3nt2+1D3n/5XfEFnW/vgK/Ub2hf6X992P68+kp2+xrgHtVX5u8W4B7VV/aXLcA9qq/sf1uAe1hf2Z/XAHfvN/j4+OS388lv5+Pj4+'
+    'Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+N7R30lnzW4L+U8hc5vj+1bPx8Q2tcG9/Vzuk3Ls3qp5ts5nffhfMeq+H6bxsv5'
+    '5lk1X4bzHdopL19Up8P8+JP9eArn64biS+3hND+t+mEOVx9pKr6676f5uio5xk20/vKjr0nxfOdH9b0vT3NOQxfNt/t48zVhfde7i803X6y+m120++/8yneM6qvz5jvcn2+4+fba1wb3dUF9OU0PfP'
+    'H6c06ne99p883hfNVwf/9tvkO4+ZtftGOz1u/z1XcMt7/k22pOxXf74eobw+1/eayX1Tf+ZvUtledzPj4++e186oOPj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+P'
+    'j4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4/vbfm2hEe+/8x35Pu/9n3X8P0S39dNSYAev5wPJSSzesvpk2/yfVPP79Ulu/PFsWS3v+X09jf7xmPdXszVoR3vxrtwvo/rYa7T3Vx3w2k6TeF8KfXL0/pUst'
+    'GnYRzG0L75Laffv8F3rlN7flJP87meTvmU4/m67vyk2XxjHuP5dtUr3+5iTGOK5lse+JbLJVz/W5r29fnmfFF+wvn6H33Ht77/v+n7Gq/rtyRB5zGe73Df/0qM+2E+zPF8w2vfKWJ/nnKJbH9a5m+J'
+    'cT+NpzGe73R8We9LNnqJcT+Np3i+aXyvvim+EuN+MYfrL0Oelkf18ct5jXHfL3vvN/j4+OS388lv5+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+Pj4+'
+    'Pj4+Pj4+Pj4+Pj4+Pj44vhexHcdxkt33FXP/z3nF798fecv43hq34WhX9/dWtycIh8zH1wX/9G33q+MXyHN/rWK4ZvKKHtl/l5PjbD8zxflhD3Py3N1B2bjy5i+Mb9ssu75ia93BXfeLn8rmRBd7cp'
+    'iu90mJ+dH9fvVy8/bc718W7Zn+uh+0sVpD4O/TTOV0+fpva41Of6MC5p9VVdlPrt5mm5uv6oPpzOxdfOV3VOQ5faIL5q8zUfNcPm65bV13epj+HbpTTnYpqb0+arlifN6qtyJN91+TUNqy+VNO3c9V'
+    '0bxHeudrvz7vryp76uu4ky37rdbi7d76uf+Y4pii/lcWmOnz309d92c5T+16d8Wprl8U98qcv7OL5hac6Pm9Pwr/r9vvjaOP15WL5a+9/wqv81eai/idL/im8c5tKf68Pwan40+WXdxfG106nM349T'
+    'u/nK/G3yP+quCnO+d4fxWMbv+9XmK/tLk8ema6u0j7FfHffjr5pdfZM2X9n/Nt9tlZ7H8JUPH33Q3Kz78+or+3OT56Y7lo/meL/Bx8cnv51PffDx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8f'
+    'Hx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx'
+    '8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8f'
+    'Hx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx'
+    '8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8fHx8f'
+    'Hx8fHx8fG9o75/AnutiuE=')
+
+
 def _scan729():
-    from PIL import Image, ImageDraw, ImageFont
-    p = os.path.join(tempfile.gettempdir(), 'pvx-t729-scan-%d.pdf' % os.getpid()); pages = []
-    try: f = ImageFont.load_default(size=34)
-    except TypeError: f = ImageFont.load_default()
-    for n in range(2):
-        im = Image.new('L', (1275, 1650), 255); d = ImageDraw.Draw(im)
-        for i, t in enumerate(('Owner name', 'Phone', 'Pet name', 'Address', 'Reason for visit')):
-            y = 220 + i * 150; d.text((130, y), t, fill=0, font=f); d.line((520, y + 40, 1130, y + 40), fill=0, width=3)
-        pages.append(im)
-    pages[0].save(p, 'PDF', resolution=150, save_all=True, append_images=pages[1:]); return p
+    p = os.path.join(tempfile.gettempdir(), 'pvx-t729-scan-%d.pdf' % os.getpid()); px = base64.b64decode(SCAN); draw = b'q 612 0 0 792 0 0 cm /I Do Q'
+    page = b'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /XObject << /I 6 0 R >> >> >>'
+    objs = [b'<< /Type /Catalog /Pages 2 0 R >>', b'<< /Type /Pages /Count 2 /Kids [3 0 R 4 0 R] >>', page, page,
+            b'<< /Length %d >>\nstream\n%s\nendstream' % (len(draw), draw),
+            b'<< /Type /XObject /Subtype /Image /Width 1275 /Height 1650 /ColorSpace /DeviceGray /BitsPerComponent 1 /Filter /FlateDecode /Length %d >>\nstream\n%s\nendstream' % (len(px), px)]
+    out = b'%PDF-1.4\n'; at = []
+    for n, o in enumerate(objs, 1): at.append(len(out)); out += b'%d 0 obj\n%s\nendobj\n' % (n, o)
+    x = len(out); out += b'xref\n0 7\n0000000000 65535 f \n' + b''.join(b'%010d 00000 n \n' % a for a in at) + b'trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n' % x
+    with open(p, 'wb') as fh: fh.write(out)
+    return p
 
 
 # reads and writes wait while window.__hold matches their path, until __go(); __fail makes the held ones fail
