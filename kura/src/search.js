@@ -2,9 +2,10 @@
    One field across items (name, SKU, generic name, barcode), lots, orders, kits, safes, locations, vendors and pages.
    Results are grouped, best first; Enter opens the top one, arrow keys move. Everything is on this device:
    nothing is sent anywhere. */
-import { el, Icon } from './ui/components.js?v=14284a91d4';
-import { ROUTES } from './nav.js?v=14284a91d4';
-import { plural, orderName } from './words.js?v=14284a91d4';
+import { el, Icon } from './ui/components.js?v=ac5b75b7b3';
+import { ROUTES } from './nav.js?v=4d23fa691a';
+import { holds, suggest } from './find.js?v=bf6a817cbb';   // PVX-N811
+import { plural, orderName } from './words.js?v=13d29ba932';
 
 const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 /* 3 = exact, 2 = starts with, 1.5 = a word starts with, 1 = contains, 0 = no match */
@@ -17,6 +18,7 @@ function score(q, ...fields) {
     else if (t.split(/[\s·,/()-]+/).some(w => w.startsWith(q))) best = Math.max(best, 1.5);
     else if (t.includes(q)) best = Math.max(best, 1);
   }
+  if (!best && holds(q, ...fields)) best = 0.9;   // PVX-N811: every word, in any order; codes without their punctuation
   return best;
 }
 
@@ -41,6 +43,8 @@ export function searchIndex(k, query) {
   const kitIds = new Set(kits.map(x => x.id)), safeIds = new Set(safes.map(x => x.location_id));
   add('Locations', k.list('locations').filter(l => !kitIds.has(l.id) && !safeIds.has(l.id)).map(l => ({ score: score(q, l.name, l.code), title: l.name, detail: [String(l.type || '').replaceAll('_', ' '), l.parent_id ? `in ${k.locationName(l.parent_id)}` : null].filter(Boolean).join(' · '), icon: 'location', open: () => k.locationDrawer(l) })), 4);
   add('Vendors', k.list('vendors').map(v => ({ score: score(q, v.name, v.account_number), title: v.name, detail: v.contact || v.email || 'Vendor', icon: 'people', open: () => k.vendorDrawer(v) })), 3);
+  // PVX-N809 (HIG Offering help): help can be found from search
+  add('Help', [{ score: q.length >= 2 && ['help', 'shortcuts', 'keyboard', 'keys'].some(w => w.startsWith(q) || q.startsWith(w)) ? 2.5 : 0, title: 'Keyboard shortcuts', detail: 'Or press ? anytime, outside a text field', icon: 'info', open: () => k.shortcuts?.() }], 1);
   add('Go to', [...ROUTES, ['brief', 'Morning brief', 'clock']].filter((r, i, a) => a.findIndex(x => x[0] === r[0]) === i).map(([id, label, icon]) => ({ score: score(q, label, id) * .9, title: label, detail: 'Page', icon, open: () => k.navigate(id) })), 3);
   return groups;
 }
@@ -55,7 +59,11 @@ export function openSearch(k, initial = '') {
   function draw() {
     const groups = searchIndex(k, input.value);
     if (!input.value.trim()) { results.replaceChildren(el('p', { className: 'kura-search-hint' }, 'Type a name, SKU, barcode, lot, order number, kit or place. Enter opens the first result.')); return; }
-    if (!groups.length) { results.replaceChildren(el('p', { className: 'kura-search-hint' }, `Nothing matches “${input.value.trim()}”.`)); return; }
+    if (!groups.length) {   // PVX-N811 (HIG Searching): a slip offers the closest names; choosing one searches for it
+      const near = suggest(input.value, [...k.list('items').flatMap(i => [i.name, i.generic_name]), ...k.list('locations').map(l => l.name), ...k.list('vendors').map(v => v.name), ...(k.state.kits?.kits || []).map(x => x.name), ...ROUTES.map(r => r[1])]);
+      results.replaceChildren(...[el('p', { className: 'kura-search-hint' }, `Nothing matches “${input.value.trim()}”.`), near.length ? el('p', { className: 'kura-search-hint kura-suggest' }, ['Did you mean ', ...near.flatMap((n, i) => [i ? (i === near.length - 1 ? ' or ' : ', ') : '', el('button', { type: 'button', className: 'link-button kura-suggest-name', onClick: () => { input.value = n; draw(); input.focus(); } }, n)]), '?']) : null].filter(Boolean));
+      return;
+    }
     results.replaceChildren(...groups.map(g => el('section', { className: 'kura-search-group' }, [el('h3', {}, g.label),
       el('ul', { role: 'list' }, g.rows.map(r => el('li', {}, [el('button', { type: 'button', className: 'kura-search-row', onClick: () => go(r) },
         [el('span', { className: 'kura-search-icon' }, [Icon(r.icon || 'search')]), el('span', { className: 'kura-search-text' }, [el('b', {}, r.title), r.detail ? el('small', {}, r.detail) : null])])])))])));

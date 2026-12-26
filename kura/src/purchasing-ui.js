@@ -5,9 +5,9 @@
    the order; you check the quantities, lots and dates, then receive in one step. An invoice is matched against the
    order (price) and what was received (quantity) — differences become exceptions to accept or claim a credit for.
    Price lists: import a distributor's CSV; orders then show when another vendor has the same item for less. */
-import { el, Button, Dropdown, EmptyState } from './ui/components.js?v=14284a91d4';
-import { labelReader, photoPanel, readLabel } from './label-reader.js?v=14284a91d4';
-import { orderName } from './words.js?v=14284a91d4';
+import { el, Button, Dropdown, EmptyState } from './ui/components.js?v=ac5b75b7b3';
+import { labelReader, photoPanel, readLabel } from './label-reader.js?v=0f6d2b2758';
+import { orderName } from './words.js?v=13d29ba932';
 
 const money = n => new Intl.NumberFormat(undefined, { style: 'currency', currency: 'USD' }).format(Number(n) || 0);
 const UOM = { EA: 'each', EACH: 'each', BX: 'box', BOX: 'box', CS: 'case', CASE: 'case', VL: 'vial', VIAL: 'vial', BG: 'bag', BAG: 'bag', BT: 'bottle', BTL: 'bottle',
@@ -244,7 +244,7 @@ export function priceImportDialog(k, vendorId) {
 /* prices for one item, in its drawer */
 export function pricePanel(k, item) {
   const rows = k.state.pricing?.items?.[item.id] || [];
-  if (!rows.length) return EmptyState({ title: 'No vendor prices yet', icon: 'chart', description: 'Import a distributor price list (Vendors → Import price list) to compare.', action: k.act('Import price list', () => priceImportDialog(k, item.vendor_id), 'price.import') });
+  if (!rows.length) return EmptyState({ title: 'No vendor prices yet', icon: 'chart', description: 'Import a distributor price list (Vendors → Import price list) to compare.', action: k.act('Import price list…', () => priceImportDialog(k, item.vendor_id), 'price.import') });
   const best = rows[0];
   return el('div', { className: 'plan-list' }, rows.map(r => el('article', { className: 'plan-row', 'data-tone': r === best ? 'success' : 'neutral' }, [
     el('div', { className: 'plan-main' }, [el('div', { className: 'plan-title' }, [el('strong', {}, r.vendor_name), r === best ? el('span', { className: 'plan-tag', 'data-tone': 'success' }, 'Lowest') : null, r.vendor_id === item.vendor_id ? el('span', { className: 'plan-tag' }, 'Preferred') : null]),
@@ -272,7 +272,7 @@ export function pricesCard(k) {
   const P = k.state.pricing || { savings: [], increases: [], imports: [] };
   const line = (tone, title, meta, why) => el('article', { className: 'plan-row', 'data-tone': tone }, [el('div', { className: 'plan-main' }, [el('div', { className: 'plan-title' }, [el('strong', {}, title)]),
     el('div', { className: 'plan-meta' }, meta.filter(Boolean).map(t => el('span', {}, t))), why ? el('p', { className: 'plan-why' }, why) : null]), el('div')]);
-  return el('section', { className: 'stack' }, [el('div', { className: 'inline spaced' }, [el('h2', {}, 'Prices'), k.act('Import price list', () => priceImportDialog(k), 'price.import', 'secondary', 'upload')]),
+  return el('section', { className: 'stack' }, [el('div', { className: 'inline spaced' }, [el('h2', {}, 'Prices'), k.act('Import price list…', () => priceImportDialog(k), 'price.import', 'secondary', 'upload')]),
     P.imports.length ? el('p', { className: 'muted small' }, `Last import: ${k.vendorName(P.imports[0].vendor_id)}, ${P.imports[0].matched} prices, ${String(P.imports[0].at).slice(0, 10)}.`) : el('p', { className: 'muted small' }, 'No price lists yet. Import one from each distributor you buy from to compare.'),
     P.savings.length ? el('div', { className: 'plan-list' }, P.savings.slice(0, 12).map(s => line('success', s.item_name, [`${s.best.vendor_name}: ${money(s.best.per_base)}/${s.unit}`, `${s.preferred.vendor_name}: ${money(s.preferred.per_base)}/${s.unit}`],
       `${s.percent}% less at ${s.best.vendor_name} than at your preferred vendor.`))) : null,

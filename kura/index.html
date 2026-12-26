@@ -124,23 +124,312 @@
   <link rel="stylesheet" href="src/theme/components.css?v=14284a91d4">
   <link rel="stylesheet" href="src/app.css?v=14284a91d4">
   <link rel="stylesheet" href="src/overview.css?v=14284a91d4">
-  <link rel="stylesheet" href="src/look.css?v=14284a91d4">
+  <link rel="stylesheet" href="src/look.css?v=f227302370">
   <link rel="stylesheet" href="src/insights.css?v=14284a91d4">
   <link rel="preload" href="pyodide/pyodide.asm.wasm" as="fetch" type="application/wasm" crossorigin>
-  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+  <script src="/assets/vendor/firebase-10.12.5/firebase-app-compat.js"></script>
+  <script src="/assets/vendor/firebase-10.12.5/firebase-auth-compat.js"></script>
+  <script src="/assets/vendor/firebase-10.12.5/firebase-firestore-compat.js"></script>
   <script src="/assets/pvx-yakuri.js?v=77dffe7ef6"></script>
 <script>setTimeout(function(){ if(window.PvxYakuri) PvxYakuri.load().catch(function(){}); },4000);</script>
 <script type="module">
     // Kura on shoreline.pravix.app: the engine runs on this device; Firebase keeps the shared, ordered record.
-    import { install } from './src/web/kura-web.js?v=14284a91d4';
+    import { install } from './src/web/kura-web.js?v=d347021e22';
     try {
       if (!window.firebase) throw new Error('Firebase did not load. Check your connection, then reload.');
       install({ firebase: window.firebase, workerUrl: new URL('src/web/engine-worker.js?v=14284a91d4', location.href).href });
-      await import('./src/app.js?v=3dceb87f7d');
+      await import('./src/app.js?v=9564047f06');
     } catch (error) { document.querySelector('.boot').textContent = 'Kura could not start. ' + error.message; }
   </script>
+<!-- PVX-N818: Kura, HIG round 19 (Ornaments, Pop-up buttons, Pull-down buttons, The menu bar): changes are in src/ui/components.js, nav.js, kits-ui.js, app.js and look.css -->
+<!-- PVX-N817: Kura, HIG round 18 (Dock menus, Edit menus, Home Screen quick actions, Menus): changes are in src/ui/components.js, kit.js, app.js, look.css, manifest.webmanifest and icons/sc-*.png -->
+<!-- PVX-N816: Kura, HIG round 17 (Tab views, Activity views, Buttons, Context menus): changes are in src/ui/components.js, kit.js, app.js, overview.js, insights.js, kits-ui.js, planning-ui.js, purchasing-ui.js, controlled-ui.js, look.css -->
+<!-- PVX-N815: Kura, HIG round 16 (Lists and tables, Lockups, Outline views, Split views): changes are in src/app.js, src/kit.js, src/look.css -->
+<!-- PVX-N814: Kura, HIG round 15 (Column views, Disclosure controls, Labels): changes are in src/app.js, src/overview.js, src/words.js, src/look.css -->
+<!-- PVX-N813: Kura, HIG round 14 (Web views, Boxes, Collections): changes are in src/app.js, src/kits-ui.js, src/look.css -->
+<!-- PVX-N812: Kura, HIG round 13 (Charts, Image views, Text views): changes are in src/insights.js, src/app.js, src/look.css -->
+<!-- PVX-N811: Kura, HIG round 12 (Searching, Settings, Undo and redo): changes are in src/find.js (new), src/search.js, src/app.js, src/look.css, and the field memory below -->
+<!-- PVX-N810: Kura, HIG round 11 (Playing haptics, Printing, Ratings and reviews): changes are in src/app.js, src/camera.js, src/controlled-ui.js, src/ui/icons.js, src/look.css -->
+<!-- PVX-N809: Kura, HIG round 10 (Offering help, Onboarding, Playing audio): changes are in src/overview.js, src/insights.js, src/ui/components.js, src/app.js, src/search.js, src/look.css -->
+<!-- PVX-N808: Kura, HIG round 9 (Managing notifications, Modality, Multitasking): changes are in src/app.js, src/ui/components.js, src/brief-push.js, src/look.css -->
+<!-- PVX-N807: Kura, HIG round 8 (Launching, Loading, Managing accounts) -->
+<script id="pvx-n807-launch">
+/* PVX-N807 - Kura, HIG Launching and Loading (as Directory n507).
+   1. Kura comes back where it was left: with no page in the address it opens the page last used on this computer, at the
+      place in that page, for 12 hours (then the Overview, as before). The Home Screen app starts at "./" for the same reason.
+   2. In the same window, a page's searches and filters come back after a reload or a trip to another page (not in a new
+      window, and never after Sign out).
+   3. While Kura opens for the first time on a device, it says so in words beside a spinner; after 10 s it says why it's
+      taking longer, and after 30 s offers Reload. */
+(function () {
+  var PLACE = 'kura:v1:place', FIELDS = 'kura:v1:fields', TTL = 12 * 3600e3;
+  var PAGES = ['overview','inventory','scan','locations','expiry','kits','replenish','orders','vendors','controlled','activity','insights','integrations','settings','counts'];
+  function page() { var p = location.hash.slice(1).split(/[?&/]/)[0]; return PAGES.indexOf(p) >= 0 ? p : (p ? null : 'overview'); }
+  function read() { try { var o = JSON.parse(localStorage.getItem(PLACE) || 'null'); if (o && Date.now() - o.at < TTL) return o; } catch (e) {} return null; }
+  function write(o) { try { o.at = Date.now(); localStorage.setItem(PLACE, JSON.stringify(o)); } catch (e) {} }
+  function fields() { try { return JSON.parse(sessionStorage.getItem(FIELDS) || '{}'); } catch (e) { return {}; } }
+  try { history.scrollRestoration = 'manual'; } catch (e) {}
+  /* 1. the page: decided before Kura reads the address */
+  if (!location.hash || location.hash === '#') { var was = read(); if (was && was.page && was.page !== 'overview' && PAGES.indexOf(was.page) >= 0) history.replaceState(history.state, '', location.pathname + location.search + '#' + was.page); }
+  function ready() { return !!document.querySelector('.kura-rail .kura-nav, .kura-tabbar') && !document.body.classList.contains('is-previewing'); }
+  function signedOut() { return !!document.querySelector('input[autocomplete="current-password"]') && !document.querySelector('.kura-rail .kura-nav, .kura-tabbar'); }
+  var restoring = false, scrollTimer = null;
+  function remember() { var p = page(); if (!p || !ready() || restoring) return; var o = read() || { scroll: {} }; o.scroll = o.scroll || {}; o.page = p; o.scroll[p] = Math.round(scrollY); write(o); }
+  addEventListener('scroll', function () { clearTimeout(scrollTimer); scrollTimer = setTimeout(remember, 250); }, { passive: true });
+  addEventListener('hashchange', function () { setTimeout(function () { remember(); putBack(false); }, 60); });
+  addEventListener('pagehide', remember);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') remember(); });
+  /* 2. searches and filters, by page and by the field's name */
+  function named(f) { return (f.getAttribute('data-keep') || f.getAttribute('aria-label') || (f.labels && f.labels[0] ? f.labels[0].textContent : '') || '').replace(/\*/g, '').trim(); }
+  function own(f) { return f.closest && f.closest('.kura-main') && !f.closest('dialog') && page() !== 'scan' && (f.type === 'search' || f.tagName === 'SELECT') && named(f) && named(f) !== 'This device is in'; }
+  function keep(e) {
+    var f = e.target; if (!f || !own(f) || restoring) return;
+    var all = fields(), p = page(), mine = all[p] || {}; if (f.value === '' || (f.tagName === 'SELECT' && f.selectedIndex === 0)) delete mine[named(f)]; else mine[named(f)] = f.value;
+    all[p] = mine; try { sessionStorage.setItem(FIELDS, JSON.stringify(all)); } catch (x) {}
+  }
+  document.addEventListener('input', keep, true); document.addEventListener('change', keep, true);
+  function putBack(first) {
+    var p = page(); if (!p) return;
+    var tries = 0;
+    (function step() {
+      if (!ready()) { if (tries++ < 120) return setTimeout(step, 150); return; }
+      restoring = true;
+      var want = fields()[p] || {}, names = Object.keys(want), i = 0;
+      (function one() {
+        if (i >= names.length) return scroll();
+        var n = names[i++], f = [].filter.call(document.querySelectorAll('.kura-main input[type=search], .kura-main select'), function (x) { return own(x) && named(x) === n; })[0];
+        if (!f || f.value === want[n] || (f.tagName === 'SELECT' && ![].some.call(f.options, function (o) { return o.value === want[n]; }))) return one();
+        f.value = want[n]; f.dispatchEvent(new Event(f.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true }));
+        setTimeout(one, 160);
+      })();
+      function scroll() {
+        var o = first && read(), y = o && o.page === p && o.scroll ? (o.scroll[p] || 0) : 0, n = 0;
+        if (!y) { restoring = false; return; }
+        (function go() {
+          if (document.documentElement.scrollHeight - innerHeight >= y || n++ > 20) { scrollTo(0, y); setTimeout(function () { restoring = false; }, 300); }
+          else setTimeout(go, 150);
+        })();
+      }
+    })();
+  }
+  /* 3. what opening looks like, and Sign out forgets the place and the searches */
+  var line = null, t10 = null, t30 = null;
+  function boot() {
+    var sk = document.querySelector('.kura-main > .pv-loading');
+    if (sk && !line) {
+      sk.removeAttribute('role'); sk.removeAttribute('aria-label'); [].forEach.call(sk.querySelectorAll('.pv-sr-only'), function (x) { x.setAttribute('aria-hidden', 'true'); });
+      line = document.createElement('p'); line.className = 'kura-boot-line'; line.setAttribute('role', 'status');
+      line.innerHTML = '<span class="kura-spinner" aria-hidden="true"></span><span class="kura-boot-words">Opening Kura…</span>';
+      sk.insertBefore(line, sk.firstChild);   // inside the placeholder, so it lines up with it
+      t10 = setTimeout(function () { if (line && line.isConnected) line.querySelector('.kura-boot-words').textContent = 'Still opening. The first time on a device takes longer while Kura sets itself up here; after that it opens from this device.'; }, 10000);
+      t30 = setTimeout(function () { if (line && line.isConnected && !line.querySelector('button')) { var b = document.createElement('button'); b.type = 'button'; b.className = 'pv-button pv-button--secondary pv-button--sm'; b.textContent = 'Reload'; b.onclick = function () { location.reload(); }; line.appendChild(b); } }, 30000);
+    } else if (!sk && line && !line.isConnected) { line = null; clearTimeout(t10); clearTimeout(t30); }
+    if (signedOut()) { try { localStorage.removeItem(PLACE); sessionStorage.removeItem(FIELDS); } catch (e) {} }
+  }
+  var seen = false;
+  new MutationObserver(function () { boot(); if (!seen && ready()) { seen = true; putBack(true); } }).observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+<!-- PVX-N806: Kura, HIG round 7 (Feedback, File management, Going full screen) -->
+<script id="pvx-n806-files">
+/* PVX-N806 - Kura, HIG File management: ⌥N (Alt+N) starts the page's main new thing, as ⌘K and / open Search.
+   Add item, Add location, New kit, Create order, Add vendor, Create mapping, Start count, and Record movement on the
+   Overview. The button's tooltip names the shortcut and aria-keyshortcuts tells VoiceOver. Not while typing or with a
+   sheet open. On a Mac ⌥N types "˜", so the key is read by its place (KeyN), not by the character. */
+(function () {
+  var MAC = /Mac|iPhone|iPad/.test(navigator.platform || '') || /Mac OS X/.test(navigator.userAgent);
+  var HINT = MAC ? '⌥N' : 'Alt+N';
+  function target() {
+    var b = [].filter.call(document.querySelectorAll('.kura-main .pv-page-header .pv-button--primary, .kura-main .ovx-titlerow .ovx-primary'), function (x) {
+      return x.getBoundingClientRect().width && !x.disabled && /^(Add|New|Create|Record|Start)\b/.test(x.textContent.trim());
+    });
+    return b[0] || null;
+  }
+  function mark() {
+    var b = target(); if (!b || b.hasAttribute('aria-keyshortcuts')) return;
+    b.setAttribute('aria-keyshortcuts', 'Alt+N');
+    if (!b.title) b.title = b.textContent.trim() + ' (' + HINT + ')';
+  }
+  new MutationObserver(function () { mark(); }).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('keydown', function (e) {
+    if (!e.altKey || e.metaKey || e.ctrlKey || e.shiftKey || e.code !== 'KeyN') return;
+    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable="true"]')) return;
+    if (document.querySelector('dialog[open]')) return;
+    var b = target(); if (!b) return;
+    e.preventDefault(); b.click();
+  }, true);
+})();
+</script>
+<!-- PVX-N805: Kura, HIG round 6 (Collaboration and sharing, Drag and drop, Entering data) -->
+<script id="pvx-n805-entry">
+/* PVX-N805 - entering data and drag and drop in Kura's sheets (HIG Entering data, Drag and drop; as Directory n505, Anesia n434).
+   1. A file dropped where nothing takes it does nothing (the browser used to open it and leave Kura). An open sheet with a
+      file field (Import CSV, a price list, an item's label photos) takes the file into that field, outlined while it's over it.
+   2. Numbers ask for the decimal keypad; Phone for the phone keypad.
+   3. A field is checked as it's left, and again on Save, in Kura's words under the field (the browser showed its own bubble,
+      only on Save and one at a time). A web address typed without https:// gets it.
+   4. A quantity pasted with its unit ("6 packs") keeps its number and picks that unit; "1,250" and "$25.00" keep theirs. */
+(function () {
+  var MARK = 'data-n805-invalid';
+  function sheet(t) { return t && t.closest ? t.closest('dialog[open]') : null; }
+  function hasFiles(e) { var t = e.dataTransfer && e.dataTransfer.types; return !!t && [].indexOf.call(t, 'Files') >= 0; }
+  function labelOf(f) { var l = (f.labels && f.labels[0] ? f.labels[0].textContent : f.getAttribute('aria-label') || '').replace(/\*/g, '').replace(/\(.*?\)/g, '').replace(/\s+/g, ' ').trim(); return l; }
+  function lower(s) { return /^[A-Z]{2,}/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1); }
+  function holder(f) { return f.closest('.pv-field') || f.parentElement; }
+  function say(f, msg, kind) {
+    var h = holder(f), id = (f.id || (f.id = 'n805-' + Math.random().toString(36).slice(2))) + '-check';
+    var p = document.getElementById(id);
+    if (!p) { p = document.createElement('p'); p.id = id; h.appendChild(p); var d = (f.getAttribute('aria-describedby') || '').split(' ').filter(Boolean); if (d.indexOf(id) < 0) { d.push(id); f.setAttribute('aria-describedby', d.join(' ')); } }
+    p.className = kind === 'note' ? 'pv-help' : 'pv-error'; p.textContent = msg;
+    if (kind !== 'note') { f.setAttribute('aria-invalid', 'true'); f.setAttribute(MARK, ''); h.setAttribute('data-invalid', 'true'); }
+  }
+  function clear(f) {
+    if (!f.hasAttribute(MARK)) return;
+    var p = document.getElementById(f.id + '-check'); if (p) p.remove();
+    f.removeAttribute(MARK); f.removeAttribute('aria-invalid'); holder(f).setAttribute('data-invalid', 'false');
+  }
+  function message(f) {
+    var v = f.validity, l = labelOf(f);
+    if (v.valueMissing) return (f.tagName === 'SELECT' ? 'Choose the ' : f.type === 'file' ? 'Choose the ' : 'Enter the ') + lower(l || 'value') + '.';
+    if (v.badInput) return f.type === 'date' ? 'Enter a date.' : 'Enter a number.';
+    if (v.typeMismatch) return f.type === 'email' ? 'Enter an email address, for example orders@vendor.com.' : f.type === 'url' ? 'Enter a web address, for example https://vendor.com.' : 'Check what’s typed here.';
+    if (v.rangeUnderflow) return /^quantity\b/i.test(l) && Number(f.min) === 0 ? 'Enter a quantity above 0.' : 'Enter ' + f.min + ' or more.';
+    if (v.rangeOverflow) return 'Enter ' + f.max + ' or less.';
+    if (v.tooShort) return 'Enter at least ' + f.minLength + ' characters.';
+    return f.validationMessage;
+  }
+  /* a required Quantity is above 0: the same rule Kura applies when it saves, said under the field before Save */
+  function aboveZero(f) {
+    if (!f || f.type !== 'number' || !f.required || !/^quantity\b/i.test(labelOf(f))) return;
+    f.setCustomValidity(f.value !== '' && !f.validity.badInput && Number(f.value) === 0 ? 'Enter a quantity above 0.' : '');
+  }
+  var FIELD = 'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select';
+
+  /* 3. checks */
+  document.addEventListener('focusout', function (e) {
+    var f = e.target; if (!sheet(f) || !f.matches || !f.matches(FIELD) || !f.validity) return;
+    aboveZero(f);
+    if (f.type === 'url' && f.value && !/^[a-z][a-z0-9+.-]*:/i.test(f.value) && /\.[a-z]{2,}/i.test(f.value)) { f.value = 'https://' + f.value.trim(); f.dispatchEvent(new Event('input', { bubbles: true })); }
+    var v = f.validity;                                     // validity, not checkValidity(): leaving a field mustn't fire 'invalid'
+    if (v.valid) clear(f); else if (!v.valueMissing) say(f, message(f));   // an empty required field waits for Save
+  }, true);
+  document.addEventListener('input', function (e) { var f = e.target; aboveZero(f); if (f && f.hasAttribute && f.hasAttribute(MARK) && f.validity && f.validity.valid) clear(f); }, true);
+  document.addEventListener('change', function (e) { var f = e.target; if (f && f.hasAttribute && f.hasAttribute(MARK) && f.validity && f.validity.valid) clear(f); }, true);
+  var firstTimer = null, firstField = null;
+  document.addEventListener('invalid', function (e) {
+    var f = e.target; if (!sheet(f)) return;
+    e.preventDefault(); say(f, message(f));
+    if (!firstField) firstField = f;
+    clearTimeout(firstTimer); firstTimer = setTimeout(function () { if (firstField && firstField.isConnected) firstField.focus(); firstField = null; }, 0);
+  }, true);
+
+  /* 2. keyboards, as fields appear */
+  function keyboards(root) {
+    if (!root || !root.querySelectorAll) return;
+    [].forEach.call(root.querySelectorAll('input[type=number]'), function (f) { if (!f.hasAttribute('inputmode')) f.setAttribute('inputmode', 'decimal'); });
+    [].forEach.call(root.querySelectorAll('input[type=text], input:not([type])'), function (f) { if (!f.hasAttribute('inputmode') && /^phone\b/i.test(labelOf(f))) f.setAttribute('inputmode', 'tel'); });
+  }
+  new MutationObserver(function (ms) { ms.forEach(function (m) { [].forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) keyboards(n); }); }); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+
+  /* 4. a number pasted with its unit, thousands separator or currency sign */
+  document.addEventListener('paste', function (e) {
+    var f = e.target; if (!sheet(f) || !f.matches || !f.matches('input[type=number]')) return;
+    var t = (e.clipboardData && e.clipboardData.getData('text/plain') || '').trim();
+    var m = /^[$€£]?\s*([-−]?\d[\d,]*(?:\.\d+)?)\s*([A-Za-z][A-Za-z .]*?)?\.?$/.exec(t); if (!m) return;
+    var num = m[1].replace(/,/g, '').replace('−', '-'), unit = (m[2] || '').trim().toLowerCase();
+    if (unit) {
+      var scope = f.closest('form') || sheet(f), sel = [].filter.call(scope.querySelectorAll('select'), function (s) { return /^unit\b/i.test(labelOf(s)); })[0];
+      if (!sel) return;
+      var want = [unit, unit.replace(/es$/, ''), unit.replace(/s$/, '')];
+      var opt = [].filter.call(sel.options, function (o) { var a = o.value.toLowerCase(), b = o.textContent.trim().toLowerCase(); return want.indexOf(a) >= 0 || want.indexOf(b) >= 0; })[0];
+      if (!opt) return;                                       // a unit this item isn't counted in: nothing is guessed
+      e.preventDefault(); f.value = num; f.dispatchEvent(new Event('input', { bubbles: true }));
+      if (sel.value !== opt.value) { sel.value = opt.value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+      return;
+    }
+    if (num !== t) { e.preventDefault(); f.value = num; f.dispatchEvent(new Event('input', { bubbles: true })); }
+  }, true);
+
+  /* 1. dropped files */
+  function inputsFor(d) { return d ? [].filter.call(d.querySelectorAll('input[type=file]'), function (i) { return !i.disabled; }) : []; }
+  function accepts(inp, file) {
+    var a = (inp.accept || '').split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean); if (!a.length) return true;
+    var n = (file.name || '').toLowerCase(), ty = (file.type || '').toLowerCase();
+    return a.some(function (x) { return x.charAt(0) === '.' ? n.slice(-x.length) === x : /\/\*$/.test(x) ? ty.indexOf(x.slice(0, -1)) === 0 : ty === x; });
+  }
+  var lit = null, litTimer = null;
+  function light(d) { if (lit && lit !== d) lit.classList.remove('kura-drop-ok'); lit = d; if (d) d.classList.add('kura-drop-ok'); clearTimeout(litTimer); litTimer = setTimeout(function () { if (lit) lit.classList.remove('kura-drop-ok'); lit = null; }, 200); }
+  document.addEventListener('dragover', function (e) {
+    if (!hasFiles(e)) return;                               // text and links keep the browser's own behaviour in fields
+    var d = sheet(e.target), ins = inputsFor(d);
+    e.preventDefault();
+    // while dragging only the files' kinds are known: a photo over a CSV-only sheet (or the reverse) isn't outlined
+    var kinds = [].map.call(e.dataTransfer.items || [], function (i) { return i.kind === 'file' ? (i.type || '') : null; }).filter(function (t) { return t !== null; });
+    if (kinds.length && kinds.every(function (t) { return t; })) ins = ins.filter(function (i) { var a = (i.accept || '').toLowerCase(); return !a || kinds.some(function (t) { return /^image\//.test(t) ? /image/.test(a) : !/^image\//.test(a.replace(/\s/g, '')) ; }); });
+    if (ins.length) { e.dataTransfer.dropEffect = 'copy'; light(d); } else { e.dataTransfer.dropEffect = 'none'; light(null); }
+  }, true);
+  document.addEventListener('drop', function (e) {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    var d = sheet(e.target), ins = inputsFor(d); light(null);
+    if (!ins.length) return;
+    var files = [].slice.call(e.dataTransfer.files);
+    var inp = ins.filter(function (i) { return files.some(function (f) { return accepts(i, f); }); })[0];
+    var shown = ins.filter(function (i) { return !i.hidden && i.type === 'file' && i.getBoundingClientRect().width; })[0] || ins[0];
+    if (!inp) { say(shown, /image/.test(ins[0].accept || '') ? 'Kura takes photos here.' : /csv/.test(ins[0].accept || '') ? 'Kura takes a CSV file here.' : 'Kura can’t take that file here.'); return; }
+    var good = files.filter(function (f) { return accepts(inp, f); }), take = inp.multiple ? good : good.slice(0, 1);
+    var dt = new DataTransfer(); take.forEach(function (f) { dt.items.add(f); });
+    inp.files = dt.files; clear(shown);
+    inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
+    if (!inp.multiple && files.length > 1) say(shown, 'Kura took ' + take[0].name + ', the first of ' + files.length + ' files.', 'note');
+  }, true);
+})();
+</script>
+<!-- PVX-N804: Kura, HIG round 5 (Typography, Writing, Charting data) -->
+<!-- PVX-N803: Kura, HIG round 4 (Motion, Privacy, SF Symbols) -->
+<script id="pvx-n803-fields">
+/* PVX-N803 - fields in Kura's sheets don't keep entries in the browser (references, case numbers, lots, notes), as Anesia n432,
+   Directory n503 and SGVP n543. A field that already says how to fill it (sign-in, the Treatment Sheets connection) keeps that. */
+(function () {
+  function mark(root) {
+    if (!root || !root.querySelectorAll) return;
+    var list = (root.matches && root.matches('input, textarea, select') ? [root] : []).concat([].slice.call(root.querySelectorAll('input, textarea, select')));
+    list.forEach(function (f) { if (f.closest('dialog') && !f.hasAttribute('autocomplete')) f.setAttribute('autocomplete', 'off'); });
+  }
+  new MutationObserver(function (ms) { ms.forEach(function (m) { [].forEach.call(m.addedNodes, function (n) { if (n.nodeType === 1) mark(n); }); }); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+<!-- PVX-N802: Kura, HIG round 3 (Icons, Layout, Materials) -->
+<script id="pvx-n802-guard">
+/* PVX-N802 - the suite's glass guard (n226, as n502 and n602), shared on this device (same key): blur stays on only while the device keeps up. */
+(function(){
+  var KEY='anesia:v1:blur', root=document.documentElement;
+  function get(){ try{ return localStorage.getItem(KEY); }catch(e){ return null; } }
+  function set(v){ try{ localStorage.setItem(KEY,v); }catch(e){} }
+  if(get()==='0'){ root.classList.add('pvx-noblur'); return; }
+  var busy=false, rounds=0;
+  function sample(){
+    if(busy||root.classList.contains('pvx-noblur')||rounds>=6) return;
+    busy=true; rounds++;
+    var d=[], last=0, t0=0;
+    requestAnimationFrame(function f(t){
+      if(!t0){ t0=last=t; return requestAnimationFrame(f); }
+      d.push(t-last); last=t;
+      if(t-t0<1000) return requestAnimationFrame(f);
+      busy=false;
+      if(d.length>10 && d.filter(function(x){ return x>25; }).length/d.length>0.1){ root.classList.add('pvx-noblur'); set('0'); window.__pvxBlurOff={frames:d.length,at:Date.now()}; }
+      else if(rounds>=3) set('1');
+    });
+  }
+  window.addEventListener('scroll',sample,{passive:true,capture:true});
+  document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('button,[role=button],summary,input')) sample(); },true);
+  window.pvxGlass={sample:sample};
+})();
+</script>
+<!-- PVX-N801: Kura, HIG round 2 (Branding, Color, Dark Mode) -->
+<!-- PVX-N800: Kura, HIG round 1 (Design principles, Accessibility, App icons) -->
 <style id="pvx-n229-type">
 /* PVX-N229 - HIG Typography: SF sets its own tracking at every size, so the page isn't tightened (the shared top bar keeps
    what it had); controls use the page's font; iPhone Safari doesn't enlarge text by itself in landscape */

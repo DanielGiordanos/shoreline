@@ -2,7 +2,7 @@
    Layout: a summary card with eight weekly bars, an inventory-value card with the top areas, a filter bar, and a
    board with Items · Waste · Running low tabs, an item list and the chosen item's detail.
    All numbers come from the engine's insights report (backend/workflows.py → insights). Nothing here changes stock. */
-import { el, Button, Icon, PageHeader, EmptyState } from './ui/components.js?v=14284a91d4';
+import { el, Button, Icon, PageHeader, EmptyState } from './ui/components.js?v=ac5b75b7b3';
 
 const view = { tab: 'all', area: '', q: '', selected: null, week: null };          // kept while Kura redraws the page
 const SVG = 'http://www.w3.org/2000/svg';
@@ -18,7 +18,7 @@ const initials = name => { const n = String(name || '?').trim(); if (n.length <=
 const short = d => new Date(d + 'T12:00:00').toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
 export function insightsView(ctx) {
-  const { insights: R = {}, money, fmt, download, locationName, find, itemDrawer, orderItem, navigate, lowIds = new Set() } = ctx;
+  const { insights: R = {}, money, fmt, download, locationName, find, itemDrawer, orderItem, navigate, menus, lowIds = new Set() } = ctx;
   const items = (R.items || []).map(r => ({ ...r, low: lowIds.has(r.item_id) || (r.estimated_days_supply != null && r.estimated_days_supply < 7) }));
   const unitOf = r => find('items', r.item_id)?.base_unit || r.unit || '';
   const cash = (n, cls = '') => { const s = money(n), m = /^(-?)([^\d-]*)(.*)$/.exec(s);
@@ -33,12 +33,18 @@ export function insightsView(ctx) {
   const hasStock = Number(R.inventory_value) > 0 || items.some(r => Number(r.on_hand) > 0);
   if (view.week == null || view.week >= weeks.length) view.week = weeks.length - 1;
   const weekName = i => i === weeks.length - 1 ? 'This week' : `Week of ${short(weeks[i].start)}`;
-  const readout = el('div', { className: 'ins-readout', 'aria-live': 'polite' });
+  // PVX-N812 (HIG Charts): the chart says its main message before its details
+  const weekPhrase = i => i === weeks.length - 1 ? 'this week' : `the week of ${short(weeks[i].start)}`;
+  const weekUse = weeks.map(w => Number(w.use_cost) || 0), allUse = weekUse.reduce((a, b) => a + b, 0), topWeek = weekUse.indexOf(Math.max(0, ...weekUse));
+  const allWaste = weeks.reduce((a, w) => a + (Number(w.waste_cost) || 0), 0);
+  const placesOf = w => (w.top_locations || []).map(locationName).filter(Boolean);
+  const andList = a => a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`;
+  const readout = el('div', { className: 'ins-readout', 'aria-hidden': 'true' });   // PVX-N812: for the eye; each week's name says the same to VoiceOver
   const drawReadout = i => { const w = weeks[i]; if (!w) return; const use = Number(w.use_cost) || 0, waste = Number(w.waste_cost) || 0;
     readout.replaceChildren(el('span', { className: 'ins-readout-week' }, weekName(i)), el('span', { className: 'ins-readout-num' }, [cash(use), ' used']),
-      waste ? el('span', { className: 'ins-readout-num is-waste' }, [cash(waste), ' wasted']) : null,
+      ...(waste ? [el('span', { className: 'ins-readout-num is-waste' }, [cash(waste), ' wasted'])] : []),   /* PVX-N801: replaceChildren(null) printed "null" */
       el('span', { className: 'ins-chips' }, (w.top_locations || []).map(chip))); };
-  const cols = el('div', { className: 'ins-cols', role: 'group', 'aria-label': 'Stock used each week, last 8 weeks' });
+  const cols = el('div', { className: 'ins-cols', role: 'group', 'aria-label': `Stock used each week, last 8 weeks: ${allUse ? `${money(allUse)} in all, the most (${money(weekUse[topWeek])}) in ${weekPhrase(topWeek)}` : 'nothing used'}${allWaste ? `; ${money(allWaste)} wasted` : ''}. Left and right arrows move between weeks.` });
   // Scrub: drag a finger along the chart to read each week (like Apple's Health charts); lifting it keeps that week.
   let scrubbing = false;
   const colAt = x => [...cols.children].findIndex(c => { const r = c.getBoundingClientRect(); return x >= r.left && x <= r.right; });
@@ -46,10 +52,14 @@ export function insightsView(ctx) {
   cols.addEventListener('pointermove', e => { if (!scrubbing) return; const i = colAt(e.clientX); if (i >= 0 && i !== view.week) { view.week = i; drawCols(); drawReadout(i); } });
   const stopScrub = () => { scrubbing = false; };
   cols.addEventListener('pointerup', stopScrub); cols.addEventListener('pointercancel', stopScrub);
+  // PVX-N812 (HIG Charts: a predictable path along the X axis): one Tab stop; ← → move a week, Home and End go to the ends
+  cols.addEventListener('keydown', e => { const n = weeks.length, at = [...cols.children].indexOf(document.activeElement); let i = at >= 0 ? at : view.week;
+    if (e.key === 'ArrowRight') i = Math.min(n - 1, i + 1); else if (e.key === 'ArrowLeft') i = Math.max(0, i - 1); else if (e.key === 'Home') i = 0; else if (e.key === 'End') i = n - 1; else return;
+    e.preventDefault(); if (i === at) return; view.week = i; drawCols(); drawReadout(i); cols.children[i]?.focus(); });
   const drawCols = () => cols.replaceChildren(...weeks.map((w, i) => {
     const use = Number(w.use_cost) || 0, waste = Number(w.waste_cost) || 0, on = i === view.week;
-    return el('button', { type: 'button', className: `ins-col${on ? ' is-on' : ''}${i === weeks.length - 1 ? ' is-now' : ''}`, 'aria-pressed': String(on),
-      'aria-label': `${weekName(i)}: ${money(use)} used${waste ? `, ${money(waste)} wasted` : ''}`,
+    return el('button', { type: 'button', className: `ins-col${on ? ' is-on' : ''}${i === weeks.length - 1 ? ' is-now' : ''}`, 'aria-pressed': String(on), tabIndex: on ? 0 : -1,
+      'aria-label': `${weekName(i)}: ${money(use)} used${waste ? `, ${money(waste)} wasted` : ''}${placesOf(w).length ? `, most in ${andList(placesOf(w))}` : ''}`,
       onClick: () => { view.week = i; drawCols(); drawReadout(i); }, onMouseenter: () => drawReadout(i), onMouseleave: () => drawReadout(view.week), onFocus: () => drawReadout(i) }, [
       el('span', { className: 'ins-col-bar', 'aria-hidden': 'true' }, use + waste > 0 ? [
         waste ? el('span', { className: 'ins-col-seg is-waste', style: { height: `${waste / wmax * 100}%` } }) : null,
@@ -62,7 +72,7 @@ export function insightsView(ctx) {
       el('div', {}, [el('span', { className: 'ins-label' }, 'Wasted · 30 days'), cash(R.waste_cost_30d, `ins-big${Number(R.waste_cost_30d) > 0 ? ' is-waste' : ''}`)]),
       el('div', {}, [el('span', { className: 'ins-label' }, 'Count accuracy'), accuracy == null ? el('span', { className: 'ins-quiet' }, 'No counts yet') : big(fmt(accuracy), '%')]),
     ]),
-    el('div', { className: 'ins-chart' }, [readout, cols]),
+    el('div', { className: 'ins-chart' }, [readout, cols, allWaste ? el('p', { className: 'ins-legend', 'aria-hidden': 'true' }, [el('span', {}, [el('i', { className: 'ins-key' }), 'Used']), el('span', {}, [el('i', { className: 'ins-key is-waste' }), 'Wasted'])]) : null]),
   ]) : el('section', { className: 'ins-card ins-hero is-quiet', 'aria-label': 'Last 30 days' }, [
     el('span', { className: 'ins-label' }, 'Last 30 days'), el('h2', {}, 'Nothing used yet'),
     el('p', {}, 'Use and waste show here week by week once stock is used, by hand, by scan or from Treatment Sheets doses. The value on hand is already counted.')]);
@@ -79,7 +89,7 @@ export function insightsView(ctx) {
   const valueCard = el('section', { className: 'ins-card ins-value', 'aria-label': 'Inventory value' }, [
     el('div', { className: 'ins-value-head' }, [
       el('div', {}, [el('span', { className: 'ins-label' }, 'Inventory value'), el('div', { className: 'ins-value-line' }, [cash(R.inventory_value, 'ins-big'), el('span', { className: 'ins-pill' }, 'On hand')])]),
-      el('button', { type: 'button', className: 'ins-round', 'aria-label': 'Open inventory', onClick: () => navigate('inventory') }, arrow())]),
+      el('button', { type: 'button', className: 'ins-round', 'aria-label': 'Open inventory', title: 'See every item and its stock', onClick: () => navigate('inventory') }, arrow())]),
     el('div', { className: 'ins-value-foot' }, [areaTabs, el('button', { type: 'button', className: 'ins-white', onClick: e => download.run(e) }, 'Export')]),
   ]);
 
@@ -94,13 +104,15 @@ export function insightsView(ctx) {
     el('label', { className: 'ins-search' }, [search, Icon('search')])]);
 
   /* ---------- the board ---------- */
-  const tabs = el('div', { className: 'ins-notch', role: 'tablist', 'aria-label': 'Which items' });
+  const tabs = el('div', { className: 'ins-notch', role: 'tablist', 'aria-label': 'Which items', onKeydown: e => {   // PVX-N816 (HIG Tab views): one Tab stop, arrows move between tabs
+    const i = TABS.findIndex(t => t[0] === view.tab), to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: TABS.length - 1 }[e.key]; if (to === undefined) return;
+    e.preventDefault(); view.tab = TABS[(to + TABS.length) % TABS.length][0]; drawBoard(); tabs.querySelector('[aria-selected=true]').focus(); } });
   const listBox = el('div', { className: 'ins-list', role: 'listbox', 'aria-label': 'Items' }), detail = el('div', { className: 'ins-detail', 'aria-live': 'polite' });
   const board = el('section', { className: 'ins-board', 'aria-label': 'Items, last 30 days' }, [tabs,
     el('div', { className: 'ins-board-head' }, [el('h2', {}, 'Items · last 30 days'), el('div', { className: 'ins-board-tools' }, [
-      el('button', { type: 'button', className: 'ins-round is-light', 'aria-label': 'Export balances', onClick: e => download.run(e) }, Icon('download')),
-      el('button', { type: 'button', className: 'ins-round is-light', 'aria-label': 'Open activity', onClick: () => navigate('activity') }, Icon('clock'))])]),
-    el('div', { className: 'ins-board-body' }, [listBox, detail])]);
+      el('button', { type: 'button', className: 'ins-round is-light', 'aria-label': 'Export balances', title: 'Download the balances as a CSV file', onClick: e => download.run(e) }, Icon('download')),
+      el('button', { type: 'button', className: 'ins-round is-light', 'aria-label': 'Open activity', title: 'See the movements behind these figures', onClick: () => navigate('activity') }, Icon('clock'))])]),
+    el('div', { className: 'ins-board-body', id: 'ins-pane', role: 'tabpanel', 'aria-labelledby': 'ins-tab-all' }, [listBox, detail])]);
 
   const inArea = r => !view.area || (r.by_location || []).some(b => b.location_id === view.area) || ctx.balances.some(b => b.item_id === r.item_id && b.location_id === view.area && Number(b.on_hand) > 0);
   const named = r => !view.q || `${r.item_name} ${find('items', r.item_id)?.sku || ''}`.toLowerCase().includes(view.q.trim().toLowerCase());
@@ -121,7 +133,7 @@ export function insightsView(ctx) {
     const spark = el('div', { className: 'ins-cell is-spark' }, [
       el('div', { className: 'ins-spark-head' }, [el('span', { className: 'ins-cell-title' }, 'Use each week'),
         change == null ? null : el('span', { className: `ins-change${change > 0 ? ' is-up' : change < 0 ? ' is-down' : ''}` }, `${change > 0 ? '+' : change < 0 ? '−' : ''}${fmt(Math.abs(change))}% vs the 30 days before`)]),
-      el('div', { className: 'ins-spark', role: 'img', 'aria-label': `Used each week, last 8 weeks: ${wk.map(fmt).join(', ')} ${unit}` }, wk.map((q, i) =>
+      el('div', { className: 'ins-spark', role: 'img', 'aria-label': `Used each week for the last 8 weeks, oldest first: ${wk.slice(0, -1).map(fmt).join(', ')} and ${fmt(wk[wk.length - 1] ?? 0)}. ${fmt(total)} ${unit} in all.` }, wk.map((q, i) =>
         el('span', { className: `ins-spark-bar${i === wk.length - 1 ? ' is-now' : ''}`, style: { height: kmax ? `${Math.max(q ? 6 : 0, q / kmax * 100)}%` : '0%' } }))),
       el('span', { className: 'ins-cell-sub' }, total ? `${fmt(total)} ${unit} in 8 weeks` : 'No use in 8 weeks'),
     ]);
@@ -142,25 +154,27 @@ export function insightsView(ctx) {
         el('div', {}, [el('span', { className: 'ins-label' }, 'Available'), big(fmt(r.available), unit)]),
         el('div', {}, [el('span', { className: 'ins-label' }, 'Used · 30 days'), big(fmt(r.used_30d), unit)]),
         el('div', { className: 'ins-totals-actions' }, [
-          el('button', { type: 'button', className: 'ins-round', 'aria-label': `Open ${r.item_name}`, onClick: open }, Icon('package')),
-          el('button', { type: 'button', className: 'ins-round', 'aria-label': 'Open activity', onClick: () => navigate('activity') }, Icon('clock')),
-          orderItem ? Button({ label: 'Order', variant: 'primary', className: 'ins-go', onClick: () => orderItem(it) }) : null]),
+          el('button', { type: 'button', className: 'ins-round', 'aria-label': `Open ${r.item_name}`, title: 'See this item’s stock and lots', onClick: open }, Icon('package')),
+          el('button', { type: 'button', className: 'ins-round', 'aria-label': 'Open activity', title: 'See the movements behind these figures', onClick: () => navigate('activity') }, Icon('clock')),
+          orderItem ? Button({ label: 'Order…', variant: 'primary', className: 'ins-go', onClick: () => orderItem(it) }) : null]),
       ]));
   }
 
   function drawBoard() {
     const base = items.filter(inArea).filter(named);
     const counts = Object.fromEntries(TABS.map(([id, , f]) => [id, base.filter(f).length]));
-    tabs.replaceChildren(...TABS.map(([id, label]) => el('button', { type: 'button', role: 'tab', className: `ins-notch-tab${view.tab === id ? ' is-on' : ''}`, 'aria-selected': String(view.tab === id),
-      onClick: () => { view.tab = id; drawBoard(); } }, [label, id === 'all' ? null : el('span', { className: 'ins-notch-count' }, String(counts[id]))])));
+    tabs.replaceChildren(...TABS.map(([id, label]) => el('button', { type: 'button', role: 'tab', id: `ins-tab-${id}`, 'aria-controls': 'ins-pane', tabindex: view.tab === id ? '0' : '-1', className: `ins-notch-tab${view.tab === id ? ' is-on' : ''}`, 'aria-selected': String(view.tab === id),
+      onClick: () => { view.tab = id; drawBoard(); tabs.querySelector('[aria-selected=true]').focus(); } }, [label, id === 'all' ? null : el('span', { className: 'ins-notch-count' }, String(counts[id]))])));
+    board.querySelector('#ins-pane').setAttribute('aria-labelledby', `ins-tab-${view.tab}`);
     const rows = base.filter(TABS.find(t => t[0] === view.tab)[2]).sort((a, b) => (Number(b.usage_cost_30d) + Number(b.waste_cost_30d)) - (Number(a.usage_cost_30d) + Number(a.waste_cost_30d)) || a.item_name.localeCompare(b.item_name));
     if (!rows.some(r => r.item_id === view.selected)) view.selected = rows[0]?.item_id || null;
     listBox.replaceChildren(...(rows.length ? rows.map(r => {
       const [label, tone] = status(r), on = r.item_id === view.selected;
-      return el('button', { type: 'button', role: 'option', className: `ins-row${on ? ' is-on' : ''}`, 'aria-selected': String(on), onClick: () => { view.selected = r.item_id; drawBoard(); if (matchMedia('(max-width: 48rem)').matches) detail.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, [
+      const row = el('button', { type: 'button', role: 'option', className: `ins-row${on ? ' is-on' : ''}`, 'aria-selected': String(on), onClick: () => { view.selected = r.item_id; drawBoard(); if (matchMedia('(max-width: 48rem)').matches) detail.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }, [
         el('span', { className: 'ins-row-name' }, [el('strong', {}, r.item_name), el('small', {}, [where(r) ? locationName(where(r)) : 'No use in 30 days', daysText(r) ? ` · ${daysText(r)}` : ''].join(''))]),
         badge(label, tone),
         cash(view.tab === 'waste' ? r.waste_cost_30d : r.usage_cost_30d, 'ins-row-cash')]);
+      const it = find('items', r.item_id); return it ? menus.item(row, it) : row;
     }) : [el('p', { className: 'ins-none' }, view.tab === 'waste' ? 'Nothing wasted in the last 30 days.' : view.tab === 'low' ? 'Nothing is running low.' : 'No items match.')]));
     drawDetail(rows.find(r => r.item_id === view.selected));
     const n = (view.area ? 1 : 0) + (view.q ? 1 : 0); count.textContent = String(n); count.hidden = !n;
