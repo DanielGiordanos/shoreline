@@ -1,7 +1,7 @@
 /* Morning brief on this phone: sign up for a notification at a chosen hour, and keep the brief's summary current.
    Works on shoreline.pravix.app (kura-web.js sets globalThis.kuraBrief) once the kuraBrief Cloud Function is deployed
    (cloud/functions/). On iPhone, web notifications need Kura added to the Home Screen first (iOS 16.4 or later). */
-import { el, Button, Card, Dropdown, Input } from './ui/components.js?v=14284a91d4';
+import { el, Button, Card, Dropdown, Input } from './ui/components.js?v=ac5b75b7b3';
 
 const KEY = 'kura-brief-published';
 const HOURS = [5, 6, 7, 8, 9, 10];
@@ -69,9 +69,14 @@ export function briefCard({ navigate, timezone, toast, onBriefPage = false, onEn
         Button({ label: 'Send a test now', variant: 'secondary', onClick: async () => { busy(true, 'Sending…'); try { await call('test', { endpoint: sub.endpoint }); status.textContent = 'Sent. It should appear in a few seconds.'; } catch (e) { status.textContent = e.message; } busy(false); } }),
         Button({ label: 'Turn off on this device', variant: 'ghost', onClick: async () => { busy(true, 'Turning off…'); try { await call('unsubscribe', { endpoint: sub.endpoint }); await sub.unsubscribe(); toast('Morning brief turned off on this device.'); } catch (e) { status.textContent = e.message; } busy(false); draw(); } }),
         ...[preview].filter(Boolean));
+    } else if (Notification.permission === 'denied') {
+      // PVX-N808 (HIG Managing notifications): blocked here. Say where to change it, instead of a button that can only fail.
+      hour.hidden = true;
+      status.textContent = 'Notifications are blocked for Kura in this browser. To get the brief here, allow notifications for this site in the browser’s settings, then choose Check again.';
+      actions.replaceChildren(Button({ label: 'Check again', variant: 'secondary', onClick: () => { status.textContent = 'Checking this device…'; draw().catch(e => { status.textContent = e.message || String(e); }); } }), ...[preview].filter(Boolean));
     } else {
       hour.hidden = false;
-      status.textContent = Notification.permission === 'denied' ? 'Notifications are blocked for Kura in this browser’s settings.' : 'Off on this device.';
+      status.textContent = 'Off on this device.';
       actions.replaceChildren(Button({ label: 'Turn on for this device', variant: 'primary', icon: 'bell', onClick: () => turnOn() }), ...[preview].filter(Boolean));
     }
   }

@@ -3,14 +3,14 @@
    engine's insights (days of coverage are the engine's estimate, shown only when it has enough history). Nothing is
    invented: an area with no stock says so, and a number Kura can't know is shown as "—".
    Areas are the locations directly under the hospital; anything below them (carts, fridges, shelves) rolls up. */
-import { el, Button, EmptyState, Icon } from './ui/components.js?v=14284a91d4';
+import { el, Button, EmptyState, Icon } from './ui/components.js?v=ac5b75b7b3';
 import * as I from './iso.js?v=14284a91d4';
 import { mountAreaScene, releaseAreaScene, deliveryOf, setSceneSafeArea } from './overview-scene.js?v=14284a91d4';
 // The card icons are drawn with three.js (670 KB): load it only when the Overview first needs icons, not at start-up.
 let iconsMod = null, iconsLoad = null;
 const cachedIcon = (key, theme) => iconsMod ? iconsMod.cachedIcon(key, theme) : null;
 const drawIcons = (keys, theme, onIcon) => { iconsLoad ||= import('./area-icons.js?v=14284a91d4').then(m => (iconsMod = m)); iconsLoad.then(m => m.drawIcons(keys, theme, onIcon)).catch(() => { /* no WebGL or offline: the 2D icons stay */ }); };
-import { recommendationText, plural, orderRef } from './words.js?v=14284a91d4';
+import { recommendationText, plural, orderRef } from './words.js?v=13d29ba932';
 export { releaseAreaScene };
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -171,11 +171,11 @@ export function computeOverview(k) {
 }
 
 /* ---------- the page ---------- */
-const BLUE_LEVEL = { success: 'Well', warning: 'Low', critical: 'Needs stock', neutral: 'No stock yet' };
+const BLUE_LEVEL = { success: 'Healthy', warning: 'Low', critical: 'Needs stock', neutral: 'No stock yet' };
 const pctOf = (a, b) => (b ? Math.round(a / b * 100) : 0);
 const big = (value, unit) => el('span', { className: 'ovx-big' }, [String(value), unit ? el('small', {}, unit) : null]);
-const roundIcon = (name, label, onClick, badge) => el(onClick ? 'button' : 'span', { className: 'ovx-round', type: onClick ? 'button' : undefined, 'aria-label': label, title: label, onClick }, [Icon(name), badge ? el('i', { className: 'ovx-badge' }, String(badge)) : null]);
-const expandBtn = (label, onClick) => el('button', { type: 'button', className: 'ovx-round ovx-expand', 'aria-label': label, title: label, onClick }, [ (() => { const g = document.createElementNS(SVG, 'svg'); g.setAttribute('viewBox', '0 0 24 24'); g.setAttribute('aria-hidden', 'true'); g.append(s('path', { d: 'M14 5h5v5M10 19H5v-5', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.9', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })); return g; })() ]);
+const roundIcon = (name, label, onClick, badge, tip) => el(onClick ? 'button' : 'span', { className: 'ovx-round', type: onClick ? 'button' : undefined, 'aria-label': label, title: tip || label, onClick }, [Icon(name), badge ? el('i', { className: 'ovx-badge' }, String(badge)) : null]);
+const expandBtn = (label, onClick, tip) => el('button', { type: 'button', className: 'ovx-round ovx-expand', 'aria-label': label, title: tip || label, onClick }, [ (() => { const g = document.createElementNS(SVG, 'svg'); g.setAttribute('viewBox', '0 0 24 24'); g.setAttribute('aria-hidden', 'true'); g.append(s('path', { d: 'M14 5h5v5M10 19H5v-5', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.9', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })); return g; })() ]);
 function glyphGroup(key) { const src = glyph(key, 24); const g = s('g'); for (const c of [...src.childNodes]) g.append(c); g.setAttribute('fill', 'none'); g.setAttribute('stroke', 'currentColor'); g.setAttribute('stroke-width', '2'); g.setAttribute('stroke-linecap', 'round'); g.setAttribute('stroke-linejoin', 'round'); return g; }
 
 /* The area's icon: a small isometric vignette of what's in that kind of area. */
@@ -218,7 +218,7 @@ function areaScene(z) {
   svg.append(s('path', { d: routeD, class: 'ovx-route-glow' }));
   svg.append(s('path', { d: routeD, class: 'ovx-route' }));
   const cartG = s('g', { class: 'ovx-cart' }); I.paint(cartG, I.cart(-13, -9)); svg.append(cartG);
-  if (!(globalThis.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) cartG.append(s('animateMotion', { dur: '16s', repeatCount: 'indefinite', path: routeD, keyPoints: '0;1;0', keyTimes: '0;0.5;1', calcMode: 'linear' }));
+  if (!(globalThis.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) cartG.append(s('animateMotion', { dur: '3s', repeatCount: '1', fill: 'freeze', path: routeD, keyPoints: '0;1', keyTimes: '0;1', calcMode: 'spline', keySplines: '.2 .8 .2 1' }));   // PVX-N803: in once, then still (it looped for ever)
   else { const [a, b] = I.iso(24, 160); cartG.setAttribute('transform', `translate(${a},${b})`); }
   // the rack that holds the item needing the most attention gets the selection prism
   const [rx, ry, rw, rd, rl] = rackSpots[0];
@@ -234,12 +234,12 @@ function areaScene(z) {
   return { svg, anchor };
 }
 
-/* A small floor plan of every area: tap to look at one. */
+/* A small floor plan of every area: tap to look at one. PVX-N801: each cell's name says its state (colour is never the only sign). */
 function miniMap(zones, currentId, onPick) {
   const cols = Math.min(5, Math.max(1, Math.ceil(zones.length / 2)));
   return el('div', { className: 'ovx-minimap', role: 'group', 'aria-label': 'Areas' }, [
     el('span', { className: 'ovx-minimap-label' }, 'All areas'),
-    el('div', { className: 'ovx-minimap-grid', style: `grid-template-columns:repeat(${cols},1fr)` }, zones.map(z => el('button', { type: 'button', className: 'ovx-cell' + (z.area.id === currentId ? ' is-current' : ''), 'data-tone': z.tone, title: `${z.area.name} — ${z.total ? `${z.pct}% at par` : 'no stock yet'}`, 'aria-label': `Show ${z.area.name}`, onClick: () => onPick(z) }))),
+    el('div', { className: 'ovx-minimap-grid', style: `grid-template-columns:repeat(${cols},1fr)` }, zones.map(z => el('button', { type: 'button', className: 'ovx-cell' + (z.area.id === currentId ? ' is-current' : ''), 'data-tone': z.tone, title: `${z.area.name} — ${z.total ? `${z.pct}% at par` : 'no stock yet'}`, 'aria-label': `Show ${z.area.name}, ${z.total ? `${z.pct}% at par` : 'no stock yet'}`, onClick: () => onPick(z) }))),
   ]);
 }
 
@@ -279,15 +279,18 @@ export function alertsSheet(k, d) {
   const children = [
     open.length || doses ? el('ul', { className: 'ovx-alerts' }, [doses, ...open.slice().sort((a, b) => rank(a) - rank(b)).map(row)].filter(Boolean))
       : EmptyState({ title: 'No alerts', description: 'Low stock, expiring lots, backorders and count differences show up here.', icon: 'check-circle' }),
-    seen.length ? el('details', { className: 'ovx-alerts-seen' }, [el('summary', {}, `${seen.length} seen`), el('ul', { className: 'ovx-alerts' }, seen.slice(0, 20).map(a => el('li', { className: 'ovx-alert is-seen' }, [el('i', { className: 'ovx-dot' }), el('span', { className: 'ovx-alert-main' }, [el('b', {}, plainAlert(a).title), el('small', {}, plainAlert(a).message)])])))]) : null,
+    seen.length ? el('details', { className: 'ovx-alerts-seen' }, [el('summary', {}, `${seen.length} seen alert${seen.length === 1 ? '' : 's'}`), el('ul', { className: 'ovx-alerts' }, seen.slice(0, 20).map(a => el('li', { className: 'ovx-alert is-seen' }, [el('i', { className: 'ovx-dot' }), el('span', { className: 'ovx-alert-main' }, [el('b', {}, plainAlert(a).title), el('small', {}, plainAlert(a).message)])])))]) : null,
   ].filter(Boolean);
   dialog = k.makeDialog({ title: 'Alerts', description: open.length + (doses ? 1 : 0) ? `${open.length + (doses ? 1 : 0)} open` : 'All clear', children }, true);
   return dialog;
 }
 
+let foldOpen = false;   // PVX-N814: the areas at par stay as they were left when the Overview redraws
 let liveIcons = null;
-export function overviewDashboard(k) {
+export function overviewDashboard(k) {   // PVX-N804: one name per state, plurals, the distribution chart spoken
   const d = computeOverview(k);
+  // PVX-N803: the entrance plays when Kura opens; coming back to the Overview, or a redraw, it's simply there (look.css)
+  if (!document.documentElement.classList.contains('kura-ovx-settled')) setTimeout(() => document.documentElement.classList.add('kura-ovx-settled'), 700);
   const { fmt, money, navigate, itemDrawer, movementDialog, can, list } = k;
   const record = (prefill, where) => k.recordMovement ? k.recordMovement(prefill, where) : movementDialog(undefined, 'receive', prefill);
   const hasItems = list('items').length > 0;
@@ -308,9 +311,9 @@ export function overviewDashboard(k) {
   const alerts = list('alerts').filter(a => a.status !== 'acknowledged');
   const alertCount = alerts.length + (d.waiting ? 1 : 0);
   const urgent = alerts.filter(a => a.severity === 'critical').length + (d.waiting ? 1 : 0);   // the badge shows only what's urgent
-  const actions = el('div', { className: 'ovx-actions' }, [roundIcon('barcode', 'Scan a barcode', () => navigate('scan')),
-    roundIcon('alert', alertCount ? `Alerts: ${alertCount} open${urgent ? `, ${urgent} urgent` : ''}` : 'Alerts', () => alertsSheet(k, d), urgent || null),
-    can('stock.move') ? el('button', { type: 'button', className: 'ovx-primary', onClick: () => record() }, [Icon('plus'), 'Record movement']) : null]);
+  const actions = el('div', { className: 'ovx-actions' }, [roundIcon('barcode', 'Scan a barcode', () => navigate('scan'), null, 'Find or record an item by its barcode'),
+    roundIcon('alert', alertCount ? `Alerts: ${alertCount} open${urgent ? `, ${urgent} urgent` : ''}` : 'Alerts', () => alertsSheet(k, d), urgent || null, 'See what needs attention, most urgent first'),
+    can('stock.move') ? el('button', { type: 'button', className: 'ovx-primary', onClick: () => record() }, [Icon('plus'), 'Record movement…']) : null]);
   const toFix = lowN + critN;
   const headlineWords = !tracked ? 'Record what’s on the shelves to begin.'
     : !toFix ? 'Everything is at par.'
@@ -332,7 +335,7 @@ export function overviewDashboard(k) {
   for (const z of shortOf.slice(0, 2)) {
     const r = z.worst, target = Number(r.rule.target || 0) || Number(r.rule.reorder_point || 0), canOrder = can('order.save') && k.orderEditor;
     todoItems.push({ tone: r.state === 'low' ? 'warning' : 'critical', text: [canOrder ? 'Order ' : 'Check ', el('b', {}, r.item.name), ` for ${z.area.name}`],
-      sub: target ? `${fmt(r.available)} of ${fmt(target)} ${r.item.base_unit}` : `${fmt(r.available)} ${r.item.base_unit} on hand`,
+      sub: target ? `${fmt(r.available)} of ${fmt(target)} ${plural(r.item.base_unit, target)}` : `${fmt(r.available)} ${plural(r.item.base_unit, r.available)} on hand`,
       run: () => (canOrder ? k.orderEditor({ location_id: z.area.id, vendor_id: r.item.vendor_id }, r.item, Math.max(0, target - r.available)) : itemDrawer(r.item)) });
   }
   for (const o of d.deliveries) {
@@ -372,12 +375,12 @@ export function overviewDashboard(k) {
   function expiringDialog(lotsList) {
     k.makeDialog({ title: 'Expiring this month', description: `${lotsList.length} lot${lotsList.length === 1 ? '' : 's'} with stock on hand expire within 30 days.`, children: [
       el('div', { className: 'ov-drawer-list' }, lotsList.map(x => el('button', { type: 'button', className: 'ov-drawer-row', onClick: () => itemDrawer(x.item) }, [
-        el('span', {}, [el('strong', {}, x.item.name), el('small', {}, [`Lot ${x.lot.lot_code || '—'}`, x.area ? x.area.name : null, `${fmt(x.onHand)} ${x.item.base_unit}`].filter(Boolean).join(' · '))]),
+        el('span', {}, [el('strong', {}, x.item.name), el('small', {}, [`Lot ${x.lot.lot_code || '—'}`, x.area ? x.area.name : null, `${fmt(x.onHand)} ${plural(x.item.base_unit, x.onHand)}`].filter(Boolean).join(' · '))]),
         el('span', { className: 'ovx-pill', 'data-state': x.days <= 10 ? 'critical' : 'low' }, [el('i'), x.days <= 0 ? 'Today' : `${x.days} day${x.days === 1 ? '' : 's'}`])])))] }, true);
   }
 
   /* next delivery card (floats over the scene): the area's own order when it has one, else the hospital's next */
-  const floatEl = el('aside', { className: 'ovx-float', 'aria-live': 'polite' });
+  const floatEl = el('aside', { className: 'ovx-float', 'aria-label': 'Next delivery' });
   let floatTimer = 0, floatOrderId;
   const RECEIVABLE = ['ordered', 'partially_shipped', 'shipped', 'partially_received', 'backordered'];
   function fillDelivery(z) {
@@ -386,9 +389,9 @@ export function overviewDashboard(k) {
     if ((next?.id || null) === floatOrderId && floatEl.childElementCount) return;
     floatOrderId = next?.id || null; clearInterval(floatTimer);
     const allBtn = el('button', { type: 'button', className: 'ovx-link', onClick: () => navigate('orders') }, d.deliveries.length ? `All deliveries (${d.deliveries.length})` : 'Orders');
-    if (!next) { floatEl.replaceChildren(el('span', { className: 'ovx-float-label' }, 'Next delivery'), el('div', { className: 'ovx-timer is-empty' }, '— — : — —'), el('span', { className: 'ovx-float-sub' }, 'No orders on the way'), el('span', { className: 'ovx-float-gap' }), can('order.save') && k.orderEditor ? el('button', { type: 'button', className: 'ovx-cta', onClick: () => k.orderEditor() }, 'Create an order') : null, allBtn); return; }
-    const timer = el('div', { className: 'ovx-timer' }, ''), due = next.expected_at ? Date.parse(next.expected_at) : null;
-    const tick = () => { if (!timer.isConnected && timer.dataset.started) return clearInterval(floatTimer); timer.dataset.started = '1'; if (!due) { timer.textContent = 'No date'; return; } const ms = Math.max(0, due - Date.now()), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, sec = Math.floor(ms / 1000) % 60; timer.textContent = ms ? (h > 47 ? `${Math.floor(h / 24)} days` : `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`) : 'Due now'; };
+    if (!next) { floatEl.replaceChildren(el('span', { className: 'ovx-float-label' }, 'Next delivery'), el('div', { className: 'ovx-timer is-empty' }, '— — : — —'), el('span', { className: 'ovx-float-sub' }, 'No orders on the way'), el('span', { className: 'ovx-float-gap' }), can('order.save') && k.orderEditor ? el('button', { type: 'button', className: 'ovx-cta', onClick: () => k.orderEditor() }, 'Create an order…') : null, allBtn); return; }
+    const timer = el('div', { className: 'ovx-timer', role: 'timer' }, ''), due = next.expected_at ? Date.parse(next.expected_at) : null;
+    const tick = () => { if (!timer.isConnected && timer.dataset.started) return clearInterval(floatTimer); timer.dataset.started = '1'; if (!due) { timer.textContent = 'No date'; timer.setAttribute('aria-label', 'No delivery date'); return; } const ms = Math.max(0, due - Date.now()), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, sec = Math.floor(ms / 1000) % 60; const said = !ms ? 'Due now' : h > 47 ? `Due in ${Math.floor(h / 24)} days` : `Due in ${h ? `${h} hour${h === 1 ? '' : 's'} ` : ''}${m} minute${m === 1 ? '' : 's'}`; if (timer.getAttribute('aria-label') !== said) timer.setAttribute('aria-label', said); timer.textContent = ms ? (h > 47 ? `${Math.floor(h / 24)} days` : `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`) : 'Due now'; };
     floatTimer = setInterval(tick, 1000); tick();
     const lines = next.lines || [], here = z && next === z.order;
     const started = Date.parse(next.created_at || '') || Date.now(), span = due ? Math.max(1, due - started) : 1, progress = due ? Math.min(1, Math.max(0, (Date.now() - started) / span)) : 0;
@@ -396,7 +399,7 @@ export function overviewDashboard(k) {
     floatEl.replaceChildren(
       el('span', { className: 'ovx-float-label' }, [here ? 'This area’s next delivery' : 'Next delivery', el('small', {}, ` · ${k.locationName(next.location_id)}`)]), timer,
       el('div', { className: 'ovx-lines', 'aria-label': 'On this order' }, [
-        ...lines.slice(0, 3).map(l => el('div', { className: 'ovx-line' }, [el('span', {}, l.item_name || k.find('items', l.item_id)?.name || 'Item'), el('b', {}, `${fmt(l.quantity)} ${l.unit || ''}`.trim())])),
+        ...lines.slice(0, 3).map(l => el('div', { className: 'ovx-line' }, [el('span', {}, l.item_name || k.find('items', l.item_id)?.name || 'Item'), el('b', {}, `${fmt(l.quantity)} ${plural(l.unit || '', l.quantity)}`.trim())])),
         lines.length > 3 ? el('div', { className: 'ovx-line is-more' }, `+${lines.length - 3} more`) : null]),
       el('span', { className: 'ovx-float-gap' }),
       el('div', { className: 'ovx-next' }, [
@@ -470,9 +473,9 @@ export function overviewDashboard(k) {
     } else { draw2D(z); truckTag.hidden = true; }
     const idx = zones.indexOf(z), step = dir => show(zones[(idx + dir + zones.length) % zones.length]);
     header.replaceChildren(
-      el('button', { type: 'button', className: 'ovx-round ovx-step', 'aria-label': 'Previous area', onClick: () => step(-1) }, Icon('chevron-left')),
+      el('button', { type: 'button', className: 'ovx-round ovx-step', 'aria-label': 'Previous area', title: 'Show the previous area', onClick: () => step(-1) }, Icon('chevron-left')),
       el('button', { type: 'button', className: 'ovx-scene-title', onClick: () => zoneDrawer(z) }, [el('i', { className: 'ovx-dot', 'data-tone': z.tone === 'success' ? 'well' : z.tone === 'warning' ? 'low' : z.tone === 'critical' ? 'critical' : '' }), el('span', {}, z.area.name), el('b', {}, z.total ? `${z.pct}%` : '—')]),
-      el('button', { type: 'button', className: 'ovx-round ovx-step', 'aria-label': 'Next area', onClick: () => step(1) }, Icon('chevron-right')),
+      el('button', { type: 'button', className: 'ovx-round ovx-step', 'aria-label': 'Next area', title: 'Show the next area', onClick: () => step(1) }, Icon('chevron-right')),
       el('span', { className: 'ovx-round ovx-info', tabIndex: 0, role: 'note', 'aria-label': INFO, 'data-tip': INFO }, Icon('info')));
     fillDelivery(z);
     mapHost.replaceChildren(miniMap(zones, currentId, show));
@@ -480,7 +483,7 @@ export function overviewDashboard(k) {
     detail.hidden = false;
     if (worst) {
       const par = Number(worst.rule.reorder_point || 0);
-      detail.replaceChildren(el('span', {}, worst.item.name), el('strong', {}, par ? [`${fmt(worst.available)}`, el('b', {}, `/${fmt(par)}`), ` ${worst.item.base_unit}`] : `${fmt(worst.available)} ${worst.item.base_unit} on hand`), el('span', { className: 'ovx-thin-bar', 'data-state': worst.state }, el('i', { style: `width:${par ? Math.min(100, Math.round(worst.available / par * 100)) : 100}%` })));
+      detail.replaceChildren(el('span', {}, worst.item.name), el('strong', {}, par ? [`${fmt(worst.available)}`, el('b', {}, `/${fmt(par)}`), ` ${plural(worst.item.base_unit, par)}`] : `${fmt(worst.available)} ${plural(worst.item.base_unit, worst.available)} on hand`), el('span', { className: 'ovx-thin-bar', 'data-state': worst.state }, el('i', { style: `width:${par ? Math.min(100, Math.round(worst.available / par * 100)) : 100}%` })));
     } else detail.replaceChildren(el('span', {}, z.area.name), el('strong', {}, 'No stock yet'), el('span', { className: 'ovx-thin-bar' }, el('i', { style: 'width:0%' })));
     requestAnimationFrame(placeDetail);
     // The truck tag follows the truck while it moves; it stops when this Overview is gone.
@@ -511,16 +514,16 @@ export function overviewDashboard(k) {
         el('span', { className: 'ovx-zone-foot' }, z.total ? ['Items at par: ', el('b', {}, String(z.well)), `/${z.total}`] : 'Nothing stocked yet'),
       ])]);
     zoneCards.set(z.area.id, card);
-    return card;
+    k.menus.place(card, z.area); return card;
   };
   // problems first; areas that are all at par fold into one row (they're still on the minimap and one tap away)
   const byAttention = zones.slice().sort((a, b) => attentionOrder(a) - attentionOrder(b));
   const fine = byAttention.filter(z => z.tone === 'success'), needs = byAttention.filter(z => z.tone !== 'success');
   const fold = fine.length >= 3;
-  const foldList = el('div', { className: 'ovx-fold-list', hidden: true }, fold ? fine.map(zoneCard) : []);
-  const foldBtn = fold ? el('button', { type: 'button', className: 'ovx-fold', 'aria-expanded': 'false', onClick: () => { const open = foldList.hidden; foldList.hidden = !open; foldBtn.setAttribute('aria-expanded', String(open)); foldBtn.querySelector('.ovx-fold-act').textContent = open ? 'Hide' : 'Show'; } }, [
+  const foldList = el('div', { className: 'ovx-fold-list', id: 'kura-areas-at-par', hidden: !foldOpen }, fold ? fine.map(zoneCard) : []);
+  const foldBtn = fold ? el('button', { type: 'button', className: 'ovx-fold', 'aria-expanded': String(foldOpen), 'aria-controls': 'kura-areas-at-par', title: foldOpen ? 'Hide the areas at par' : 'Show the areas at par', onClick: () => { const open = foldOpen = foldList.hidden; foldList.hidden = !open; foldBtn.setAttribute('aria-expanded', String(open)); foldBtn.title = open ? 'Hide the areas at par' : 'Show the areas at par'; } }, [
     el('span', { className: 'ovx-fold-icons', 'aria-hidden': 'true' }, fine.slice(0, 4).map(z => el('i', { 'data-tone': 'success' }))),
-    el('span', { className: 'ovx-fold-text' }, [el('b', {}, `${fine.length} areas`), ' at par']), el('span', { className: 'ovx-fold-act' }, 'Show')]) : null;
+    el('span', { className: 'ovx-fold-text' }, [el('b', {}, `${fine.length} areas`), ' at par'])]) : null;
   const zoneList = [...needs.map(zoneCard), ...(fold ? [foldBtn, foldList] : fine.map(zoneCard))];
   // draw the 3D icons after the page is up, one per frame, and swap them in as they arrive
   liveIcons = { zones, zoneCards };
@@ -529,7 +532,7 @@ export function overviewDashboard(k) {
     const { zones: zs, zoneCards: cards } = liveIcons || {};
     for (const z of zs || []) { if (z.glyph !== key) continue; const old = cards.get(z.area.id)?.querySelector('svg.ovx-icon'); if (old) { const img = iconImg(url); img.classList.add('is-new'); old.replaceWith(img); } } }); }));
   const summary = el('section', { className: 'ovx-summary' }, [
-    el('div', { className: 'ovx-card-head' }, [el('h2', {}, 'On hand'), expandBtn('Open inventory', () => navigate('inventory'))]),
+    el('div', { className: 'ovx-card-head' }, [el('h2', {}, 'On hand'), expandBtn('Open inventory', () => navigate('inventory'), 'See every item and its stock')]),
     el('div', { className: 'ovx-summary-row' }, [big(money(d.value)), el('span', { className: 'ovx-summary-label' }, tracked ? `${fmt(tracked)} item${tracked === 1 ? '' : 's'} across ${fmt(zones.filter(z => z.total).length)} area${zones.filter(z => z.total).length === 1 ? '' : 's'}` : 'Nothing stocked yet')]),
     el('span', { className: 'ovx-track is-wide', role: 'img', 'aria-label': `${health}% of items at par` }, el('i', { style: `width:${health}%` })),
   ]);
@@ -538,14 +541,14 @@ export function overviewDashboard(k) {
   /* inventory list */
   const order = { out: 0, critical: 1, low: 2, well: 3 };
   const rows = d.itemRows.filter(r => r.stocked).sort((a, b) => (order[a.state] - order[b.state]) || a.item.name.localeCompare(b.item.name)).slice(0, 6);
-  const pill = st => el('span', { className: 'ovx-pill', 'data-state': st }, [el('i'), { out: 'Out', critical: 'Critical', low: 'Low', well: 'Well' }[st]]);
+  const pill = st => el('span', { className: 'ovx-pill', 'data-state': st }, [el('i'), { out: 'Out of stock', critical: 'Critical', low: 'Low', well: 'Healthy' }[st]]);
   const invCard = el('section', { className: 'ovx-card ovx-inv' }, [
-    el('div', { className: 'ovx-card-head' }, [el('h2', {}, 'Inventory list'), expandBtn('Open inventory', () => navigate('inventory'))]),
+    el('div', { className: 'ovx-card-head' }, [el('h2', {}, 'Inventory list'), expandBtn('Open inventory', () => navigate('inventory'), 'See every item and its stock')]),
     rows.length ? el('div', { className: 'ovx-table', role: 'table', 'aria-label': 'Inventory list' }, [
       el('div', { className: 'ovx-tr is-head', role: 'row' }, ['Code', 'Product', 'Stock available', 'Location', 'State'].map(h => el('span', { role: 'columnheader' }, h))),
-      ...rows.map(r => el('button', { type: 'button', className: 'ovx-tr', role: 'row', onClick: () => itemDrawer(r.item) }, [
+      ...rows.map(r => k.menus.item(el('button', { type: 'button', className: 'ovx-tr', role: 'row', onClick: () => itemDrawer(r.item) }, [
         el('span', { role: 'cell', className: 'ovx-code' }, r.item.sku || '—'), el('span', { role: 'cell', className: 'ovx-prod' }, r.item.name),
-        el('span', { role: 'cell', className: 'ovx-qty' }, `${fmt(r.available)} ${r.item.base_unit}`), el('span', { role: 'cell', className: 'ovx-loc' }, r.area ? r.area.name : '—'), el('span', { role: 'cell' }, pill(r.state))]))])
+        el('span', { role: 'cell', className: 'ovx-qty' }, `${fmt(r.available)} ${plural(r.item.base_unit, r.available)}`), el('span', { role: 'cell', className: 'ovx-loc' }, r.area ? r.area.name : '—'), el('span', { role: 'cell' }, pill(r.state))]), r.item))])
       : el('div', { className: 'ovx-empty' }, [el('strong', {}, hasItems ? 'Nothing stocked yet' : 'No items yet'), el('span', {}, hasItems ? 'Record opening balances and the lowest stock appears here first.' : 'Add items, then record what’s on the shelves.'), el('button', { type: 'button', className: 'ovx-cta is-small', onClick: () => navigate('inventory') }, hasItems ? 'Open inventory' : 'Add items')]),
   ]);
 
@@ -555,11 +558,11 @@ export function overviewDashboard(k) {
   const legend = (tone, label, n, rowsFor) => el('div', { className: 'ovx-leg' }, [el('span', { className: 'ovx-leg-name' }, [el('i', { className: 'ovx-dot', 'data-tone': tone }), label]), el('span', { className: 'ovx-chip' }, cov(rowsFor) || `${fmt(n)} item${n === 1 ? '' : 's'}`)]);
   const blocks = [['is-well', wellN], ['is-low', lowN], ['is-critical', critN]].filter(([, n]) => n);
   const distCard = el('section', { className: 'ovx-card ovx-dist' }, [
-    el('div', { className: 'ovx-card-head' }, [el('h2', {}, 'Distribution by state'), el('span', { className: 'ovx-head-actions' }, [expandBtn('Open replenish', () => navigate('replenish'))])]),
+    el('div', { className: 'ovx-card-head' }, [el('h2', {}, 'Distribution by state'), el('span', { className: 'ovx-head-actions' }, [expandBtn('Open replenish', () => navigate('replenish'), 'See what to order and the suggested levels')])]),
     el('div', { className: 'ovx-dist-body' }, [
-      el('div', { className: 'ovx-legs' }, [legend('well', 'Well', wellN, d.states.well), legend('low', 'Low', lowN, d.states.low), legend('critical', 'Critical', critN, d.states.critical)]),
+      el('div', { className: 'ovx-legs' }, [legend('well', 'Healthy', wellN, d.states.well), legend('low', 'Low', lowN, d.states.low), legend('critical', 'Critical', critN, d.states.critical)]),
       el('div', { className: 'ovx-dist-right' }, [el('span', { className: 'ovx-muted-label' }, 'Items tracked'), big(tracked ? fmt(tracked) : '—'),
-        el('div', { className: 'ovx-blocks' }, tracked ? blocks.map(([cls, n]) => el('div', { className: 'ovx-block-col', style: `flex:${Math.max(n, tracked * .12)}` }, [el('span', {}, `${pctOf(n, tracked)}%`), el('i', { className: `ovx-block ${cls}` })])) : [el('div', { className: 'ovx-block-col', style: 'flex:1' }, [el('span', {}, '—'), el('i', { className: 'ovx-block is-empty' })])]),
+        el('div', { className: 'ovx-blocks', role: 'img', 'aria-label': tracked ? `Items by state: ${blocks.map(([c, n]) => `${pctOf(n, tracked)}% ${({ 'is-well': 'healthy', 'is-low': 'low', 'is-critical': 'critical' })[c]}`).join(', ')}` : 'No items tracked yet' }, tracked ? blocks.map(([cls, n]) => el('div', { className: 'ovx-block-col', style: `flex:${Math.max(n, tracked * .12)}` }, [el('span', {}, `${pctOf(n, tracked)}%`), el('i', { className: `ovx-block ${cls}` })])) : [el('div', { className: 'ovx-block-col', style: 'flex:1' }, [el('span', {}, '—'), el('i', { className: 'ovx-block is-empty' })])]),
       ]),
     ]),
   ]);
@@ -568,11 +571,11 @@ export function overviewDashboard(k) {
   const ago = t => { const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 1 ? 'now' : m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : new Date(t).toLocaleDateString(); };
   const doseRows = d.tsEvents.slice(0, 4).map(e => { const env = e.envelope || {}, rev = env.event_type === 'InventoryReversed'; return el('div', { className: 'ovx-dose', 'data-tone': e.status === 'failed' ? 'warning' : rev ? 'neutral' : 'success' }, [el('i', { className: 'ovx-dot' }), el('span', { className: 'ovx-dose-main' }, [el('b', {}, rev ? 'Dose undone' : (env.external_item_id || 'Dose')), el('small', {}, [env.external_location_id, env.patient, env.quantity && env.unit ? `${env.quantity} ${env.unit}` : null].filter(Boolean).join(' · '))]), el('span', { className: 'ovx-dose-time' }, e.status === 'failed' ? 'Needs review' : ago(env.timestamp || e.created_at))]); });
   const doseCard = el('section', { className: 'ovx-card ovx-doses' }, [
-    el('div', { className: 'ovx-card-head' }, [el('h2', {}, 'Treatment Sheets'), el('span', { className: 'ovx-head-actions' }, [el('span', { className: 'ovx-chip' }, `${fmt(d.dosesToday.length)} today`), expandBtn('Open Integrations', () => navigate('integrations'))])]),
+    el('div', { className: 'ovx-card-head' }, [el('h2', {}, 'Treatment Sheets'), el('span', { className: 'ovx-head-actions' }, [el('span', { className: 'ovx-chip' }, `${fmt(d.dosesToday.length)} today`), expandBtn('Open Integrations', () => navigate('integrations'), 'Manage the Treatment Sheets connection')])]),
     doseRows.length ? el('div', { className: 'ovx-dose-list' }, doseRows) : el('div', { className: 'ovx-empty' }, [el('strong', {}, 'No doses yet'), el('span', {}, 'Doses charted on treatment sheets appear here.')]),
   ]);
   const expCard = el('section', { className: 'ovx-card ovx-exp' }, [
-    el('div', { className: 'ovx-card-head' }, [el('h2', {}, 'Expiring'), expandBtn('Open inventory', () => navigate('inventory'))]),
+    el('div', { className: 'ovx-card-head' }, [el('h2', {}, 'Expiring'), expandBtn('Open inventory', () => navigate('inventory'), 'See every item and its stock')]),
     el('div', { className: 'ovx-exp-row' }, d.buckets.map((b, i) => el('div', { className: 'ovx-exp-cell', 'data-tone': b.lots ? (i === 0 ? 'critical' : 'warning') : 'neutral' }, [el('span', {}, `${b.days} days`), big(fmt(b.lots)), el('small', {}, b.lots ? money(b.value) : 'None')]))),
   ]);
 
@@ -580,17 +583,19 @@ export function overviewDashboard(k) {
     const zr = [...z.rows].sort((a, b) => (order[a.state] - order[b.state]) || a.item.name.localeCompare(b.item.name));
     k.makeDialog({ title: z.area.name, description: z.total ? `${z.well} of ${z.total} items at par · ${money(z.value)} on hand` : 'Nothing is stocked here yet.', children: [
       el('div', { className: 'stack' }, [
-        zr.length ? el('div', { className: 'ov-drawer-list' }, zr.map(r => el('button', { type: 'button', className: 'ov-drawer-row', onClick: () => itemDrawer(r.item) }, [
-          el('span', {}, [el('strong', {}, r.item.name), el('small', {}, `${fmt(r.available)} ${plural(r.item.base_unit, r.available)} available${r.hasPar ? ` · reorder at ${fmt(r.rule.reorder_point)}` : ''}${r.expiresIn != null ? ` · ${r.expiresIn <= 0 ? 'a lot has expired' : `a lot expires in ${r.expiresIn} day${r.expiresIn === 1 ? '' : 's'}`}` : ''}`)]), pill(r.state)]))) :
+        zr.length ? el('div', { className: 'ov-drawer-list' }, zr.map(r => k.menus.item(el('button', { type: 'button', className: 'ov-drawer-row', onClick: () => itemDrawer(r.item) }, [
+          el('span', {}, [el('strong', {}, r.item.name), el('small', {}, `${fmt(r.available)} ${plural(r.item.base_unit, r.available)} available${r.hasPar ? ` · reorder at ${fmt(r.rule.reorder_point)}` : ''}${r.expiresIn != null ? ` · ${r.expiresIn <= 0 ? 'a lot has expired' : `a lot expires in ${r.expiresIn} day${r.expiresIn === 1 ? '' : 's'}`}` : ''}`)]), pill(r.state)]), r.item))) :
           EmptyState({ title: 'No stock here yet', description: 'Receive stock or record an opening balance for this area.', icon: 'package' }),
-        el('div', { className: 'inline' }, [can('stock.move') ? Button({ label: 'Record movement', variant: 'primary', icon: 'plus', onClick: () => record({ location_id: z.area.id }, z.area.name) }) : null, Button({ label: 'Open Locations', onClick: () => navigate('locations') })]),
+        el('div', { className: 'inline' }, [can('stock.move') ? Button({ label: 'Record movement…', variant: 'primary', icon: 'plus', onClick: () => record({ location_id: z.area.id }, z.area.name) }) : null, Button({ label: 'Open Locations', onClick: () => navigate('locations') })]),
       ])] }, true);
   }
 
   return [el('div', { className: 'ovx' }, [
     titleRow,
     hasItems ? todo : null,
-    !hasItems ? el('div', { className: 'ovx-setup' }, [el('span', {}, [el('b', {}, 'Your areas are ready. '), 'Add items and record what’s on the shelves — the shelves fill in as stock arrives.']), el('button', { type: 'button', className: 'ovx-cta is-small', onClick: () => navigate('inventory') }, 'Add items')]) : null,
+    // PVX-N809 (HIG Onboarding): the first-run line follows what's there. Items need somewhere to live, so areas come first.
+    !hasItems ? (zones.length ? el('div', { className: 'ovx-setup' }, [el('span', {}, [el('b', {}, 'Your areas are ready. '), 'Add items and record what’s on the shelves — the shelves fill in as stock arrives.']), el('button', { type: 'button', className: 'ovx-cta is-small', onClick: () => navigate('inventory') }, 'Add items')])
+      : el('div', { className: 'ovx-setup' }, [el('span', {}, [el('b', {}, 'Start with your areas. '), 'Add the hospital’s rooms and storage in Locations; then add items and record what’s on the shelves.']), el('button', { type: 'button', className: 'ovx-cta is-small', onClick: () => navigate('locations') }, 'Add areas')])) : null,
     el('div', { className: 'ovx-grid' }, [
       el('div', { className: 'ovx-left' }, [sceneBox, el('div', { className: 'ovx-lower' }, [invCard, distCard]), el('div', { className: 'ovx-lower is-even' }, [doseCard, expCard])]),
       right,

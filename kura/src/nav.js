@@ -1,6 +1,6 @@
 /* Kura's navigation: five groups in the sidebar, and on an iPhone a bottom tab bar (Today · Stock · Scan · Orders · More).
    Pages keep their ids (#inventory, #orders…), so links, notifications and tests stay the same. */
-import { el, Icon } from './ui/components.js?v=14284a91d4';
+import { el, Icon } from './ui/components.js?v=ac5b75b7b3';
 
 export const NAV = [
   { id: 'today', label: 'Today', items: [['overview', 'Overview', 'grid'], ['brief', 'Morning brief', 'bell']] },
@@ -22,6 +22,9 @@ const TABS = [
   { id: 'more', label: 'More', icon: 'list', on: p => ['records', 'settings'].includes(groupOf(p)) },
 ];
 
+/* PVX-N818 (HIG The menu bar): the tab bar's four pages have keys, ⌥1 to ⌥4 */
+export const PAGE_KEYS = TABS.filter(t => t.id !== 'more').map(t => t.id);
+
 /* Sidebar: group headings with their pages. `onSelect(id)` navigates. */
 export function groupedNav({ activeId, onSelect, counts = {} }) {
   const root = el('nav', { className: 'kura-nav', 'aria-label': 'Kura' });
@@ -30,7 +33,7 @@ export function groupedNav({ activeId, onSelect, counts = {} }) {
     root.append(el('div', { className: 'kura-nav-group', role: 'group', 'aria-labelledby': headId }, [
       el('div', { className: 'kura-nav-head', id: headId }, g.label),
       el('ul', { className: 'pv-sidebar-list' }, g.items.map(([id, label, icon]) => el('li', {}, [
-        el('button', { className: 'pv-sidebar-item', type: 'button', dataset: { id }, 'aria-current': id === activeId ? 'page' : null, onClick: () => onSelect(id) },
+        el('button', { className: 'pv-sidebar-item', type: 'button', dataset: { id }, 'aria-current': id === activeId ? 'page' : null, 'aria-keyshortcuts': PAGE_KEYS.includes(id) ? `Alt+${PAGE_KEYS.indexOf(id) + 1}` : null, onClick: () => onSelect(id) },
           [Icon(icon), el('span', {}, label), counts[id] ? el('em', { className: 'kura-nav-count', 'aria-label': `${counts[id]} need attention` }, String(counts[id])) : null]),
       ]))),
     ]));

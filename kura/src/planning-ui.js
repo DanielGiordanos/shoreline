@@ -1,7 +1,7 @@
 /* Kura planning screens: Expiry & recalls, levels from recorded use, the before-the-weekend heads-up, backorder
    swaps and the morning brief. The numbers come from the engine (backend/planning.py → state.planning); every
    action opens an existing, reviewed dialog (move, waste, order, rule, lot hold). Nothing here changes stock on its own. */
-import { el, Button, Card, EmptyState, Icon, Metric, PageHeader, Search, Tabs } from './ui/components.js?v=14284a91d4';
+import { el, Button, Card, EmptyState, Icon, Metric, PageHeader, Search, Tabs } from './ui/components.js?v=ac5b75b7b3';
 
 const DAY = 86400000;
 const plural = (n, one, many = one + 's') => `${n} ${Number(n) === 1 ? one : many}`;
@@ -10,13 +10,15 @@ const longDate = iso => iso ? new Date(iso + 'T12:00:00').toLocaleDateString([],
 export const planOf = state => state.planning || { expiry: [], use_first: [], levels: [], heads_up: [], backorders: [], brief: null, settings: {} };
 
 /* One flat row: what, where, why, and the one or two things to do about it. */
+/* PVX-N816 (HIG Buttons: one or two prominent buttons a view): a button repeated on every row is plain; the page's own main button stands out. */
+export const quiet = actions => actions.filter(Boolean).map(b => { b.classList.replace('pv-button--primary', 'pv-button--secondary'); return b; });
 function planRow({ tone = 'neutral', title, meta = [], why, actions = [], tag }) {
   return el('article', { className: 'plan-row', 'data-tone': tone }, [
     el('div', { className: 'plan-main' }, [
       el('div', { className: 'plan-title' }, [el('strong', {}, title), tag ? el('span', { className: 'plan-tag', 'data-tone': tone }, tag) : null]),
       meta.length ? el('div', { className: 'plan-meta' }, meta.filter(Boolean).map(m => el('span', {}, m))) : null,
       why ? el('p', { className: 'plan-why' }, why) : null]),
-    el('div', { className: 'plan-actions' }, actions.filter(Boolean))]);
+    el('div', { className: 'plan-actions' }, quiet(actions))]);
 }
 const planList = (rows, empty) => rows.length ? el('div', { className: 'plan-list' }, rows) : empty;
 
@@ -27,12 +29,12 @@ const TAG = { remove: 'Expired', transfer: 'Move', at_risk: 'May expire unused',
 function expiryRow(k, r) {
   const item = k.find('items', r.item_id), s = r.suggestion || {};
   const move = (destination, quantity) => k.movementDialog(item, 'transfer', { location_id: r.location_id, destination_id: destination, lot_id: r.lot_id, quantity: quantity ?? r.quantity, reason: `Expiry rotation: lot ${r.lot_code} ${when(r.days)}` });
-  const actions = s.type === 'transfer' ? [k.act(`Move ${k.fmt(s.quantity)} to ${s.location_name}`, () => move(s.location_id, s.quantity), 'stock.move', 'primary')]
-    : s.type === 'remove' ? [k.act('Record waste', () => k.movementDialog(item, 'waste', { location_id: r.location_id, lot_id: r.lot_id, quantity: r.quantity, reason: `Expired lot ${r.lot_code}` }), 'stock.move', 'primary')]
-    : s.type === 'held' ? [k.act('Release hold', () => k.reasonCommand('Release lot', 'lot.release', { id: r.lot_id }), 'lot.release')]
+  const actions = s.type === 'transfer' ? [k.act(`Move ${k.fmt(s.quantity)} to ${s.location_name}…`, () => move(s.location_id, s.quantity), 'stock.move', 'primary')]
+    : s.type === 'remove' ? [k.act('Record waste…', () => k.movementDialog(item, 'waste', { location_id: r.location_id, lot_id: r.lot_id, quantity: r.quantity, reason: `Expired lot ${r.lot_code}` }), 'stock.move', 'primary')]
+    : s.type === 'held' ? [k.act('Release hold…', () => k.reasonCommand('Release lot', 'lot.release', { id: r.lot_id }), 'lot.release')]
     : s.type === 'at_risk' ? [k.act('Move…', () => move('', r.at_risk), 'stock.move')]
     : [];
-  if (s.type !== 'held' && s.type !== 'remove') actions.push(k.act('Hold', () => k.reasonCommand('Put lot on hold', 'lot.quarantine', { id: r.lot_id }), 'lot.quarantine'));
+  if (s.type !== 'held' && s.type !== 'remove') actions.push(k.act('Hold…', () => k.reasonCommand('Put lot on hold', 'lot.quarantine', { id: r.lot_id }), 'lot.quarantine'));
   return planRow({ tone: TONE[s.type] || 'neutral', tag: TAG[s.type], title: r.item_name,
     meta: [`Lot ${r.lot_code}`, r.location_name, `${k.fmt(r.quantity)} ${r.unit}`, `${longDate(r.expires)} · ${when(r.days)}`],
     why: s.text, actions });
@@ -54,8 +56,8 @@ function recallFinder(k) {
         meta: [lot.expires ? `Expires ${longDate(lot.expires)}` : 'No expiry', total ? `${k.fmt(total)} ${item?.base_unit || ''} on hand` : 'None on hand',
           ...places.map(b => `${k.locationName(b.location_id)}: ${k.fmt(b.on_hand)}`)],
         why: total ? 'Holding or recalling a lot takes every unit of it out of available stock, in every area, until it is released.' : 'Nothing from this lot is in stock now.',
-        actions: status === 'active' ? [k.act('Put on hold', () => k.reasonCommand('Put lot on hold', 'lot.quarantine', { id: lot.id }), 'lot.quarantine'), k.act('Mark recalled', () => k.reasonCommand('Mark lot recalled', 'lot.recall', { id: lot.id }), 'lot.recall', 'primary')]
-          : [k.act('Release', () => k.reasonCommand('Release lot', 'lot.release', { id: lot.id }), 'lot.release')] });
+        actions: status === 'active' ? [k.act('Put on hold…', () => k.reasonCommand('Put lot on hold', 'lot.quarantine', { id: lot.id }), 'lot.quarantine'), k.act('Mark recalled…', () => k.reasonCommand('Mark lot recalled', 'lot.recall', { id: lot.id }), 'lot.recall', 'danger')]
+          : [k.act('Release…', () => k.reasonCommand('Release lot', 'lot.release', { id: lot.id }), 'lot.release')] });
     }));
   }
   return Card({ title: 'Recall lookup', description: 'Find every box of a lot, in every area, and take it out of use in one step.', children: [search, results], className: 'plan-recall' });
@@ -68,14 +70,14 @@ export function expiryPage(k) {
   const tab = (id, label, list, empty) => ({ id, label: `${label} (${list.length})`, content: planList(list.map(r => expiryRow(k, r)), EmptyState({ title: empty, icon: 'check-circle' })) });
   return [
     PageHeader({ title: 'Expiry & recalls', description: `Next ${days} days`,
-      actions: [k.act('Planning settings', () => planningSettings(k), 'setting.save', 'secondary', 'settings')] }),
+      actions: [k.act('Planning settings…', () => planningSettings(k), 'setting.save', 'secondary', 'settings')] }),
     el('div', { className: 'metrics' }, [
       Metric({ label: 'Expired, still in stock', value: String(by('expired').length), tone: by('expired').length ? 'critical' : 'neutral', detail: 'Record as waste or disposal' }),
       Metric({ label: 'Next 30 days', value: String(by('30').length), detail: 'Lots to use first' }),
       Metric({ label: 'May expire unused', value: String(atRisk.length), tone: atRisk.length ? 'warning' : 'neutral', detail: 'At today’s rate of use' }),
       Metric({ label: 'On hold or recalled', value: String(rows.filter(r => r.lot_status !== 'active').length + k.list('lots').filter(l => (l.status || 'active') !== 'active' && !rows.some(r => r.lot_id === l.id) && k.list('balances').some(b => b.lot_id === l.id && Number(b.on_hand) > 0)).length), detail: 'Not counted as available' })]),
     recallFinder(k),
-    Tabs({ items: [
+    Tabs({ label: 'When it expires', items: [
       tab('soon', 'Next 30 days', [...by('expired'), ...by('30')], 'Nothing expires in the next 30 days'),
       tab('60', '31–60 days', by('60'), 'Nothing expires in 31–60 days'),
       tab('90', `61–${days} days`, by('90'), `Nothing expires in 61–${days} days`)] })];
@@ -91,7 +93,7 @@ export function levelsPanel(k) {
   const fmtLv = v => `${k.fmt(v.minimum)} / ${k.fmt(v.reorder_point)} / ${k.fmt(v.target)}`;
   const intro = el('div', { className: 'plan-intro' }, [
     el('p', { className: 'muted small' }, `From the last ${cfg.history_days || 30} days of recorded use (including Treatment Sheets doses), each vendor’s lead time, ${cfg.safety_days ?? 2} days of safety stock and ${cfg.cover_days || 7} days of cover between orders. Shown as minimum / reorder at / fill to. Items need at least a week of history and use on 3 different days.`),
-    el('div', { className: 'inline' }, [rows.length > 1 ? k.act(`Apply all ${rows.length}`, applyAll, 'rule.save', 'secondary') : null, k.act('Planning settings', () => planningSettings(k), 'setting.save', 'ghost', 'settings')])]);
+    el('div', { className: 'inline' }, [rows.length > 1 ? k.act(`Apply all ${rows.length}`, applyAll, 'rule.save', 'secondary') : null, k.act('Planning settings…', () => planningSettings(k), 'setting.save', 'ghost', 'settings')])]);
   return el('div', { className: 'stack' }, [intro, planList(rows.map(r => planRow({
     tone: r.change === 'raise' ? 'warning' : r.change === 'lower' ? 'success' : 'neutral', tag: { raise: 'Raise', lower: 'Lower', set: 'Not set yet' }[r.change],
     title: r.item_name, meta: [r.location_name, `${k.fmt(r.daily_use)} ${r.unit}/day`, r.current.target > 0 ? `Now ${fmtLv(r.current)}` : null, `Suggested ${fmtLv(r.suggested)}`],
@@ -103,7 +105,7 @@ export function levelsPanel(k) {
 export function headsUpRows(k) {
   return (planOf(k.state).heads_up || []).map(h => planRow({ tone: 'warning', tag: `Order by ${new Date(h.order_by + 'T12:00:00').toLocaleDateString([], { weekday: 'long' })}`,
     title: h.item_name, meta: [h.location_name, `${k.fmt(h.available)} ${h.unit} available`, h.inbound ? `${k.fmt(h.inbound)} on order` : null, `${k.fmt(h.daily_use)}/day`],
-    why: h.text, actions: [k.act(`Order ${k.fmt(h.quantity)} ${h.unit}`, () => k.orderEditor({ location_id: h.location_id, vendor_id: h.vendor_id }, k.find('items', h.item_id), h.quantity), 'order.save', 'primary')] }));
+    why: h.text, actions: [k.act(`Order ${k.fmt(h.quantity)} ${h.unit}…`, () => k.orderEditor({ location_id: h.location_id, vendor_id: h.vendor_id }, k.find('items', h.item_id), h.quantity), 'order.save', 'primary')] }));
 }
 export function headsUpCard(k) {
   const P = planOf(k.state), rows = headsUpRows(k);
@@ -115,14 +117,14 @@ export function headsUpCard(k) {
 export function backorderRows(k) {
   return (planOf(k.state).backorders || []).map(b => {
     const item = k.find('items', b.item_id), order = k.find('orders', b.order_id);
-    const swaps = b.alternatives.map(a => k.act(a.available_here > 0 && a.quantity === 0 ? `Use ${a.item_name} (${k.fmt(a.available_here)} here)` : `Order ${a.item_name} instead`,
+    const swaps = b.alternatives.map(a => k.act(a.available_here > 0 && a.quantity === 0 ? `Use ${a.item_name} (${k.fmt(a.available_here)} here)` : `Order ${a.item_name} instead…`,
       () => a.available_here > 0 && a.quantity === 0 ? k.itemDrawer(k.find('items', a.item_id)) : k.orderEditor({ location_id: b.location_id, vendor_id: a.vendor_id || b.vendor_id }, k.find('items', a.item_id), a.quantity ?? undefined), a.available_here > 0 && a.quantity === 0 ? null : 'order.save', 'primary'));
     const alt = b.alternatives;
     return planRow({ tone: 'warning', tag: 'Backordered', title: b.item_name,
       meta: [b.location_name, `${k.fmt(b.remaining)} ${b.unit} still due`, b.order_number ? `Order ${b.order_number}` : null, b.expected_at ? `Expected ${String(b.expected_at).slice(0, 10)}` : null],
       why: alt.length ? alt.map(a => `${a.item_name}: ${k.fmt(a.available_total)} ${a.unit} in the hospital${a.available_here ? `, ${k.fmt(a.available_here)} in ${b.location_name}` : ''}${a.same_unit ? '' : ' (different unit — check the quantity)'}.`).join(' ')
         : 'No alternative is linked to this item yet. Link one so Kura can offer it the next time this happens.',
-      actions: [...swaps, k.act(alt.length ? 'Alternatives…' : 'Link an alternative', () => alternativesEditor(k, item), 'item.save', alt.length ? 'ghost' : 'secondary'), order ? k.act('Order', () => k.orderDrawer(order), null, 'ghost') : null] });
+      actions: [...swaps, k.act(alt.length ? 'Alternatives…' : 'Link an alternative…', () => alternativesEditor(k, item), 'item.save', alt.length ? 'ghost' : 'secondary'), order ? k.act('Open order', () => k.orderDrawer(order), null, 'ghost') : null] });
   });
 }
 
@@ -175,7 +177,7 @@ export function briefPage(k, push) {
   const brief = planOf(k.state).brief;
   const greeting = (() => { const h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'; })();
   return [PageHeader({ title: 'Morning brief', description: `${greeting} · as of ${brief?.as_of ? new Date(brief.as_of).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : 'now'}`,
-      actions: [Button({ label: 'Back to Overview', variant: 'secondary', onClick: () => k.navigate('overview') })] }),
+      actions: [Button({ label: 'Back to Overview', icon: 'chevron-left', variant: 'secondary',   /* PVX-N803: going back carries the back chevron */ onClick: () => k.navigate('overview') })] }),
     el('div', { className: 'brief-grid' }, briefSections(k, brief)),
     push ? push.card() : null];
 }
