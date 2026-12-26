@@ -1555,7 +1555,7 @@ document.addEventListener('click',function(e){ var t=e.target; if(!t.closest) re
   var go=t.closest('[data-go="lib"]'); if(go){ e.preventDefault(); leave(); return; }
   var a=t.closest('[data-act]'); if(a){ var w=a.dataset.act;
     if(w==='note-x'){ state.note=null; paintStatus(); return; } if(w==='undo-remove'){ var tn=a.closest('.toast'); if(tn) tn.remove(); undoLast(); return; } if(w==='find'){ findBoxes(); var fs0=$('[data-act="find-stop"]'); if(fs0) fs0.focus(); return; }
-    if(w==='find-stop'){ if(!state.finding) return; state.finding=null; if(window.PvxFind&&PvxFind.stop) PvxFind.stop(); if(!state.tpl.boxes.length){ state.tpl.scan={at:new Date().toISOString(),by:who(),stopped:true}; queueSave(); }   /* PVX-N729: it doesn't start again by itself */
+    if(w==='find-stop'){ if(!state.finding) return; state.finding.off=true; state.finding=null; if(window.PvxFind&&PvxFind.stop) PvxFind.stop(); if(!state.tpl.boxes.length){ state.tpl.scan={at:new Date().toISOString(),by:who(),stopped:true}; queueSave(); }   /* PVX-N729: it doesn't start again by itself */
       renderMap(); var fb0=$('[data-act="find"]')||$('[data-act="addhelp"]'); if(fb0) fb0.focus(); return; } if(w==='unfind'){ unfind(); return; } if(w==='change'){ state.showSrc=true; renderMap(); var q2=$('#bq'); if(q2) q2.focus(); return; } if(w==='change-x'){ state.showSrc=false; state.q=''; renderMap(); var c2=$('[data-act="change"]'); if(c2) c2.focus(); return; }   /* PVX-N714 */ if(w==='archive'){ archive(); return; }
     if(w==='logout'){ AUTH.signOut(); return; } if(w==='theme'){ setTheme(isLight()?'dark':'light'); return; }
     if(w==='print'){ if(state.bytes) window.print(); return; }   /* PVX-N710 */
@@ -1747,8 +1747,8 @@ function overlapOf(a,b){ var ix=Math.min(a[0]+a[2],b[0]+b[2])-Math.max(a[0],b[0]
 function findBoxes(){ var t=state.tpl; if(!t||!state.bytes||state.finding) return; var run=state.finding={t:'Getting ready…',f:null}; state.sel=null; renderMap();
   var bytes=state.bytes, mine=function(){ return state.finding===run&&state.tpl===t; }, say=function(m){ run.t=m; var e=mine()&&$('#findT'); if(e&&e.textContent!==m) e.textContent=m; };   /* PVX-N729 */
   var slow=wait(function(){ if(mine()) say(/^Getting/.test(run.t)?'Still getting the text reader. The first scan takes longest.':'Still reading. A busy page can take a minute.'); },SLOW*1.5);
-  needFind().then(function(){ return window.PvxFind.scan(bytes,{progress:function(m,f){ slow.tick(); if(f!=null) run.f=Math.max(run.f||0,f); if(mine()) goSet($('.rev .gobar'),run.f); say(m); }}); })
-    .then(function(found){ slow.end(); var r=F.boxesFromScan(found,{purpose:t.purpose});
+  needFind().then(function(){ if(run.off) throw {stopped:true}; return window.PvxFind.scan(bytes,{progress:function(m,f){ slow.tick(); if(f!=null) run.f=Math.max(run.f||0,f); if(mine()) goSet($('.rev .gobar'),run.f); say(m); }}); })
+    .then(function(found){ slow.end(); if(run.off) return; var r=F.boxesFromScan(found,{purpose:t.purpose});
       var add=r.boxes.filter(function(b){ return !t.boxes.some(function(x){ return x.page===b.page&&overlapOf(x.rect,b.rect)>0.5; }); });
       var scanNote={at:new Date().toISOString(),by:who(),found:add.length,ocr:!!found.ocr};
       if(state.tpl!==t){   /* they went back to the library while Pravix looked: keep what it found anyway */
