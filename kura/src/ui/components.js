@@ -1,5 +1,5 @@
-import { Icon } from './icons.js?v=14284a91d4';
-export { Icon } from './icons.js?v=14284a91d4';
+import { Icon } from './icons.js?v=106750e42a';
+export { Icon } from './icons.js?v=106750e42a';
 
 let sequence = 0;
 const uid = (prefix = 'pv') => `${prefix}-${++sequence}`;
@@ -33,9 +33,31 @@ export function el(tag, attrs = {}, children = []) {
   return appendChildren(node, children);
 }
 
+/* PVX-N816 (HIG Buttons): a button whose action takes a moment says so itself. working() is for a button that also changes its
+   words ("Saving…"); a Button whose onClick returns a promise shows the spinner by itself after 0.3 s and can't be pressed again. */
+function spin(node) { node.classList.add('is-busy'); node.prepend(el('span', { className: 'kura-spinner', 'aria-hidden': 'true' })); }
+export function working(node, label) {
+  const was = [...node.childNodes], off = node.disabled;
+  node.disabled = true; node.setAttribute('aria-busy', 'true'); node.replaceChildren(label || node.textContent); spin(node);
+  return () => { node.disabled = off; node.removeAttribute('aria-busy'); node.classList.remove('is-busy'); node.replaceChildren(...was); };
+}
+function waits(node, onClick) {
+  return event => {
+    if (node.getAttribute('aria-busy') === 'true') return undefined;
+    const result = onClick(event);
+    if (typeof result?.then !== 'function') return result;
+    node.setAttribute('aria-busy', 'true');
+    const timer = setTimeout(() => spin(node), 300);
+    const end = () => { clearTimeout(timer); node.removeAttribute('aria-busy'); node.classList.remove('is-busy'); node.querySelector(':scope > .kura-spinner')?.remove(); };
+    Promise.resolve(result).then(end, end);
+    return result;
+  };
+}
+
 export function Button({ label, icon, variant = 'secondary', size = 'md', onClick, disabled = false, type = 'button', iconOnly = false, className = '', ...attributes } = {}) {
   if (!label && !attributes['aria-label']) throw new TypeError('A button requires a visible or accessible label.');
-  const node = el('button', { ...attributes, type, disabled, className: `pv-button pv-button--${variant} pv-button--${size}${iconOnly ? ' pv-icon-button' : ''} ${className}`.trim(), onClick }, [icon ? Icon(icon) : null, iconOnly ? null : label]);
+  const node = el('button', { ...attributes, type, disabled, className: `pv-button pv-button--${variant} pv-button--${size}${iconOnly ? ' pv-icon-button' : ''} ${className}`.trim() }, [icon ? Icon(icon) : null, iconOnly ? null : label]);
+  if (onClick) node.addEventListener('click', waits(node, onClick));
   if (iconOnly) node.setAttribute('aria-label', attributes['aria-label'] || label);
   return node;
 }
@@ -107,9 +129,14 @@ export function LoadingState({ label = 'Loading…', rows = 3 } = {}) {
   return node;
 }
 
-export function Tabs({ id = uid('tabs'), items = [], activeId, onChange } = {}) {
+export function Tabs({ id = uid('tabs'), label = 'Views', items = [], activeId, onChange } = {}) {
   const selected = items.some(item => item.id === activeId) ? activeId : items[0]?.id;
-  const list = el('div', { className: 'pv-tab-list', role: 'tablist', 'aria-label': 'Views' });
+  const list = el('div', { className: 'pv-tab-list', role: 'tablist', 'aria-label': label });
+  // PVX-N816 (HIG Tab views): when the tabs don't fit, the edge they continue past fades, and the chosen one is brought into view
+  const edges = () => { const at = list.scrollLeft, end = list.scrollWidth - list.clientWidth; list.dataset.more = root.dataset.more = end < 2 ? '' : at < 2 ? 'end' : at > end - 2 ? 'start' : 'both'; };
+  list.addEventListener('scroll', edges, { passive: true });
+  if (globalThis.ResizeObserver) new ResizeObserver(() => { edges(); show(); }).observe(list);
+  const show = () => { const b = list.querySelector('[aria-selected="true"]'); if (!b || list.scrollWidth <= list.clientWidth) return; const x = b.offsetLeft - list.offsetLeft; if (x < list.scrollLeft + 40) list.scrollLeft = x - 48; else if (x + b.offsetWidth > list.scrollLeft + list.clientWidth - 40) list.scrollLeft = x + b.offsetWidth - list.clientWidth + 48; };
   const panels = [];
   const buttons = [];
   const root = el('div', { className: 'pv-tabs', id }, [list]);
@@ -123,6 +150,7 @@ export function Tabs({ id = uid('tabs'), items = [], activeId, onChange } = {}) 
       panels[i].hidden = !active;
     });
     root.activeId = itemId;
+    show(); edges();
     if (focus) buttons[index].focus();
     if (notify && onChange) onChange(itemId);
   }
@@ -172,6 +200,7 @@ export function ContextMenu({ label = 'Actions', items = [] } = {}) {
   const root = el('div', { className: 'pv-menu' }, [trigger, panel]);
   const buttons = [];
   function close(restoreFocus = false) {
+    if (!panel.hidden && panel.matches('[popover]') && panel.isConnected) panel.hidePopover();
     panel.hidden = true;
     trigger.setAttribute('aria-expanded', 'false');
     document.removeEventListener('pointerdown', onOutside);
@@ -199,11 +228,13 @@ export function ContextMenu({ label = 'Actions', items = [] } = {}) {
     panel.style.maxHeight = `${upward ? availableAbove : availableBelow}px`;
     panel.style.overflowY = 'auto';
     const rect = panel.getBoundingClientRect();
-    panel.style.left = `${Math.max(gap, Math.min(anchor.right - rect.width, viewportWidth - rect.width - gap))}px`;
+    const host = root.closest('dialog[open]')?.getBoundingClientRect(), edge = host ? host.right : viewportWidth;   // PVX-N817: from the button's leading edge when it fits inside the sheet
+    panel.style.left = `${Math.max(gap, Math.min(anchor.left + rect.width + gap <= edge ? anchor.left : anchor.right - rect.width, viewportWidth - rect.width - gap))}px`;
     panel.style.top = `${upward ? anchor.top - rect.height - gap : anchor.bottom + gap}px`;
   }
   function open(last = false) {
     panel.hidden = false;
+    if (panel.showPopover) { panel.setAttribute('popover', 'manual'); panel.showPopover(); }   // PVX-N817: beside its button, never cut off by a sheet
     trigger.setAttribute('aria-expanded', 'true');
     document.addEventListener('pointerdown', onOutside);
     document.addEventListener('focusin', onFocusOutside);
@@ -214,10 +245,14 @@ export function ContextMenu({ label = 'Actions', items = [] } = {}) {
     available[last ? available.length - 1 : 0]?.focus();
   }
   items.forEach(item => {
+    if (!item) { panel.append(el('hr', { role: 'separator' })); return; }   // PVX-N817 (HIG Menus): null is a separator
     const button = el('button', { className: 'pv-menu-item', role: 'menuitem', type: 'button', tabindex: '-1', disabled: item.disabled, onClick: () => { close(true); item.onSelect?.(); } }, [item.icon ? Icon(item.icon) : null, item.label]);
     panel.append(button);
     buttons.push(button);
   });
+  // PVX-N818 (HIG Pull-down buttons): "…" doesn't say what's inside, so its tooltip does
+  const inside = items.filter(Boolean).slice(0, 3).map(i => i.label.replace(/…$/, '').replace(/ \(\d+\)$/, '').toLowerCase()).join(', ');
+  if (inside) trigger.title = `${inside.charAt(0).toUpperCase()}${inside.slice(1)}${items.filter(Boolean).length > 3 ? ' and more' : ''}`;
   trigger.addEventListener('click', () => panel.hidden ? open() : close());
   trigger.addEventListener('keydown', event => {
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); open(event.key === 'ArrowUp'); }
@@ -231,7 +266,7 @@ export function ContextMenu({ label = 'Actions', items = [] } = {}) {
     if (event.key === 'Home') next = 0;
     if (event.key === 'End') next = available.length - 1;
     if (next !== undefined) { event.preventDefault(); available[next]?.focus(); }
-    if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(true); }
+    if (event.key === 'Escape' || (event.key === '.' && (event.metaKey || event.ctrlKey))) { event.preventDefault(); event.stopPropagation(); close(true); }
     if (event.key === 'Tab') close(true);
     if (event.key.length === 1 && /\S/.test(event.key) && !event.ctrlKey && !event.metaKey && !event.altKey) {
       const ordered = [...available.slice(index + 1), ...available.slice(0, index + 1)];
@@ -265,6 +300,7 @@ function createDialog({ title, description, children = [], actions = [] } = {}, 
   const descriptionId = uid('dialog-description');
   const node = el('dialog', { className: isDrawer ? 'pv-dialog pv-drawer' : 'pv-dialog', 'aria-labelledby': titleId, 'aria-describedby': description ? descriptionId : undefined });
   const closeButton = Button({ label: isDrawer ? 'Close details' : 'Close dialog', icon: 'close', iconOnly: true, variant: 'ghost', onClick: () => (node.requestDismiss ? node.requestDismiss('x') : node.dismiss()) });
+  closeButton.title = 'Close (Esc)';   // PVX-N809 (HIG Offering help): an icon-only control says what it does, and its key
   const heading = el('h2', { id: titleId, tabindex: '-1' }, title);
   node.append(el('div', { className: 'pv-dialog-head' }, [el('div', {}, [heading, description ? el('p', { id: descriptionId }, description) : null]), closeButton]), el('div', { className: 'pv-dialog-body' }, children));
   if ([actions].flat().filter(Boolean).length) node.append(el('div', { className: 'pv-dialog-actions' }, actions));
@@ -313,7 +349,7 @@ export function Toast({ message, tone = 'success', action } = {}) {
   const previousFocus = document.activeElement;
   let region = document.getElementById('pv-toast-region');
   if (!region) {
-    region = el('div', { id: 'pv-toast-region', className: 'pv-toast-region', 'aria-label': 'Notifications' });
+    region = el('div', { id: 'pv-toast-region', className: 'pv-toast-region', 'aria-label': 'Messages' });   // PVX-N808: notifications are the phone's
     document.body.append(region);
   }
   const node = el('div', { className: 'pv-toast', 'data-tone': tone }, [Icon(tone === 'critical' || tone === 'warning' ? 'alert' : tone === 'success' ? 'check-circle' : 'info'), el('span', { className: 'pv-toast-message', role: tone === 'critical' ? 'alert' : 'status', 'aria-live': tone === 'critical' ? 'assertive' : 'polite', 'aria-atomic': 'true' }), action]);
@@ -323,6 +359,7 @@ export function Toast({ message, tone = 'success', action } = {}) {
   let hovered = false;
   let focused = false;
   let dismissed = false;
+  const stays = tone === 'critical' || tone === 'warning';   // PVX-N800 (HIG Accessibility): a problem waits for Dismiss; a success leaves after 6 s
   function pause() {
     if (!timer) return;
     clearTimeout(timer);
@@ -330,18 +367,23 @@ export function Toast({ message, tone = 'success', action } = {}) {
     remaining = Math.max(0, remaining - (Date.now() - startedAt));
   }
   function resume() {
-    if (hovered || focused || dismissed || timer) return;
+    if (stays || hovered || focused || dismissed || timer || document.hidden) return;   // PVX-N808: not while Kura is in the background
     startedAt = Date.now();
     timer = setTimeout(() => node.dismiss(), remaining);
   }
+  // PVX-N808 (HIG Multitasking): a message that arrives, or is still up, while Kura is in another tab or app waits;
+  // its time starts again when you come back.
+  const onVisibility = () => { if (document.hidden) pause(); else resume(); };
+  document.addEventListener('visibilitychange', onVisibility);
   node.dismiss = () => {
     const restoreFocus = node.contains(document.activeElement);
+    document.removeEventListener('visibilitychange', onVisibility);
     dismissed = true;
     clearTimeout(timer);
     node.remove();
     if (restoreFocus && previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
   };
-  node.append(Button({ label: 'Dismiss notification', icon: 'close', iconOnly: true, variant: 'ghost', onClick: () => node.dismiss() }));
+  node.append(Button({ label: 'Dismiss message', icon: 'close', iconOnly: true, variant: 'ghost', onClick: () => node.dismiss() }));
   node.addEventListener('mouseenter', () => { hovered = true; pause(); });
   node.addEventListener('mouseleave', () => { hovered = false; resume(); });
   node.addEventListener('focusin', () => { focused = true; pause(); });
