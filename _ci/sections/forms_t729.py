@@ -1,6 +1,6 @@
 """n729 · Forms against the HIG: Gauges, Progress indicators, Rating indicators (round 30 of Forms' own pass).
 Forms on the fake Firebase with a two-page scan drawn for the test (fictional, no names), the t700 consent PDF and a slow or failing database."""
-import base64, os, tempfile
+import asyncio, base64, os, tempfile
 from core import *
 from forms_t700 import forms700, add700, U700, _fx
 
@@ -83,14 +83,24 @@ async def s_t729(br):
        len(set(nums)) >= 5 and nums == sorted(nums) and max(nums) >= 90 and all(int(x[0]) >= 50 for x in seq if x[0] is not None and 'page 2' in x[1]) and any(0 < int(x[0]) < 50 for x in seq if x[0] is not None), seq[:4] + seq[-4:])
     ok('n729: what it finds is the same: ten blanks on two pages', n1 == 10, n1)
     allerrs += errs; await ctx.close()
-    # 2 · Stop
-    ctx, pg, errs = await page729(br); await give(pg, scan); await until(pg, "/Getting|Reading/.test((document.querySelector('#findT')||{}).textContent||'')", 20000)
-    await pg.evaluate("(document.querySelector('[data-act=find-stop]')||{click(){}}).click()"); await pg.wait_for_timeout(1500)
+    # 2 · Stop, pressed the moment the reading starts (a fast computer would otherwise finish first)
+    ctx, pg, errs = await page729(br, "window.__stops=0;new MutationObserver(()=>{const t=document.querySelector('#findT'),b=document.querySelector('[data-act=find-stop]');if(b&&t&&!window.__stops&&/Getting the|Reading/.test(t.textContent)){window.__stops=1;b.click()}}).observe(document,{subtree:true,childList:true,characterData:true});")
+    await give(pg, scan); await until(pg, "window.__stops===1", 20000); await pg.wait_for_timeout(1500)
     s1 = await pg.evaluate("({go:!!document.querySelector('#findT'),n:document.querySelectorAll('.bitem').length,on:document.activeElement.dataset.act,btn:(document.querySelector('[data-act=find]')||{}).textContent,say:(document.querySelector('.rev p')||{}).textContent,err:document.querySelectorAll('.toast.err,.mtoast.err').length})")
     await pg.evaluate("document.querySelector('[data-act=back]').click()"); await pg.wait_for_timeout(900); await pg.evaluate("document.querySelector('.tile').click()"); await pg.wait_for_timeout(1500)
     s2 = await pg.evaluate("[!!document.querySelector('.map'),!!document.querySelector('#findT')]"); allerrs += errs; await ctx.close()
     ok('n729: Stop ends it at once, leaves Find the boxes ready, says nothing went wrong, and it doesn\'t start again by itself',
        not s1['go'] and s1['n'] == 0 and s1['on'] == 'find' and s1['btn'] == 'Find the boxes' and 'didn’t find' not in (s1['say'] or '') and s1['err'] == 0 and s2 == [True, False], (s1, s2))
+    # 2b · Stop, pressed while the finder itself is still on its way
+    ctx, pg, errs = await page729(br); go = asyncio.Event()
+    async def late(route):
+        r = await route.fetch(); t = await r.text(); await go.wait()
+        await route.fulfill(response=r, body=t + ";(()=>{const s=PvxFind.scan;PvxFind.scan=function(){window.__scans=(window.__scans||0)+1;return s.apply(this,arguments)}})();")
+    await pg.route('**/pvx-find.js*', late); await give(pg, scan); await until(pg, "!!document.querySelector('[data-act=find-stop]')", 20000)
+    await pg.evaluate("document.querySelector('[data-act=find-stop]').click()"); go.set(); await until(pg, "!!window.PvxFind", 8000); await pg.wait_for_timeout(700)
+    s3 = await pg.evaluate("[!!window.PvxFind,window.__scans||0,document.querySelectorAll('.bitem').length,(document.querySelector('[data-act=find]')||{}).textContent,document.querySelectorAll('.toast.err,.mtoast.err').length]")
+    await pg.evaluate("document.querySelector('[data-act=find]').click()"); await until(pg, "document.querySelectorAll('.bitem').length>0", 60000); s4 = await pg.evaluate("[window.__scans||0,document.querySelectorAll('.bitem').length]"); allerrs += errs; await ctx.close()
+    ok('n729: Stop pressed before the finder has arrived holds too: no scan starts, and Find the boxes then works', s3 == [True, 0, 0, 'Find the boxes', 0] and s4 == [1, 10], (s3, s4))
     # 3 · Signed: a failure isn't an empty list
     ctx, pg, errs = await page729(br, "window.__slowMs=900;window.__hold='visit_docs';", hash='#signed', wait=False)
     await until(pg, "!!document.querySelector('.nothing,.slowly')", 8000); g1 = await pg.evaluate("[document.querySelector('main').innerText,document.querySelectorAll('main .spin').length]")
