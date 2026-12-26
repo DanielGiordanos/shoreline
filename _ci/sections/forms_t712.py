@@ -39,8 +39,8 @@ async def s_t712(br):
     ok('n712: search fields show a Search key and leave words as typed (no capitals, autocorrect or spelling); the form\'s name says Done',
        at['fsearch'] == ['search', 'off', 'false', None] and at['bq'] == ['search', 'off', 'false', None] and at['tname'][0] == 'done', at)
     present = {k: v for k, v in fl.items() if v}
-    ok('n712: a box\'s wording says Done, and the Spanish wording is marked Spanish so spelling and VoiceOver use Spanish',
-       present and all(v[0] == 'done' for v in present.values()) and (fl['blabeles'] is None or fl['blabeles'][3] == 'es'), fl)
+    ok('n712: a box\'s last wording says Done (the ones before it say Next since n728), and the Spanish wording is marked Spanish so spelling and VoiceOver use Spanish',
+       present and list(present.values())[-1][0] == 'done' and all(v[0] in ('done', 'next') for v in present.values()) and (fl['blabeles'] is None or fl['blabeles'][3] == 'es'), fl)
     # 3 · on a touchscreen, Return puts the keyboard away (it did nothing); the search stays
     ctx, pg, errs = await forms700(br, vp=(390, 844), dark=False, touch=True)
     await pg.tap('#fsearch'); await pg.keyboard.type('consent'); await pg.wait_for_timeout(200); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(300)

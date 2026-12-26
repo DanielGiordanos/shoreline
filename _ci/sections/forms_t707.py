@@ -41,8 +41,8 @@ async def s_t707(br):
     await pg.wait_for_timeout(2000)
     b = await pg.evaluate("({ph:document.querySelectorAll('.tile.ph707').length,slots:document.querySelectorAll('.slot').length})")
     allerrs += errs; await ctx.close()
-    ok('n707: while the forms load, the library shows at once with placeholder tiles, says "Loading forms…" and Add a form… works; then the forms take their place (it showed "Loading…" until everything had arrived)',
-       a['add'] and a['ph'] == 3 and a['busy'] and a['slots'] == 0 and a['status'] == 'Loading forms…' and b['ph'] == 0 and b['slots'] > 0, (a, b))
+    ok('n707: while the forms load, the library shows at once with placeholder tiles, says "Getting your forms…" (since n729) and Add a form… works; then the forms take their place (it showed "Loading…" until everything had arrived)',
+       a['add'] and a['ph'] == 3 and a['busy'] and a['slots'] == 0 and a['status'] == 'Getting your forms…' and b['ph'] == 0 and b['slots'] > 0, (a, b))
     # 3 · the forms can't load: said in place, with Try again, instead of an empty library that offers to add everything again
     ctx, pg, errs = await page707(br, FAILONCE); await pg.goto(url); await pg.wait_for_timeout(800)
     f1 = await pg.evaluate("({txt:(document.querySelector('main [role=alert]')||{}).textContent||'',slots:document.querySelectorAll('.slot').length,retry:!!document.querySelector('[data-act=retry-list]')})")
@@ -68,7 +68,7 @@ async def s_t707(br):
     await pg.reload(); await until(pg, "!!document.querySelector('main h1')", 8000); await pg.wait_for_timeout(2500)
     sg = await pg.evaluate("document.querySelector('main h1').textContent")
     allerrs += errs; await ctx.close()
-    ok('n707: a form\'s page says "Loading the PDF…" until its PDF arrives, then the page replaces it (a blank page with boxes looked finished)', 'Loading the PDF' in wait and gone, (wait, gone))
+    ok('n707: a form\'s page says "Getting the PDF…" (since n729) until its PDF arrives, then the page replaces it (a blank page with boxes looked finished)', 'Getting the PDF' in wait and gone, (wait, gone))
     ok('n707: reloading comes back to where people were: the same form with the same box selected at the same zoom, and Signed stays Signed (the box and zoom were lost, and Signed went back to the library)',
        before['box'] and after == before and before['z'] == '125%' and sg == 'Signed', (before, after, sg))
     # 6 · sign-in: why there's an account, that it's working, and what went wrong
