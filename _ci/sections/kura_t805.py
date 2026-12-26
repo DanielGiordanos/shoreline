@@ -4,6 +4,7 @@ Same setup as t800 to t804: Kura's own engine on the fake Firebase (fixtures/kur
 (fixtures/kura_seed.json) and synthetic files made in the page. Never the real workspace; nothing is imported or read."""
 import json, os, asyncio, re
 from core import *
+from kura_clock import kura_clock
 
 K_FAKE = open(os.path.join(HERE, 'kura_fake.js')).read()
 K_SEED = open(os.path.join(HERE, 'kura_seed.json')).read()
@@ -22,7 +23,7 @@ async def k805(br, device='mac', hash='#overview', textpx=None, theme='light'):
         if u.startswith(f'http://127.0.0.1:{PORT}/'): await r.continue_()
         elif u.startswith('https://www.gstatic.com/'): await r.fulfill(status=200, content_type='application/javascript', body='')
         else: await r.fulfill(status=204, body='')
-    await ctx.route('**/*', route)
+    await ctx.route('**/*', route); await kura_clock(ctx)
     pg = await ctx.new_page(); errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     if textpx:
