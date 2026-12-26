@@ -4,7 +4,8 @@
    Everything runs in this browser: no page image or word leaves it, and nothing here is saved.
 
    window.PvxFind
-     .scan(bytes, o)  → Promise<{pages:[Page], ocr:bool}>   o.progress(text) is told what is happening
+     .scan(bytes, o)  → Promise<{pages:[Page], ocr:bool}>   o.progress(text, part) is told what is happening and how much is done, 0 to 1
+     .stop()          → ends the scan; its promise rejects with {stopped:true}   (PVX-N729)
      .analyze(canvas, scale) → {lines, squares, rects} in canvas pixels (for tests)
    Page = {i, w, h, lines:[{x0,x1,y}], squares:[{x,y,s}], rects:[{x0,x1,y0,y1}], words:[{t,x0,x1,y0,y1}], ocr:bool, rotated:bool}
    in PDF points from the page's bottom-left corner, the same space as a box's rect. PvxForms.boxesFromScan turns it into boxes. */
@@ -110,19 +111,20 @@
       return out;
     });
   }
-  var ocrP = null;
+  var ocrP = null, ocrTick = null, halt = null;
   function loadScript(src) { return new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = function () { bad(new Error('Could not load ' + src)); }; document.head.appendChild(s); }); }
   function ocrWorker() {
     if (ocrP) return ocrP;
     var dir = BASE + 'vendor/ocr/';
     ocrP = (window.Tesseract ? Promise.resolve() : loadScript(dir + 'tesseract.min.js')).then(function () {
-      return window.Tesseract.createWorker('eng', 1, { workerPath: dir + 'worker.min.js', corePath: dir.replace(/\/$/, ''), langPath: dir.replace(/\/$/, ''), workerBlobURL: false, gzip: true });
+      return window.Tesseract.createWorker('eng', 1, { workerPath: dir + 'worker.min.js', corePath: dir.replace(/\/$/, ''), langPath: dir.replace(/\/$/, ''), workerBlobURL: false, gzip: true,
+        logger: function (m) { if (ocrTick && m) ocrTick(m.status === 'recognizing text', +m.progress || 0); } });
     });
     ocrP.catch(function () { ocrP = null; });
     return ocrP;
   }
-  function ocrWords(canvas, S, Hpt) {
-    return ocrWorker().then(function (w) { return w.recognize(canvas, {}, { tsv: true, text: false }); }).then(function (r) {
+  function ocrWords(canvas, S, Hpt, check) {
+    return ocrWorker().then(function (w) { check(); return w.recognize(canvas, {}, { tsv: true, text: false }); }).then(function (r) {
       var out = [];
       String(r && r.data && r.data.tsv || '').split('\n').forEach(function (row) {
         var c = row.split('\t'); if (c.length < 12 || c[0] !== '5') return;
@@ -161,21 +163,30 @@
             words: words };
           tidy(res);
           if (!scanned || o.ocr === false) { c.width = c.height = 0; return res; }
-          if (o.progress) o.progress('Reading the words on page ' + (i + 1) + (o.pages > 1 ? ' of ' + o.pages : '') + '…');
-          return ocrWords(c, S, Hpt).then(function (ws) { res.words = ws; res.ocr = true; tidy(res); c.width = c.height = 0; return res; },
-            function (e) { console.warn('[find] ocr', e); res.ocrFailed = true; c.width = c.height = 0; return res; });
+          var check = o.check || function () {}; check();
+          var where = 'Reading page ' + (i + 1) + (o.pages > 1 ? ' of ' + o.pages : '') + '…', n = o.pages || 1;
+          if (o.progress) o.progress(ocrP ? where : 'Getting the text reader…', (i + 0.2) / n);
+          ocrTick = function (reading, k) { if (o.progress && reading) o.progress(where, (i + 0.2 + 0.8 * k) / n); };
+          return ocrWords(c, S, Hpt, check).then(function (ws) { res.words = ws; res.ocr = true; tidy(res); c.width = c.height = 0; return res; },
+            function (e) { if (e && e.stopped) throw e; console.warn('[find] ocr', e); res.ocrFailed = true; c.width = c.height = 0; return res; });
         });
       });
     });
   }
   function scan(bytes, o) {
     o = o || {};
-    return PvxPdf.ready().then(function () { return PvxPdf.pdfjs(bytes); }).then(function (doc) {
+    var ended = false, stopped = function () { var e = new Error('stopped'); e.stopped = true; return e; };
+    var work = PvxPdf.ready().then(function () { return PvxPdf.pdfjs(bytes); }).then(function (doc) {
       var n = doc.numPages, out = [], ch = Promise.resolve();
-      for (var i = 0; i < n; i++) (function (i) { ch = ch.then(function () { if (o.progress) o.progress('Looking for blanks on page ' + (i + 1) + (n > 1 ? ' of ' + n : '') + '…'); return pageScan(doc, i, { progress: o.progress, pages: n, ocr: o.ocr }); }).then(function (p) { out.push(p); }); })(i);
+      for (var i = 0; i < n; i++) (function (i) { ch = ch.then(function () { if (ended) throw stopped(); if (o.progress) o.progress('Looking at page ' + (i + 1) + (n > 1 ? ' of ' + n : '') + '…', i / n); return pageScan(doc, i, { progress: o.progress, pages: n, ocr: o.ocr, check: function () { if (ended) throw stopped(); } }); }).then(function (p) { out.push(p); }); })(i);
       return ch.then(function () { endOcr(); return { pages: out, ocr: out.some(function (p) { return p.ocr; }), ocrFailed: out.some(function (p) { return p.ocrFailed; }) }; },
-        function (e) { endOcr(); throw e; });
+        function (e) { if (!ended) endOcr(); throw e; });
+    });
+    return new Promise(function (ok, bad) {
+      var mine = halt = function () { ended = true; ocrTick = null; endOcr(); bad(stopped()); };
+      var done = function () { if (halt === mine) halt = null; };
+      work.then(function (r) { done(); ok(r); }, function (e) { done(); bad(e); });
     });
   }
-  window.PvxFind = { scan: scan, analyze: analyze, version: '20261013n' };
+  window.PvxFind = { scan: scan, stop: function () { if (halt) halt(); }, analyze: analyze, version: '20261225a' };
 })();
