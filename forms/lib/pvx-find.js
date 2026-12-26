@@ -123,8 +123,8 @@
     ocrP.catch(function () { ocrP = null; });
     return ocrP;
   }
-  function ocrWords(canvas, S, Hpt) {
-    return ocrWorker().then(function (w) { return w.recognize(canvas, {}, { tsv: true, text: false }); }).then(function (r) {
+  function ocrWords(canvas, S, Hpt, check) {
+    return ocrWorker().then(function (w) { check(); return w.recognize(canvas, {}, { tsv: true, text: false }); }).then(function (r) {
       var out = [];
       String(r && r.data && r.data.tsv || '').split('\n').forEach(function (row) {
         var c = row.split('\t'); if (c.length < 12 || c[0] !== '5') return;
@@ -163,11 +163,12 @@
             words: words };
           tidy(res);
           if (!scanned || o.ocr === false) { c.width = c.height = 0; return res; }
+          var check = o.check || function () {}; check();
           var where = 'Reading page ' + (i + 1) + (o.pages > 1 ? ' of ' + o.pages : '') + '…', n = o.pages || 1;
           if (o.progress) o.progress(ocrP ? where : 'Getting the text reader…', (i + 0.2) / n);
           ocrTick = function (reading, k) { if (o.progress && reading) o.progress(where, (i + 0.2 + 0.8 * k) / n); };
-          return ocrWords(c, S, Hpt).then(function (ws) { res.words = ws; res.ocr = true; tidy(res); c.width = c.height = 0; return res; },
-            function (e) { console.warn('[find] ocr', e); res.ocrFailed = true; c.width = c.height = 0; return res; });
+          return ocrWords(c, S, Hpt, check).then(function (ws) { res.words = ws; res.ocr = true; tidy(res); c.width = c.height = 0; return res; },
+            function (e) { if (e && e.stopped) throw e; console.warn('[find] ocr', e); res.ocrFailed = true; c.width = c.height = 0; return res; });
         });
       });
     });
@@ -177,7 +178,7 @@
     var ended = false, stopped = function () { var e = new Error('stopped'); e.stopped = true; return e; };
     var work = PvxPdf.ready().then(function () { return PvxPdf.pdfjs(bytes); }).then(function (doc) {
       var n = doc.numPages, out = [], ch = Promise.resolve();
-      for (var i = 0; i < n; i++) (function (i) { ch = ch.then(function () { if (ended) throw stopped(); if (o.progress) o.progress('Looking at page ' + (i + 1) + (n > 1 ? ' of ' + n : '') + '…', i / n); return pageScan(doc, i, { progress: o.progress, pages: n, ocr: o.ocr }); }).then(function (p) { out.push(p); }); })(i);
+      for (var i = 0; i < n; i++) (function (i) { ch = ch.then(function () { if (ended) throw stopped(); if (o.progress) o.progress('Looking at page ' + (i + 1) + (n > 1 ? ' of ' + n : '') + '…', i / n); return pageScan(doc, i, { progress: o.progress, pages: n, ocr: o.ocr, check: function () { if (ended) throw stopped(); } }); }).then(function (p) { out.push(p); }); })(i);
       return ch.then(function () { endOcr(); return { pages: out, ocr: out.some(function (p) { return p.ocr; }), ocrFailed: out.some(function (p) { return p.ocrFailed; }) }; },
         function (e) { if (!ended) endOcr(); throw e; });
     });
