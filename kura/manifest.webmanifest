@@ -1,15 +1,84 @@
 {
   "name": "Kura by Pravix",
   "short_name": "Kura",
-  "description": "Hospital inventory for VCA Shoreline.",
+  "description": "Hospital inventory by Pravix: what’s on the shelf, what’s low and what to order.",
   "id": "./",
-  "start_url": "./#overview",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#0D1730",
+  "background_color": "#F2F4F8",
+  "theme_color": "#FFFFFF",
   "icons": [
-    { "src": "icons/kura-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/kura-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
-  ]
+    {
+      "src": "icons/kura-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/kura-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Find an item",
+      "short_name": "Find",
+      "description": "Search items, places, vendors and kits",
+      "url": "./#find",
+      "icons": [
+        {
+          "src": "icons/sc-find.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Scan a barcode",
+      "short_name": "Scan",
+      "description": "Find an item or record stock by its barcode",
+      "url": "./#scan",
+      "icons": [
+        {
+          "src": "icons/sc-scan.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Record movement",
+      "short_name": "Record",
+      "description": "Use, add or move stock",
+      "url": "./#record",
+      "icons": [
+        {
+          "src": "icons/sc-record.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "What to order",
+      "short_name": "Order",
+      "description": "What’s at or below its reorder level",
+      "url": "./#replenish",
+      "icons": [
+        {
+          "src": "icons/sc-order.png",
+          "sizes": "96x96",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "launch_handler": {
+    "client_mode": [
+      "focus-existing",
+      "auto"
+    ]
+  }
 }

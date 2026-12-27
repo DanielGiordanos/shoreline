@@ -584,3 +584,564 @@ td .kq-u { font-size: .86em; }
 [data-product="kura"] .kura-alert .pv-dialog-head .pv-icon-button { display: none; }
 .kura-alert-actions { display: flex; gap: .5rem; justify-content: center; }
 .kura-alert-actions .pv-button { flex: 1; }
+
+/* ===== PVX-N800 — Kura's own HIG pass, round 1: Design principles, Accessibility, App icons ===== */
+/* Text reads at 4.5 : 1 or more. Light: the quiet ink (sidebar group headings, the iPhone tab bar's labels, table headings)
+   and an item's field labels were 3.3–4.4 : 1. */
+:root[data-product="kura"]:not([data-theme="dark"]) { --kura-ink-4: #626A80; --f-label: #5B6376; }
+[data-product="kura"]:not([data-theme="dark"]) .pv-badge[data-tone="critical"] { color: #B3141A; }
+/* Insights' quiet words on its panels (12 each, Order, Central Supply in dark) were 4.26–4.49 : 1. */
+[data-product="kura"] .ins-detail, [data-product="kura"] .insights { --ins-detail-muted: rgba(255,255,255,.7); }
+[data-product="kura"] :is(.ins-cur, .ins-row-name small) { opacity: .8; }
+/* Dark: the main button is dark ink on a flat #38BDD2 (Brand Identity §3). White on the bright cyan was 2.24 : 1. */
+:root[data-product="kura"][data-theme="dark"] { --f-primary: #38BDD2; --f-primary-ink: #03242C; }
+[data-product="kura"][data-theme="dark"] :is(.pv-button--primary, .ovx-primary, .ovx-cta) { background: #38BDD2; color: #03242C !important; }
+[data-product="kura"][data-theme="dark"] :is(.pv-button--primary, .ovx-primary, .ovx-cta) svg { color: currentColor; }
+/* A visible focus ring on every field the keyboard reaches (the inventory's filters had none). */
+[data-product="kura"] select:focus-visible { outline: 3px solid var(--pravix-focus); outline-offset: 2px; }
+/* The Overview's area map: each cell answers 28 pt around it with a mouse (cells 8 pt apart across, 12 down, so the areas
+   don't overlap); the cells keep their size. */
+[data-product="kura"] .ovx-cell { position: relative; }
+[data-product="kura"] .ovx-minimap-grid { gap: 12px 8px; }
+[data-product="kura"] .ovx-cell::after { content: ""; position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; transform: translate(-50%, -50%); }
+/* Touch: 44 × 44 pt (the iPad sidebar was 38, a sheet's Close 44 × 32, Insights' round buttons and tabs 40, the area arrows 40). */
+@media (pointer: coarse) {
+  [data-product="kura"] .kura-nav .pv-sidebar-item { min-height: 44px; }
+  [data-product="kura"] .pv-dialog-head .pv-button[aria-label^="Close"] { width: 44px; height: 44px; min-height: 44px; }
+  [data-product="kura"] :is(.ins-round, .ovx-round) { width: 44px; height: 44px; min-width: 44px; }
+  [data-product="kura"] .ins-notch-tab { height: auto; min-height: 44px; }
+  [data-product="kura"] :is(.ins-go, .ovx-scene-title) { min-height: 44px; height: auto; }
+  [data-product="kura"] .ins-detail .ins-go { min-height: 44px; }
+  [data-product="kura"] .ovx-link { min-height: 44px; display: inline-flex; align-items: center; }
+}
+/* Larger text: what was set in pixels follows the person's text size. */
+[data-product="kura"] .pv-tab { font-size: .8125rem; }
+[data-product="kura"] :is(.pv-table thead th, .pv-metric-label, .detail-list dt, .kit-facts dt, .readable dt) { font-size: .6875rem; }
+[data-product="kura"] :is(.detail-list dd, .kit-facts dd, .choice-card-title) { font-size: .875rem; }
+[data-product="kura"] .pv-dialog .pv-metric-value { font-size: 1.25rem; }
+/* Larger text on a narrow screen (up to 200 %): the content grows; the header and the tab bar stay within the width, as
+   an iPhone's own bars do. Rows of buttons wrap rather than spill out of their pills. */
+@media (max-width: 48rem) {
+  [data-product="kura"] .pv-button { min-width: min-content; }
+  [data-product="kura"] :is(.pv-page-header-actions, .pv-toolbar) > .pv-button { flex: 1 1 auto; white-space: normal; }
+  [data-product="kura"] :is(.pv-search, .pv-search .pv-input, .pv-field, .pv-select, .pv-input) { min-width: 0; max-width: 100%; }
+  [data-product="kura"] .kura-header { min-width: 0; gap: 6px; flex-wrap: wrap; height: auto; min-height: min(var(--pv-header-height), 76px); row-gap: 6px; }
+  [data-product="kura"] .header-actions { margin-left: auto; }
+  [data-product="kura"] .kura-brand img { width: min(2rem, 32px); height: min(2rem, 32px); }
+  [data-product="kura"] .kura-wordmark { font-size: min(var(--pv-type-title), 20px); }
+  [data-product="kura"] .header-actions { gap: 6px; flex: none; }
+  [data-product="kura"] .kura-theme-toggle, [data-product="kura"] .kura-theme-toggle img { width: 72px; height: 44px; }
+  [data-product="kura"] .kura-search-trigger { height: 44px; width: 44px; padding: 0; justify-content: center; }
+  [data-product="kura"] .kura-search-trigger svg { width: 18px; height: 18px; }
+  [data-product="kura"] .kura-tab { font-size: min(.6875rem, 12px); min-height: min(3rem, 52px); }
+  [data-product="kura"] .kura-tab-icon { width: min(2.75rem, 48px); height: min(1.75rem, 30px); }
+  [data-product="kura"] .kura-tab svg { width: min(1.3rem, 24px); height: min(1.3rem, 24px); }
+  [data-product="kura"] .kura-tab.is-primary .kura-tab-icon { width: min(3rem, 52px); height: min(2rem, 34px); }
+}
+@media (max-width: 48rem) {
+  [data-product="kura"] .kura-header { padding-inline: min(var(--pv-space-4), 16px); }
+  [data-product="kura"] .kura-brand { gap: 8px; flex: none; }
+  [data-product="kura"] .ovx-headline { flex-wrap: wrap; max-width: 100%; border-radius: 1.5rem; }
+  [data-product="kura"] .ovx-headline-text { min-width: 0; flex: 1 1 10rem; }
+  [data-product="kura"] :is(.ovx-primary, .ovx-cta) { height: auto; min-height: 3.25rem; white-space: normal; max-width: 100%; }
+  [data-product="kura"] :is(h1, h2, h3) { overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
+  [data-product="kura"] .kura-main .pv-page-header h1 { font-size: min(1.875rem, 44px); }
+  [data-product="kura"] .pv-button { white-space: normal; max-width: 100%; }
+  [data-product="kura"] :is(.ovx-actions, .ovx-card-head, .brief-head, .kura-device, .pv-metric-head, .ins-notch, .pv-card-head) { flex-wrap: wrap; max-width: 100%; }
+  [data-product="kura"] .ovx-actions .ovx-primary { flex: 1 1 auto; }
+  [data-product="kura"] .ovx-card-head h2 { white-space: normal; min-width: 0; flex: 1 1 8rem; }
+  [data-product="kura"] :is(.brief-grid, .ins-board-body) { grid-template-columns: minmax(0, 1fr); }
+  [data-product="kura"] .kura-device-select { min-width: 0; width: 100%; }
+  [data-product="kura"] :is(.ins-notch-tab, .pv-badge) { white-space: normal; height: auto; }
+  [data-product="kura"] .ins-list { min-width: 0; }
+  [data-product="kura"] :is(.ovx-blocks, .ovx-zone-head) { flex-wrap: wrap; }
+  [data-product="kura"] .ins-detail-top { grid-template-columns: minmax(0, 1fr) auto; }
+  [data-product="kura"] :is(.pv-metric-head > *, .pv-metric-label) { min-width: 0; overflow-wrap: break-word; }
+  [data-product="kura"] .ovx-zone { flex-wrap: wrap; }
+  [data-product="kura"] .ovx-zone-body { flex: 1 1 12rem; }
+  [data-product="kura"] .ins-totals { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); }
+  [data-product="kura"] .ins-totals-actions { flex-wrap: wrap; justify-content: flex-start; min-width: 0; }
+  [data-product="kura"] .ovx-summary-row { flex-wrap: wrap; }
+  [data-product="kura"] .ovx-summary-row .ovx-big { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  /* the page title that settles into the header once scrolled sat on top of Sign out on an iPhone: there's no room for it,
+     and the tab bar already says where you are */
+  [data-product="kura"] .kura-header-title { display: none; }
+}
+
+/* ───────── PVX-N801 · Kura against Apple's HIG: Branding, Color, Dark Mode (round 2 of Kura's own pass) ─────────
+   Web layer only. Light stays Kura's cobalt on white, dark the suite's navy and cyan (n102, §3).
+   1. Increase Contrast (prefers-contrast: more) had no answer: Kura's quiet words, statuses and tabs stayed at
+      4.6–6.9 : 1 and fields and buttons had no edge (1.0–1.4 : 1). Apple: give every custom colour an increased-contrast
+      variant; the suite's rule is 7 : 1 for small text (n257, n430, n541, n601).
+   2. Insights' "Find an item" was lighter than every other field's hint: 2.58 : 1 in light, 3.49 in dark.
+   3. An alert's words were all in its tone, so an info note read in the same cobalt as a link or a button. The tone
+      stays on the icon, the title and the panel; the sentence is in the text colour.
+   4. The Overview's area map said each area's state by colour alone. A low area now carries a bar and an area that
+      needs stock an "!", as well as its colour (its name says it too, in overview.js). */
+
+/* 2 · field hints read like the other fields' */
+[data-product="kura"] .ins-field::placeholder { color: var(--ins-muted); opacity: 1; }
+
+/* 3 · an alert: the tone on the icon, title and panel; the sentence in the text colour */
+[data-product="kura"] .pv-alert p { color: var(--pravix-text-primary); }
+
+/* 4 · the area map: a shape as well as a colour */
+[data-product="kura"] .ovx-cell[data-tone="warning"]::before,
+[data-product="kura"] .ovx-cell[data-tone="critical"]::before { position: absolute; inset: 0; display: grid; place-items: center; font: 800 .6875rem/1 var(--pv-font); pointer-events: none; }
+[data-product="kura"] .ovx-cell[data-tone="warning"]::before { content: ""; inset: auto 30% calc(50% - 1px); height: 2px; border-radius: 1px; background: #3D2A00; }
+[data-product="kura"] .ovx-cell[data-tone="critical"]::before { content: "!"; color: #FFFFFF; }
+:root[data-product="kura"][data-theme="dark"] .ovx-cell[data-tone="critical"]::before { color: #2A0708; }
+
+/* 4b · an amber cell keeps a 3 : 1 edge on the white card (amber alone is 1.9 : 1) */
+:root[data-product="kura"]:not([data-theme="dark"]) .ovx-cell[data-tone="warning"] { border: 1px solid #8A6100; }
+
+/* 1 · Increase Contrast. The selectors carry html: so they outrank Insights' own palette, which loads after this file. */
+@media (prefers-contrast: more) {
+  html:root[data-product="kura"]:not([data-theme="dark"]) {
+    --pravix-text-secondary: #2E3447; --pravix-text-muted: #454C61; --kura-ink-4: #454C61; --f-label: #454C61;
+    --pravix-control-border: #5E6578; --pravix-border: rgba(30,45,90,.32); --pravix-border-subtle: rgba(30,45,90,.24);
+    --pravix-success: #0E5132; --pravix-warning: #5C3F00; --pravix-critical: #861A1F; --pravix-info: #1B3478;
+    --pravix-neutral: #2E3447; --pravix-selected-ink: #1B3478; --pravix-focus: #1B3478;
+    --product-accent: #1B3478; --product-accent-text-light: #1B3478; --pravix-accent-text: #1B3478; --kura-accent-hover: #23439C;
+    --f-seg-ink: #3F4352; --f-seg-hover-ink: #1B2033; --f-seg-on-ink: #1B2033; --f-ghost-ink: #1B2033; --f-hair: rgba(30,45,90,.32); --f-border: rgba(30,45,90,.4);
+    --ovx-ink-2: #2E3447; --ovx-ink-3: #454C61; --ovx-blue: #1B3478; --ovx-amber-ink: #5C3F00; --ovx-red-ink: #861A1F; --ovx-line: rgba(30,45,90,.32);
+    --ins-ink-2: #2E3447; --ins-muted: #454C61; --ins-faint: #454C61; --ins-accent: #1B3478; --ins-chip-ink: #1B3478;
+    --ins-waste: #7E3510; --ins-low: #861A1F; --ins-detail-muted: rgba(255,255,255,.88); --ins-card-line: rgba(30,45,90,.32); --ins-row-line: rgba(30,45,90,.28);
+    --kura-ic-edge: #5E6578;
+  }
+  html:root[data-product="kura"][data-theme="dark"] {
+    --pravix-text-secondary: #C9D9E7; --pravix-text-muted: #BACCDD; --kura-ink-4: #BACCDD; --f-label: #BACCDD;
+    --pravix-control-border: #8FA4BC; --pravix-border: #4A6280; --pravix-border-subtle: #3A506C;
+    --pravix-success: #9BE8BF; --pravix-warning: #F6DD8F; --pravix-critical: #FFC2BF; --pravix-info: #9BE3EE;
+    --pravix-neutral: #D3E0EC; --pravix-selected-ink: #9BE3EE; --pravix-focus: #9BE3EE;
+    --product-accent: #67D2E2; --product-accent-text-dark: #9BE3EE; --pravix-accent-text: #9BE3EE; --kura-accent-hover: #9BE3EE;
+    --f-seg-ink: rgba(255,255,255,.86); --f-seg-hover-ink: #FFFFFF; --f-seg-on-ink: #9BE3EE; --f-ghost-ink: #D8E8F4; --f-hair: #4A6280; --f-border: #4A6280;
+    --ovx-ink-2: #C9D9E7; --ovx-ink-3: #BACCDD; --ovx-blue: #67D2E2; --ovx-amber-ink: #F6DD8F; --ovx-red-ink: #FFC2BF; --ovx-line: #4A6280;
+    --ins-ink-2: #D3E0EC; --ins-muted: #BACCDD; --ins-faint: #BACCDD; --ins-accent: #67D2E2; --ins-chip-ink: #9BE3EE;
+    --ins-waste: #F5B98A; --ins-low: #FFB3B6; --ins-card-line: #4A6280; --ins-detail-muted: rgba(255,255,255,.88);
+    --kura-ic-edge: #8FA4BC;
+  }
+  /* Insights' light board in dark keeps dark words and dark edges; its dark panels keep light ones */
+  :root[data-product="kura"][data-theme="dark"] .ins-board { --ins-muted: #2E3447; --ins-faint: #2E3447; --ins-ink-2: #1B2033; --ins-row-line: rgba(19,30,52,.34); --kura-ic-edge: #4A5570; }
+  :root[data-product="kura"]:not([data-theme="dark"]) :is(.ins-detail, .ins-row.is-on),
+  :root[data-product="kura"][data-theme="dark"] .ins-board :is(.ins-detail, .ins-row.is-on) { --kura-ic-edge: #8FA4BC; }
+  :root[data-product="kura"][data-theme="dark"] .ins-board .ins-notch-tab { --kura-ic-edge: #8FA4BC; }
+  :root[data-product="kura"][data-theme="dark"] .ins-board .ins-notch-tab.is-on { --kura-ic-edge: #03242C; }
+  /* words Insights faded with opacity, and its footnote and Kura's critical badge (n800), at 7 : 1 */
+  [data-product="kura"] :is(.ins-cell-sub, .ins-tab-name, .ins-tab.is-on .ins-tab-name) { opacity: 1; }
+  html:root[data-product="kura"]:not([data-theme="dark"]) .kura-main[data-page="insights"] .ins-foot { color: var(--ins-muted); }
+  [data-product="kura"]:not([data-theme="dark"]) .pv-badge[data-tone="critical"] { color: #861A1F; }
+  /* status badges in Insights at 7 : 1 */
+  [data-product="kura"] .ins-badge { --tx: #7A1B1F; } [data-product="kura"] .ins-badge.is-waste { --tx: #4A3409; }
+  [data-product="kura"] .ins-badge.is-use { --tx: #12283A; } [data-product="kura"] .ins-badge.is-idle { --tx: #2A3043; }
+  [data-product="kura"] :is(.ins-row.is-on, .ins-detail) .ins-badge { --tx: #FFB3AE; } [data-product="kura"] :is(.ins-row.is-on, .ins-detail) .ins-badge.is-waste { --tx: #F8D894; }
+  [data-product="kura"] :is(.ins-row.is-on, .ins-detail) .ins-badge.is-use { --tx: #C3E0F4; } [data-product="kura"] :is(.ins-row.is-on, .ins-detail) .ins-badge.is-idle { --tx: #D3DAE5; }
+  /* fields, buttons, tabs and tiles get an edge you can see */
+  [data-product="kura"] :is(.kura-search-trigger, .kura-logout, .kura-device-select, .kura-theme-toggle, .pv-button:not(.pv-button--primary), .pv-tab, .pv-input, .pv-select, select, textarea,
+    .choice-card, .ovx-round, .ovx-todo-item, .ovx-scene-title, .ovx-zone, .ovx-float, .ins-field, .ins-round, .ins-row, .ins-notch-tab, .ins-tab, .ins-cell, .kl-row:not(.is-static)) { border: 1px solid var(--kura-ic-edge) !important; }
+  [data-product="kura"] :is(.pv-card, .pv-metric, .pv-table-wrap, .ovx-card, .ins-card, .ins-hero) { box-shadow: inset 0 0 0 1px var(--kura-ic-edge); }
+  [data-product="kura"] .kura-nav .pv-sidebar-item[aria-current="page"] { border-color: var(--kura-ic-edge); }
+  /* main buttons: the deeper cobalt in light (11.6 : 1 with white); dark ink on the lighter cyan in dark */
+  :root[data-product="kura"]:not([data-theme="dark"]) :is(.pv-button--primary:not(.ins-go), .ovx-primary, .ovx-cta) { background: #1B3478 !important; color: #FFFFFF !important; }
+  :root[data-product="kura"][data-theme="dark"] :is(.pv-button--primary:not(.ins-go), .ovx-primary, .ovx-cta) { background: #67D2E2 !important; color: #03242C !important; }
+}
+
+/* ───────── PVX-N802 · Kura against Apple's HIG: Icons, Layout, Materials (round 3 of Kura's own pass) ─────────
+   Web layer only. Content stays flat (Brand: glass only on the floating layer).
+   Materials
+   1. Messages were a solid navy block in both looks and the iPhone tab bar a solid white or navy bar. The suite's rule
+      (n226; Directory n502 and n521, Grid n602): the floating layer wears the one glass, solid with Reduce Transparency,
+      Increase Contrast, forced colours, no blur support or a slow device (the shared guard, anesia:v1:blur).
+   2. The scrim was .32 in light and .62 in dark; the suite has one, rgba(8,14,26,.42), and it never blurs.
+   Layout
+   3. An item's drawer was glued to the window's right edge, full height. The suite's drawers float 12 pt from the
+      window's edges with 20 pt corners (n230); on an iPhone it fills the screen inside the safe areas.
+   4. Safe areas: with viewport-fit=cover, the iPhone drawer's header and a sheet's top sat under the sensor housing, and
+      in landscape the header, sidebar and pages ran under it at the side.
+   5. Text-size changes: at large text on a phone, rows kept their columns side by side, so names broke inside words
+      ("Exa-mi-na-tion"), the Expiry tiles split their labels letter by letter, and the alert badge covered its symbol.
+      Insights' value tabs broke "Emergency" inside the word at the default size.
+   Icons
+   6. A few symbols were sized in pixels (the choice cards' symbol and arrow, Insights' arrow), so they didn't grow with
+      the text beside them. */
+
+/* the suite's glass (n226), declared for Kura's look (html data-theme) */
+:root[data-product="kura"] { --pvx-glass-strong: rgba(255,255,255,.86); --pvx-glass-edge: rgba(0,0,0,.06); --pvx-glass-hi: rgba(255,255,255,.7);
+  --pvx-glass-shadow: 0 8px 32px rgba(0,0,0,.10), 0 1px 2px rgba(0,0,0,.06); --pvx-glass-ink: #1D1D1F; --pvx-glass-solid: #FFFFFF;
+  --pvx-glass-blur: blur(12px) saturate(160%); --pvx-warn-ink: #B3261E; --pvx-ok-ink: #176B45; --pvx-scrim: rgba(8,14,26,.42); }
+:root[data-product="kura"][data-theme="dark"] { --pvx-glass-strong: rgba(23,35,56,.86); --pvx-glass-edge: rgba(255,255,255,.08); --pvx-glass-hi: rgba(255,255,255,.08);
+  --pvx-glass-shadow: 0 8px 32px rgba(0,0,0,.45), 0 1px 2px rgba(0,0,0,.3); --pvx-glass-ink: #EEF1F6; --pvx-glass-solid: #172440;
+  --pvx-warn-ink: #FF8A80; --pvx-ok-ink: #73D5A2; }
+
+/* 1 · messages and the iPhone tab bar wear the glass */
+[data-product="kura"] .pv-toast { background: var(--pvx-glass-strong); color: var(--pvx-glass-ink); -webkit-backdrop-filter: var(--pvx-glass-blur); backdrop-filter: var(--pvx-glass-blur);
+  border: 1px solid var(--pvx-glass-edge); box-shadow: inset 0 1px 0 var(--pvx-glass-hi), var(--pvx-glass-shadow); }
+[data-product="kura"] .pv-toast > .pv-icon, [data-product="kura"] .pv-toast > svg { flex: none; color: var(--pravix-accent-text); }
+[data-product="kura"] .pv-toast[data-tone="success"] > .pv-icon, [data-product="kura"] .pv-toast[data-tone="success"] > svg { color: var(--pvx-ok-ink); }
+[data-product="kura"] .pv-toast:is([data-tone="critical"], [data-tone="warning"]) { box-shadow: inset 0 1px 0 var(--pvx-glass-hi), inset 4px 0 0 var(--pvx-warn-ink), var(--pvx-glass-shadow); }
+[data-product="kura"] .pv-toast:is([data-tone="critical"], [data-tone="warning"]) > :is(.pv-icon, svg) { color: var(--pvx-warn-ink); }
+[data-product="kura"] .pv-toast .pv-button { color: inherit; }
+[data-product="kura"] .pv-toast .toast-undo { color: var(--pravix-accent-text); background: var(--kura-fill); }
+[data-product="kura"] .pv-toast .toast-undo:hover:not(:disabled) { background: var(--pravix-selected); }
+@media (max-width: 48rem) {
+  [data-product="kura"] .kura-tabbar { background: var(--pvx-glass-strong); -webkit-backdrop-filter: var(--pvx-glass-blur); backdrop-filter: var(--pvx-glass-blur);
+    box-shadow: inset 0 1px 0 var(--pvx-glass-hi), 0 -1px 0 var(--pvx-glass-edge), 0 -8px 24px rgba(30,45,90,.05); }
+}
+/* solid when the person asks for it, or the device can't keep up */
+html.pvx-noblur[data-product="kura"] :is(.pv-toast, .kura-tabbar) { background: var(--pvx-glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { [data-product="kura"] :is(.pv-toast, .kura-tabbar) { background: var(--pvx-glass-solid); } }
+@media (prefers-reduced-transparency: reduce) { [data-product="kura"] :is(.pv-toast, .kura-tabbar) { background: var(--pvx-glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@media (prefers-contrast: more) { [data-product="kura"] :is(.pv-toast, .kura-tabbar) { background: var(--pvx-glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--kura-ic-edge, #5E6578); } }
+@media (forced-colors: active) { [data-product="kura"] :is(.pv-toast, .kura-tabbar) { background: Canvas; -webkit-backdrop-filter: none; backdrop-filter: none; border: 1px solid CanvasText; } }
+
+/* 2 · one scrim, a dim and never a blur */
+[data-product="kura"] .pv-dialog::backdrop { background: var(--pvx-scrim); -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-product="kura"] .pv-dialog.is-pushed::backdrop { background: transparent; }
+[data-product="kura"] .kura-scrim { background: var(--pvx-scrim); }
+
+/* 3 · the drawer floats on a Mac and an iPad */
+@media (min-width: 48.0625rem) {
+  [data-product="kura"] .pv-drawer { margin: 12px max(12px, env(safe-area-inset-right)) 12px auto; height: calc(100dvh - 24px); max-height: calc(100dvh - 24px);
+    width: min(var(--pv-drawer-width), calc(100% - 24px)); border-radius: 20px; border: 1px solid var(--pravix-border-subtle); }
+  [data-product="kura"][data-theme="dark"] .pv-drawer { border: 1px solid rgba(77,200,224,.10); }
+}
+
+/* 4 · safe areas: the phone's drawer and sheets, and the sides in landscape */
+@media (max-width: 48rem) {
+  [data-product="kura"] .pv-drawer { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  [data-product="kura"] .pv-dialog:not(.pv-drawer) { max-height: calc(100dvh - 1rem - 2 * max(env(safe-area-inset-top), env(safe-area-inset-bottom))); }
+}
+[data-product="kura"] .kura-header { padding-left: max(var(--pv-space-6), env(safe-area-inset-left)); padding-right: max(var(--pv-space-6), env(safe-area-inset-right)); }
+[data-product="kura"] .kura-rail { padding-left: max(var(--pv-space-3), env(safe-area-inset-left)); }
+[data-product="kura"] .kura-main { padding-right: max(var(--pv-space-8), env(safe-area-inset-right)); }
+@media (max-width: 70rem) { [data-product="kura"] .kura-main { padding-right: max(var(--pv-space-6), env(safe-area-inset-right)); } }
+@media (max-width: 48rem) {
+  [data-product="kura"] .kura-header { padding-left: max(min(var(--pv-space-4), 16px), env(safe-area-inset-left)); padding-right: max(min(var(--pv-space-4), 16px), env(safe-area-inset-right)); }
+  [data-product="kura"] .kura-main { padding-left: max(var(--pv-space-4), env(safe-area-inset-left)); padding-right: max(var(--pv-space-4), env(safe-area-inset-right)); }
+  [data-product="kura"] .kura-tabbar { padding-left: max(.5rem, env(safe-area-inset-left)); padding-right: max(.5rem, env(safe-area-inset-right)); }
+  [data-product="kura"] .pv-toast-region { max-width: calc(100% - 2rem - env(safe-area-inset-left) - env(safe-area-inset-right)); }
+}
+
+/* 5 · text-size changes: never break inside a word; at large text on a phone, side-by-side becomes stacked */
+[data-product="kura"] .ins-tab { min-width: min-content; }
+[data-product="kura"] .ins-list > .ins-row { flex: none; }   /* rows never squeeze below their words in the scrolling list */
+[data-product="kura"] .ins-tab-name { overflow-wrap: normal; word-break: normal; }
+@media (max-width: 48rem) {
+  [data-product="kura"] .metrics { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
+  [data-product="kura"] .ovx-badge { min-width: min(1.25rem, 22px); height: min(1.25rem, 22px); font-size: min(.6875rem, 13px); padding: 0 min(.3rem, 5px); }
+  [data-product="kura"] .ovx-round svg { width: min(1.35rem, 22px); height: min(1.35rem, 22px); }
+}
+/* 18 rem: a phone (390 pt) at about 135 % text or more, or a narrow phone (320 pt) at about 110 % */
+@media (max-width: 18rem) {
+  [data-product="kura"] :is(.kl-title, .ovx-prod, .pv-metric-label) { overflow-wrap: normal; hyphens: manual; }
+  [data-product="kura"] .kl-row { flex-wrap: wrap; row-gap: .35rem; }
+  [data-product="kura"] .kl-main { flex: 1 1 calc(100% - 3rem); }
+  [data-product="kura"] .kl-value { order: 3; flex: 1 1 auto; flex-direction: row; align-items: baseline; gap: .35rem; text-align: left; margin-left: calc(.5rem + .6rem); }
+  [data-product="kura"] .kl-chev { order: 2; }
+  [data-product="kura"] .ovx-tr { grid-template-columns: minmax(0, 1fr); row-gap: .35rem; }
+  [data-product="kura"] .ovx-tr.is-head { display: none; }
+  [data-product="kura"] .ovx-tr > * { justify-self: start; }
+  [data-product="kura"] .ins-row { grid-template-columns: minmax(0, 1fr) auto; border-radius: 1.25rem; }
+  html[data-product="kura"] .ins-row .ins-row-name :is(strong, small) { white-space: normal; overflow-wrap: normal; }   /* outranks n113's :is() rule */
+}
+
+/* 6 · symbols grow with their words */
+[data-product="kura"] .choice-card-icon svg { width: 1.25rem; height: 1.25rem; }
+[data-product="kura"] .choice-card-arrow svg { width: 1rem; height: 1rem; }
+[data-product="kura"] .ins-arrow { width: .875rem; height: .875rem; }
+
+/* ---------- PVX-N803: Kura, HIG round 4 (Motion, Privacy, SF Symbols) ---------- */
+/* Messages fade up as they arrive, in 0.2 s (the suite's entrance: Directory n502, Grid n603). They were simply there. */
+@keyframes kura-toast-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes kura-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes kura-breathe { from { opacity: .25; } to { opacity: .85; } }
+html[data-product="kura"] .pv-toast { animation: kura-toast-in 200ms cubic-bezier(.2,.8,.2,1) both; }
+
+/* The Overview's entrance belongs to opening Kura. Coming back to the Overview, or when it redraws, it's simply there
+   (overview.js sets kura-ovx-settled after the first one; Directory n503 does the same with its cards). */
+html.kura-ovx-settled :is(.ovx-titlerow, .ovx-grid, .ovx-track i) { animation: none; }
+
+/* Reduce Motion: what appears fades in 0.15 s instead of popping in; nothing slides, grows or rises (Grid n603, Anesia n432).
+   The spinner fades in and out instead of standing still, so a slow start never looks stalled (Flow n365, Grid n603). */
+@media (prefers-reduced-motion: reduce) {
+  html[data-product="kura"] .pv-toast { animation: kura-fade-in 150ms ease-out both; }
+  html[data-product="kura"] :is(.pv-dialog, .pv-drawer)[open]:not(.is-covering):not(.kura-ghost) { animation: kura-fade-in 150ms ease-out both; }
+  html[data-product="kura"] .kura-spinner { animation: kura-breathe 1.6s ease-in-out infinite alternate; border-right-color: currentColor; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 48rem) {
+  html[data-product="kura"] .kura-rail.is-visible { animation: kura-fade-in 150ms ease-out both; }
+}
+
+/* ---------- PVX-N804: Kura, HIG round 5 (Typography, Writing, Charting data) ---------- */
+/* SF keeps its own tracking (n229): nothing inherits a tightened body any more, and small text (12.5 pt and under) is never
+   tightened. Display figures and titles keep theirs. */
+html[data-product="kura"] { --pv-tracking-body: normal; }
+html[data-product="kura"] :is(.ins-col-label, .ins-label, .ins-chip, .ins-cur, .ins-cell-sub, .kura-tab-label, .ovx-badge, .pv-badge, .ovx-pill, .ovx-chip) { letter-spacing: normal; }
+
+/* Text under 24 pt sits on the Pravix scale (11 · 12 · 13 · 14 · 15 · 16 · 17 · 20 · 22 · 24): Insights' 11.5 pt labels are 12
+   (the week labels keep 11 on a phone, where eight share the width), a detail tile's value 20 (19.2), the open item's name 22
+   (21.6), Insights' totals and a row's value 17 (18.4, 16.8); the Overview's card titles 20 (18 and 19) and an area's name 17 (18). Display figures
+   (24 pt and up) keep their sizes. Insights' stylesheet loads after look.css, so these carry html[...] to win. */
+html[data-product="kura"] :is(.ins-cell-sub, .ins-totals .ins-label) { font-size: .75rem; }
+@media (min-width: 48.0625rem) { html[data-product="kura"] .ins-col-label { font-size: .75rem; } }
+html[data-product="kura"] .ins-cell-value { font-size: 1.25rem; }
+html[data-product="kura"] .ins-name-line strong { font-size: 1.375rem; }
+html[data-product="kura"] .ins-totals .ins-big { font-size: 1.0625rem; }
+html[data-product="kura"] .ins-row-cash { font-size: 1.0625rem; }
+html[data-product="kura"] .ovx-card-head h2, html[data-product="kura"] .ovx-dist .ovx-card-head h2 { font-size: 1.25rem; }
+html[data-product="kura"] .ovx-zone-name { font-size: 1.0625rem; }
+
+/* The Overview's inventory list: Stock and State have room for what they say, so a quantity never runs into Location
+   ("24 canisteSurgery") and "Out of stock" stays inside the card. Below 100 rem the card is too narrow for five columns,
+   so the SKU (on the Inventory page) gives way and Product and Location keep their words whole. Fixed tracks keep the
+   columns lined up row to row. */
+@media (min-width: 48.0625rem) {
+  html[data-product="kura"] .ovx-tr { grid-template-columns: minmax(0, 1.6fr) 5.75rem minmax(5rem, 1fr) 7rem; gap: .5rem; }
+  html[data-product="kura"] .ovx-tr > :nth-child(1) { display: none; }
+  html[data-product="kura"] .ovx-qty { white-space: normal; overflow-wrap: normal; }
+}
+@media (min-width: 100rem) {
+  html[data-product="kura"] .ovx-tr { grid-template-columns: 4.25rem minmax(0, 1.6fr) 5.75rem minmax(5rem, 1fr) 7rem; }
+  html[data-product="kura"] .ovx-tr > :nth-child(1) { display: revert; }
+}
+
+/* Distribution by state: each percentage has its own room (they ran together, "25%13%", and past the card's edge) */
+html[data-product="kura"] .ovx-blocks { gap: .375rem; }
+html[data-product="kura"] .ovx-block-col { min-width: max-content; }
+html[data-product="kura"] .ovx-block-col + .ovx-block-col { padding-left: .375rem; }
+html[data-product="kura"] .ovx-block-col span { font-size: 1rem; letter-spacing: normal; }
+
+/* Insights' week chart at large text on a phone: the first and last week are named in full, as Grid's chart (n604);
+   the weeks between keep their bars, their buttons and their names for VoiceOver, and the readout above names any week */
+@media (max-width: 18rem) {
+  html[data-product="kura"] .ins-col-label { overflow: visible; text-overflow: clip; display: flex; justify-content: center; }
+  html[data-product="kura"] .ins-col:not(:first-child):not(:last-child) .ins-col-label { visibility: hidden; }
+  html[data-product="kura"] .ins-col:first-child .ins-col-label { justify-content: flex-start; }
+  html[data-product="kura"] .ins-col:last-child .ins-col-label { justify-content: flex-end; }
+  /* the area chips sit side by side, so the next one never covers a name ("ICU" was half hidden under "EM") */
+  html[data-product="kura"] .ins-chip:not(:first-child) { margin-left: .25rem; }
+}
+
+/* ---------- PVX-N805: Kura, HIG round 6 (Collaboration and sharing, Drag and drop, Entering data) ---------- */
+/* a sheet that takes a dropped file is outlined while the file is over it (HIG Drag and drop: show whether a destination
+   can accept it, only while the content is above it); everywhere else the pointer shows that nothing takes it */
+html[data-product="kura"] dialog.kura-drop-ok { outline: 3px dashed var(--pravix-accent); outline-offset: -10px; }
+html[data-product="kura"] dialog.kura-drop-ok::after { content: "Drop to add the file"; position: absolute; left: 50%; top: 50%; translate: -50% -50%; padding: .5rem 1rem; box-shadow: 0 6px 20px rgb(0 0 0 / .18); border-radius: 999px; background: var(--pravix-accent); color: #fff; font-size: .9375rem; font-weight: 600; pointer-events: none; }
+html[data-product="kura"][data-theme="dark"] dialog.kura-drop-ok::after { color: var(--pravix-background); }   /* dark text on the light accent */
+@media (prefers-contrast: more) { html[data-product="kura"] dialog.kura-drop-ok { outline-color: var(--pravix-text-primary); } }
+/* the line under a field that says what to enter (Kura's words, not the browser's bubble) */
+html[data-product="kura"] .pv-field > .pv-error[id$="-check"], html[data-product="kura"] .pv-field > .pv-help[id$="-check"] { margin: 0; }
+
+/* ---------- PVX-N806: Kura, HIG round 7 (Feedback, File management, Going full screen) ---------- */
+/* the rail's "This device is in" box stays inside the rail (it ran 30 pt past it at every width and its menu was cut off) */
+html[data-product="kura"] .rail-context .kura-device { max-width: 100%; box-sizing: border-box; }
+html[data-product="kura"] .rail-context .kura-device-select { min-width: 0; max-width: 100%; text-overflow: ellipsis; }
+
+/* ---------- PVX-N807: Kura, HIG round 8 (Launching, Loading, Managing accounts) ---------- */
+/* opening: the words beside a spinner, and a placeholder shaped like a page (a title, then cards), not four bars */
+html[data-product="kura"] .kura-boot-line { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .75rem; margin: 0 0 1.25rem; color: var(--pravix-text-secondary); font-size: .9375rem; max-width: 44rem; }
+html[data-product="kura"] .kura-boot-line .kura-spinner { color: var(--pravix-accent-text); }
+html[data-product="kura"] .kura-main > .pv-loading > .pv-skeleton:nth-child(1 of .pv-skeleton) { width: min(22rem, 60%); height: 2.25rem; border-radius: 10px; margin-bottom: 1rem; }
+html[data-product="kura"] .kura-main > .pv-loading > .pv-skeleton:not(:nth-child(1 of .pv-skeleton)) { height: 6.5rem; border-radius: 16px; }
+html[data-product="kura"] .kura-boot-line { align-items: flex-start; }
+html[data-product="kura"] .kura-boot-line .kura-spinner { margin-top: .2rem; }
+html[data-product="kura"] .kura-boot-words { flex: 1 1 14rem; min-width: 0; }
+
+/* PVX-N808 (HIG Multitasking): while Kura is in the background the camera is stopped, so its guide rests too. */
+.cam-view.is-paused .cam-sweep { animation-play-state: paused; opacity: 0; }
+.cam-view.is-paused .cam-video { opacity: .35; }
+
+/* PVX-N809 (HIG Offering help): Kura's keyboard shortcuts, one row per task, keys on the left. */
+.kura-keys { display: grid; grid-template-columns: max-content 1fr; gap: .75rem 1.25rem; margin: 0; align-items: baseline; }
+.kura-keys dt { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; margin: 0; white-space: nowrap; color: var(--pravix-text-secondary); font-size: .875rem; }
+.kura-keys dd { margin: 0; }
+.kura-keys kbd { font: 600 .8125rem/1 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; min-width: 1.75rem; padding: .3rem .45rem; border-radius: 6px; text-align: center;
+  border: 1px solid var(--pravix-control-border); background: var(--pravix-surface); color: inherit; }
+.kura-keys-or { font-size: .8125rem; }
+@media (max-width: 30rem) { .kura-keys { grid-template-columns: 1fr; gap: .25rem; } .kura-keys dd { margin-bottom: .75rem; } }
+
+/* PVX-N810 (HIG Printing): what ⌘P prints. On screen the printout doesn't exist; on paper it's dark ink on white whatever
+   the look, in the system font, hairlines instead of boxes, and no buttons, fields, bars or shadows. */
+.kura-printout { display: none; }
+@media print {
+  @page { margin: 14mm 12mm; }
+  :root, html, body { background: #fff !important; color-scheme: light !important; }
+  dialog::backdrop { background: transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .kura-printout *, dialog.kura-print-sheet * { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
+  body > .kura-printout { display: block !important; position: static; padding: 0; margin: 0; }
+  .kura-printout-meta { margin: 0 0 6mm; padding-bottom: 2mm; border-bottom: .3mm solid #888; font-size: 10pt; color: #333 !important; }
+  .kura-printout, .kura-printout *, dialog.printing, dialog.printing * {
+    color: #111 !important; background: transparent !important; box-shadow: none !important; text-shadow: none !important;
+    -webkit-text-fill-color: currentColor !important; border-color: #bbb !important; animation: none !important; transition: none !important; }
+  .kura-printout, dialog.printing { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; font-variant-numeric: tabular-nums; font-size: 10.5pt; }
+  .kura-printout h1 { font-size: 18pt; margin: 0 0 4mm; }
+  .kura-printout table { width: 100%; border-collapse: collapse; }
+  .kura-printout thead { display: table-header-group; }
+  .kura-printout tr { break-inside: avoid; }
+  .kura-printout th, .kura-printout td { border-bottom: .2mm solid #ccc !important; padding: 1.6mm 2mm; text-align: left; vertical-align: top; }
+  .kura-printout svg:not(.print-keep) { display: none !important; }
+  .kura-printout [class*="card"], .kura-printout section { border: 0 !important; border-radius: 0 !important; padding-left: 0 !important; padding-right: 0 !important; break-inside: avoid-page; }
+  dialog.kura-print-sheet .pv-button, dialog.kura-print-sheet .pv-icon-button, dialog.kura-print-sheet input, dialog.kura-print-sheet select,
+  dialog.kura-print-sheet textarea, dialog.kura-print-sheet [role=tablist], dialog.kura-print-sheet .kura-grabber, dialog.kura-print-sheet .kura-back, dialog.kura-print-sheet .item-actions { display: none !important; }
+  dialog.kura-print-sheet .pv-dialog-head { display: block !important; border: 0 !important; padding: 0 0 4mm !important; }
+  dialog.printing { margin: 0 !important; max-height: none !important; }
+  dialog.kura-print-sheet { inset: auto !important; transform: none !important; height: auto !important; overflow: visible !important; border-radius: 0 !important; }
+}
+/* PVX-N810 (HIG Playing haptics): Vibrate in Scan with camera says whether it's on. */
+.cam-vibrate[aria-pressed="false"] { opacity: .7; }
+
+/* PVX-N811 · HIG Searching, Settings, Undo and redo (round 12 of Kura's own pass) */
+/* "Did you mean Sterile gauze?": the names are links that search for them */
+[data-product="kura"] .kura-suggest { margin: var(--pv-space-2) 0 0; color: var(--pravix-text-secondary); }
+[data-product="kura"] .kura-suggest .kura-suggest-name { display: inline; min-width: 0; font-weight: var(--pv-weight-semibold); }
+[data-product="kura"] .kura-search-hint + .kura-search-hint.kura-suggest { padding-top: 0; margin-top: -.25rem; }
+@media (pointer: coarse) { [data-product="kura"] .kura-suggest .kura-suggest-name { display: inline-block; min-height: 44px; } }
+[data-product="kura"] .pv-empty .kura-suggest, [data-product="kura"] .empty-state .kura-suggest { margin-top: var(--pv-space-3); }
+/* An undone or redone movement's item: an outline for a moment, so it's clear what changed (no motion, so Reduce Motion keeps it) */
+[data-product="kura"] .kura-changed { outline: 2px solid var(--pravix-accent-text); outline-offset: -2px; }
+@media (forced-colors: active) { [data-product="kura"] .kura-changed { outline-color: Highlight; } }
+
+/* PVX-N812 · HIG Charts, Image views, Text views (round 13 of Kura's own pass) */
+/* Insights' week chart: a key, shown when a week has waste (the bars already differ by pattern, not only colour) */
+html[data-product="kura"] .ins-legend { display: flex; align-items: center; gap: .4rem .9rem; flex-wrap: wrap; margin: .6rem 0 0; font-size: .75rem; color: var(--ins-muted); }
+html[data-product="kura"] .ins-legend span { display: inline-flex; align-items: center; gap: .35rem; }
+html[data-product="kura"] .ins-key { display: inline-block; width: .75rem; height: .75rem; border-radius: 3px; background: var(--ins-accent) repeating-linear-gradient(-45deg, transparent 0 4px, var(--ins-stripe) 4px 6px); }
+html[data-product="kura"] .ins-key.is-waste { background: var(--ins-waste); }
+/* Typed text keeps its lines: an item's notes and description, a reason, anything shown back from a writing box */
+[data-product="kura"] .readable dd, [data-product="kura"] .readable-text, [data-product="kura"] .detail-list dd { white-space: pre-line; }
+/* A writing box grows with what's typed (app.js sets its height), so no drag handle */
+[data-product="kura"] textarea.pv-input { resize: none; }
+
+/* PVX-N813 · HIG Web views, Boxes, Collections (round 14 of Kura's own pass) */
+/* No box inside a box: a list inside a card is the card's rows, under a hairline, not a second panel with its own edge and corners */
+[data-product="kura"] .kura-main .pv-card .kl-list { background: transparent; border: 0; border-top: 1px solid var(--f-hair); border-radius: 0; box-shadow: none; }
+[data-product="kura"] .kura-main .pv-card .kl-list > li:first-child .kl-row { border-top: 0; }
+
+/* PVX-N814 · HIG Column views, Disclosure controls, Labels (round 15 of Kura's own pass) */
+/* One disclosure triangle everywhere: drawn, on the leading edge, pointing in when closed and down when open */
+[data-product="kura"] :is(.form-more, .kura-why, .kura-raw, .ovx-alerts-seen) > summary { display: flex; align-items: center; gap: .5rem; min-height: 28px; list-style: none; cursor: pointer; }
+[data-product="kura"] :is(.kura-raw, .ovx-alerts-seen) > summary { color: var(--pravix-text-secondary); font-weight: var(--pv-weight-semibold); }
+[data-product="kura"] :is(.form-more, .kura-why, .kura-raw, .ovx-alerts-seen) > summary::-webkit-details-marker { display: none; }
+[data-product="kura"] .kura-why > summary::after { content: none; }
+[data-product="kura"] :is(.form-more, .kura-why, .kura-raw, .ovx-alerts-seen) > summary::before, [data-product="kura"] .ovx-fold::before { content: ""; flex: none; box-sizing: border-box; width: .45rem; height: .45rem; margin: 0 .1rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform var(--pv-duration-fast) var(--pv-ease); }
+[data-product="kura"] :is(.form-more, .kura-why, .kura-raw, .ovx-alerts-seen)[open] > summary::before, [data-product="kura"] .ovx-fold[aria-expanded="true"]::before { transform: rotate(45deg); }
+[data-product="kura"] .ovx-fold { color: var(--ovx-ink-2); }
+@media (pointer: coarse) { [data-product="kura"] :is(.form-more, .kura-why, .kura-raw, .ovx-alerts-seen) > summary { min-height: 44px; } }
+@media (prefers-reduced-motion: reduce) { [data-product="kura"] :is(.form-more, .kura-why, .kura-raw, .ovx-alerts-seen) > summary::before, [data-product="kura"] .ovx-fold::before { transition: none; } }
+/* Colour follows importance: names and values primary; titles, units and details secondary; muted only for hints and what isn't there */
+[data-product="kura"] :is(.row-name small, .detail-list dt, .kit-facts dt, .readable dt, .kl-detail, .kl-value small, .kq-u, .filter-summary, .pagination, .plan-meta, .alt-option small, .cs-balance small, .kit-head p.muted, .kura-search-text small, .ov-drawer-row small, .ovx-alert-main small, .pv-metric-label, .pv-metric-detail),
+[data-product="kura"] .kura-main .pv-page-header p, [data-product="kura"] .pv-dialog-head p, [data-product="kura"] .pv-dialog .pv-badge ~ .muted, [data-product="kura"] .pv-table thead th { color: var(--pravix-text-secondary); }
+[data-product="kura"] :is(.ovx-title p, .ovx-minimap-label, .ovx-next-top small, .ovx-code, .ovx-loc, .ovx-muted-label, .ovx-dose-main small, .ovx-exp-cell span:not(.ovx-big), .ovx-todo-text small, .ovx-float-label small, .ovx-zone-sub[data-tone="success"]) { color: var(--ovx-ink-2); }
+[data-product="kura"] .kura-none:is(td, dd, span) { color: var(--pravix-text-muted); font-weight: var(--pv-weight-regular); }
+
+/* PVX-N815 · HIG Lists and tables, Lockups, Outline views, Split views (round 16 of Kura's own pass) */
+/* A heading that sorts: the words are the button; the mark shows which column and which way, and never moves the words */
+[data-product="kura"] .kura-sort { all: unset; box-sizing: border-box; position: relative; display: inline-flex; align-items: center; min-height: 28px; cursor: pointer; border-radius: 4px; color: inherit; font: inherit; letter-spacing: inherit; text-transform: inherit; }
+[data-product="kura"] .kura-sort:hover { color: var(--pravix-text-primary); }
+[data-product="kura"] .kura-sort:focus-visible { outline: 3px solid var(--pravix-focus); outline-offset: 2px; }
+[data-product="kura"] .kura-sort::after { content: ""; position: absolute; left: calc(100% + 7px); top: 50%; box-sizing: border-box; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; opacity: 0; transform: translateY(-75%) rotate(45deg); }
+[data-product="kura"] .pv-table-numeric .kura-sort::after { left: auto; right: calc(100% + 7px); }
+[data-product="kura"] th[aria-sort] .kura-sort { color: var(--pravix-text-primary); }
+[data-product="kura"] th[aria-sort] .kura-sort::after { opacity: 1; }
+[data-product="kura"] th[aria-sort="ascending"] .kura-sort::after { transform: translateY(-25%) rotate(-135deg); }
+@media (hover: hover) { [data-product="kura"] th:not([aria-sort]) .kura-sort:hover::after { opacity: .45; } }
+@media (pointer: coarse) { [data-product="kura"] .kura-sort { min-height: 44px; } }
+@media print { [data-product="kura"] .kura-sort::after { content: none; } }
+/* The row whose details are open stays marked behind them */
+[data-product="kura"] .pv-table tbody tr.kura-open, [data-product="kura"] .kl-item.kura-open > .kl-row, [data-product="kura"] .inventory-mobile-row.kura-open { background: var(--pravix-selected); box-shadow: inset 3px 0 0 var(--pravix-accent-text); }
+@media (forced-colors: active) { [data-product="kura"] .kura-open { outline: 2px solid Highlight; outline-offset: -2px; } }
+/* Locations: places inside places fold under a triangle (n814's) */
+[data-product="kura"] .kl-tree .kl-item { position: relative; }
+[data-product="kura"] .kl-tree.has-branches .kl-row { padding-left: calc(2.75rem + var(--depth, 0) * 1.5rem); }
+[data-product="kura"] .kl-fold { all: unset; box-sizing: border-box; position: absolute; z-index: 1; left: calc(.65rem + var(--depth, 0) * 1.5rem); top: 50%; width: 28px; height: 28px; margin-top: -14px; display: grid; place-items: center; border-radius: 8px; cursor: pointer; color: var(--pravix-text-secondary); }
+[data-product="kura"] .kl-fold:hover { background: var(--pravix-selected); }
+[data-product="kura"] .kl-fold:focus-visible { outline: 3px solid var(--pravix-focus); outline-offset: 0; }
+[data-product="kura"] .kl-fold::before { content: ""; box-sizing: border-box; width: .45rem; height: .45rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform var(--pv-duration-fast) var(--pv-ease); }
+[data-product="kura"] .kl-fold[aria-expanded="true"]::before { transform: rotate(45deg); }
+@media (pointer: coarse) { [data-product="kura"] .kl-fold { width: 44px; height: 44px; margin-top: -22px; left: calc(.1rem + var(--depth, 0) * 1.5rem); } }
+@media (prefers-reduced-motion: reduce) { [data-product="kura"] .kl-fold::before { transition: none; } }
+/* The sidebar can be hidden on a Mac or an iPad (an iPhone has the tab bar) */
+[data-product="kura"] .side-toggle { display: none; }
+@media (min-width: 48.01rem) {
+  [data-product="kura"] .side-toggle { display: inline-flex; color: var(--pravix-text-secondary); }
+  html[data-product="kura"].kura-side-hidden .kura-layout { grid-template-columns: minmax(0,1fr); }
+  html[data-product="kura"].kura-side-hidden .kura-rail { display: none; }
+}
+
+/* PVX-N816 · HIG Tab views, Activity views, Buttons, Context menus (round 17 of Kura's own pass) */
+/* Every button of Kura's own answers a press: darker and a little smaller; brightness only with Reduce Motion */
+html[data-product="kura"] :is(.pv-button, .link-button, .pv-tab, .pv-menu-item, .kura-tab, .kura-rail button, .kura-search-trigger, .kura-theme-toggle, .kura-logout, .kura-sort, .kl-fold, .ovx-headline, .ovx-round, .ovx-primary, .ovx-cta, .ovx-scene-title, .ins-round, .ins-white, .ins-tab, .ins-notch-tab, .ins-cell.is-add):active:not(:disabled):not([aria-busy="true"]) { filter: brightness(.88); transform: scale(.97); transition-duration: .1s; }
+html[data-product="kura"] :is(.ovx-tr:not(.is-head), .ov-drawer-row, .ovx-todo-item, .ovx-zone, .kl-row:not(.is-static), .ins-row, .choice-card):active { filter: brightness(.92); transform: scale(.992); transition-duration: .1s; }
+html[data-product="kura"] :is(.pv-table-row-action, .ins-col):active { filter: brightness(.8); }
+html[data-product="kura"] .pv-table tbody tr:has(.pv-table-row-action):active { background: var(--pravix-selected); }
+@media (prefers-reduced-motion: reduce) { html[data-product="kura"] :is(button, .choice-card):active:not(:disabled) { transform: none; } }
+@media (forced-colors: active) { html[data-product="kura"] button:active:not(:disabled) { outline: 2px solid Highlight; } }
+/* A button at work keeps its full strength; only an unavailable one is dimmed */
+[data-product="kura"] .pv-button[aria-busy="true"] { cursor: progress; }
+[data-product="kura"] .pv-button.is-busy, [data-product="kura"] .pv-button.is-busy:disabled { opacity: 1; }
+[data-product="kura"] .pv-button .kura-spinner { width: .875rem; height: .875rem; }
+[data-product="kura"] .pv-button.is-busy > .pv-icon { display: none; }
+/* Tabs that don't fit fade at the edge they continue past */
+[data-product="kura"] .pv-tab-list { scrollbar-width: none; }
+[data-product="kura"] .pv-tab-list::-webkit-scrollbar { display: none; }
+[data-product="kura"] .pv-tab { flex: none; }
+[data-product="kura"] .pv-tab-list[data-more="end"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
+[data-product="kura"] .pv-tab-list[data-more="start"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent); }
+[data-product="kura"] .pv-tab-list[data-more="both"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 2.5rem calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, transparent, #000 2.5rem calc(100% - 2.5rem), transparent); }
+[data-product="kura"] .pv-tabs { position: relative; }
+[data-product="kura"] .pv-tabs:is([data-more="end"], [data-more="both"])::after, [data-product="kura"] .pv-tabs:is([data-more="start"], [data-more="both"])::before { content: ""; position: absolute; z-index: 1; top: 13px; width: 8px; height: 8px; border: solid var(--pravix-text-secondary); border-width: 2px 2px 0 0; transform: rotate(45deg); right: 5px; pointer-events: none; }
+[data-product="kura"] .pv-tabs:is([data-more="start"], [data-more="both"])::before { right: auto; left: 5px; transform: rotate(-135deg); }
+@media (pointer: coarse) { [data-product="kura"] .pv-tabs::after, [data-product="kura"] .pv-tabs::before { top: 18px !important; } }
+@media print { [data-product="kura"] .pv-tabs::after, [data-product="kura"] .pv-tabs::before { content: none !important; } }
+/* The menu for a row: right-click, Control-click, the menu key, or touch and hold */
+[data-product="kura"] .pv-menu-panel.kura-ctx { position: fixed; inset: auto; margin: 0; right: auto; min-width: 13rem; max-width: min(20rem, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto; color: var(--pravix-text-primary); outline: 0; z-index: 60; }
+[data-product="kura"] .kura-ctx hr { border: 0; border-top: 1px solid var(--pravix-border-subtle); margin: 4px 10px; }
+[data-product="kura"] .kura-ctx .pv-menu-item { min-height: 34px; color: inherit; font: inherit; font-size: .875rem; }
+[data-product="kura"] .kura-ctx .pv-menu-item svg { width: 1.125rem; height: 1.125rem; flex: none; color: var(--pravix-text-secondary); }
+[data-product="kura"] .kura-ctx-on { background: var(--pravix-selected); }
+[data-product="kura"] .ovx-zone.kura-ctx-on, [data-product="kura"] .kit-card.kura-ctx-on { outline: 2px solid var(--pravix-accent-text); outline-offset: 2px; }
+@media (pointer: coarse) {
+  [data-product="kura"] .kura-ctx .pv-menu-item { min-height: 44px; font-size: 1rem; }
+  [data-product="kura"] [data-menu], [data-product="kura"] [data-menu] * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+}
+@media (prefers-contrast: more) { [data-product="kura"] .kura-ctx { border: 1px solid var(--kura-ic-edge, currentColor); } }
+@media print { .kura-ctx { display: none; } }
+
+/* PVX-N817 · HIG Dock menus, Edit menus, Home Screen quick actions, Menus (round 18 of Kura's own pass) */
+/* Content copies, controls don't: a copied page or sheet is its names and figures, without its buttons' words */
+[data-product="kura"] :is(.pv-button, .pv-tab-list, .pv-menu, .kura-header, .kura-rail, .kura-tabbar, .choice-card, .item-choices, .pagination .inline, .select-bar, .kl-fold, .ovx-headline, .ovx-round, .ovx-primary, .ovx-cta, .ins-round, .ins-white, .ins-notch, .kura-ctx, .pv-dialog-close) { -webkit-user-select: none; user-select: none; }
+[data-product="kura"] :is(.pv-table-row-action, .kl-row, .link-button, .ovx-tr, .ov-drawer-row, .ins-row, .kura-sort) { -webkit-user-select: text; user-select: text; }
+@media (pointer: coarse) {
+  [data-product="kura"] :is(.pv-table-row-action, .kl-row, .ovx-tr, .ov-drawer-row, .ins-row)[data-menu], [data-product="kura"] [data-menu] :is(.pv-table-row-action, .kl-row, .link-button) { -webkit-user-select: none; user-select: none; }
+  [data-product="kura"] :is(button, .kura-brand) img { -webkit-touch-callout: none; }
+}
+/* Groups in a menu */
+[data-product="kura"] .pv-menu-panel hr { border: 0; border-top: 1px solid var(--pravix-border-subtle); margin: 4px 10px; }
+[data-product="kura"] .pv-menu-panel[popover] { margin: 0; color: var(--pravix-text-primary); }
+/* Kura's maker on every printed sheet; the page printout carries it in its first line */
+.kura-print-mark { display: none; }
+@media print { dialog.printing > .kura-print-mark { display: block !important; margin: 6mm 0 0; padding-top: 2mm; border-top: .3mm solid #888 !important; font-size: 9pt; color: #333 !important; } }
+@media print { .kura-printout :has(> table), dialog.printing { border: 0 !important; } }
+
+/* PVX-N818 · HIG Ornaments, Pop-up buttons, Pull-down buttons, The menu bar (round 19 of Kura's own pass) */
+/* One pop-up button in every place and browser: Kura's surface, what's chosen, and the up-and-down chevrons at its end */
+html[data-product="kura"] { --kura-updown: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 16' fill='none' stroke='%23525A70' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6 6 2.5 9.5 6M2.5 10 6 13.5 9.5 10'/%3E%3C/svg%3E"); }
+html[data-product="kura"][data-theme="dark"] { --kura-updown: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 16' fill='none' stroke='%23B4C6D8' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6 6 2.5 9.5 6M2.5 10 6 13.5 9.5 10'/%3E%3C/svg%3E"); }
+html[data-product="kura"]:root:root :is(select.pv-select, select.kura-device-select, select.ins-field) { -webkit-appearance: none; appearance: none; background-image: var(--kura-updown); background-repeat: no-repeat; background-position: right .8rem center; background-size: .75rem 1rem; padding-inline-end: 2.25rem; text-overflow: ellipsis; cursor: pointer; }
+html[data-product="kura"] select.pv-select:disabled { cursor: default; }
+html[data-product="kura"]:root:root select.ins-field { padding-inline-end: 2.4rem; background-position: right 1rem center; }
+html[data-product="kura"] .ins-select > .pv-icon { display: none; }
+/* The search field keeps its room beside narrower pop-ups, and its own row on a phone */
+html[data-product="kura"] .pv-toolbar > .pv-search { min-width: min(100%, 14rem); }
+@media (max-width: 48rem) { html[data-product="kura"] .pv-toolbar > .pv-search { flex: 1 1 100%; } }
+/* A filter that's narrowing the list looks chosen */
+html[data-product="kura"] .pv-toolbar select.pv-select:not(:has(> option[value=""]:checked)) { font-weight: 600; border-color: var(--pravix-text-secondary); }
+/* A choice still to be made reads as a hint, not a value */
+html[data-product="kura"] .pv-dialog select.pv-select:has(> option[data-choose]:checked) { color: var(--pravix-text-secondary); }
+/* 16 pt on touch: iPhone zooms the page into anything smaller */
+@media (pointer: coarse) { html[data-product="kura"]:root:root :is(select.pv-select, select.kura-device-select, .ins-field:not(.is-static)) { font-size: 1rem; } }
+@media (forced-colors: active) { html[data-product="kura"]:root:root :is(select.pv-select, select.kura-device-select, select.ins-field) { -webkit-appearance: auto; appearance: auto; background-image: none; } }
+/* Keyboard shortcuts, grouped as a menu bar is */
+.kura-keys-group + .kura-keys-group { margin-top: .875rem; padding-top: .875rem; border-top: 1px solid var(--pravix-border-subtle); }
+.kura-keys-group h3 { margin: 0 0 .5rem; font-size: .9375rem; }
+@media (min-width: 30.01rem) { .kura-keys-group .kura-keys { grid-template-columns: 10.5rem 1fr; gap: .5rem 1rem; } }

@@ -1,8 +1,8 @@
 /* Kits & carts — crash carts, anesthesia boxes, procedure kits (engine: backend/kits.py → state.kits).
    Each kit shows whether it is ready to use, its seal and earliest expiry, and the one action it needs next:
    a one-tap seal check, or a restock that records what was used, swaps out short-dated stock and refills it. */
-import { el, Button, EmptyState, Metric, PageHeader } from './ui/components.js?v=14284a91d4';
-import { choiceCards } from './kit.js?v=14284a91d4';
+import { el, Button, EmptyState, Metric, PageHeader } from './ui/components.js?v=ac5b75b7b3';
+import { choiceCards, withMenu } from './kit.js?v=321b28c5ff';
 
 const STATUS = { ready: ['success', 'Ready'], expiring: ['warning', 'Expiring soon'], check_due: ['warning', 'Check due'], restock: ['critical', 'Needs restock'],
   expired: ['critical', 'Expired inside'], opened: ['critical', 'Opened'], setup: ['neutral', 'Set contents'] };
@@ -15,7 +15,7 @@ export function kitEditor(k, kit = null) {
   const areas = k.list('locations').filter(l => l.type !== 'kit' && l.type !== 'hospital' && (l.status || 'active') === 'active');
   const rows = el('div', { className: 'kit-lines' }), refs = [];
   const add = (line = {}) => {
-    const item = k.field({ key: 'item_id', label: 'Item', type: 'select', options: k.options('items') }, line.item_id || k.list('items')[0]?.id);
+    const item = k.field({ key: 'item_id', label: 'Item', type: 'select', options: k.options('items'), required: true }, line.item_id || '');   // PVX-N818: the person chooses; the first item in the list was filled in
     const qty = k.field({ key: 'quantity', label: 'Quantity', type: 'number', min: 0, required: true }, line.target ?? line.quantity ?? 1);
     const ref = { item, qty }, row = el('div', { className: 'order-line kit-line' }, [item, qty, Button({ label: 'Remove', icon: 'trash', iconOnly: true, variant: 'ghost', onClick: () => { refs.splice(refs.indexOf(ref), 1); row.remove(); } })]);
     refs.push(ref); rows.append(row);
@@ -58,7 +58,7 @@ export function restockDialog(k, kit) {
     description: `${opened ? 'Count what is left in the kit; the difference is recorded as used. ' : ''}Kura then moves out anything expiring within ${kit.settings.expiry_warning_days} days (expired stock is written off), fills every line from the restock location with long-dated lots, and saves the new seal.`,
     initial: { ...Object.fromEntries(lines.map((l, i) => ['left' + i, l.on_hand])), source_location_id: kit.settings.source_location_id || '', reference: opened ? (kit.last_check?.note || '') : '' },
     fields: [...(opened ? fields : []), { key: 'reference', label: opened ? 'Used for (patient or code)' : 'Reference', wide: true },
-      { key: 'source_location_id', label: 'Restock from', type: 'select', options: () => k.options('locations', 'Choose'), required: true },
+      { key: 'source_location_id', label: 'Restock from', type: 'select', options: () => k.options('locations', 'Choose a location'), required: true },
       { key: 'seal', label: 'New seal number' }, ...(controlledExpired ? [{ key: 'witness', label: 'Witness for writing off expired controlled drugs', required: true }] : [])],
     command: 'kit.restock', submitLabel: 'Restock',
     transform: p => ({ kit_id: kit.id, source_location_id: p.source_location_id, seal: p.seal, reference: p.reference, witness: p.witness,
@@ -76,8 +76,8 @@ function historyDialog(k, kit) {
 
 function kitCard(k, kit) {
   const [tone, label] = STATUS[kit.status] || ['neutral', kit.status];
-  const primary = kit.status === 'setup' ? k.act('Set contents', () => kitEditor(k, kit), 'kit.save', 'primary')
-    : ['opened', 'restock', 'expired', 'expiring'].includes(kit.status) ? k.act('Restock', () => restockDialog(k, kit), 'kit.restock', 'primary')
+  const primary = kit.status === 'setup' ? k.act('Set contents…', () => kitEditor(k, kit), 'kit.save')
+    : ['opened', 'restock', 'expired', 'expiring'].includes(kit.status) ? k.act('Restock…', () => restockDialog(k, kit), 'kit.restock')
       : k.act(kit.seal ? `Seal ${kit.seal} intact` : 'Check kit', () => sealCheck(k, kit), 'kit.check', kit.status === 'check_due' ? 'primary' : 'secondary');
   // a kit that only needs checking gets the two-card decision (intact / opened); restock and set-up stay one button
   const checking = !['setup', 'opened', 'restock', 'expired', 'expiring'].includes(kit.status) && k.can('kit.check');
@@ -87,7 +87,7 @@ function kitCard(k, kit) {
     ['Earliest expiry', day(kit.earliest_expiry)],
     ['Contents', kit.lines.length ? `${kit.lines.length - kit.missing}/${kit.lines.length} complete` : 'Not set'],
   ];
-  return el('section', { className: 'kit-card', 'data-tone': tone }, [
+  const card = el('section', { className: 'kit-card', 'data-tone': tone, role: 'listitem' }, [
     el('div', { className: 'kit-head' }, [el('div', {}, [el('h3', {}, kit.name), el('p', { className: 'muted small' }, `${kit.kind_label} · ${kit.area_name || '—'}`)]), el('span', { className: 'kit-status', 'data-tone': tone }, label)]),
     el('dl', { className: 'kit-facts' }, facts.map(([a, b]) => el('div', {}, [el('dt', {}, a), el('dd', {}, b)]))),
     kit.missing || kit.expired ? el('p', { className: 'plan-why' }, [kit.missing ? `Missing: ${kit.lines.filter(l => l.missing > 0).map(l => `${l.name} ×${k.fmt(l.missing)}`).join(', ')}.` : null, kit.expired ? ` ${kit.expired} expired lot(s) inside.` : null].filter(Boolean).join('')) : null,
@@ -95,8 +95,11 @@ function kitCard(k, kit) {
       { id: 'intact', label: kit.seal ? 'Seal intact' : 'All there', aria: kit.seal ? `Seal ${kit.seal} intact` : 'Check kit, all there', detail: kit.seal ? `Seal ${kit.seal} is unbroken` : 'Contents checked', icon: 'check-circle', dir: 'across', onPick: () => sealCheck(k, kit) },
       { id: 'opened', label: 'Opened…', aria: 'Opened…, used in a code or broken seal', detail: 'Used in a code, or the seal is broken', icon: 'alert', dir: 'out', onPick: () => openedDialog(k, kit), hidden: !kit.lines.length }], { label: `Check ${kit.name}`, className: 'kit-choices' }) : null,
     el('div', { className: 'kit-actions' }, [checking ? null : primary, !checking && kit.status !== 'opened' && kit.lines.length ? k.act('Opened…', () => openedDialog(k, kit), 'kit.check', 'ghost') : null,
-      k.act('Edit', () => kitEditor(k, kit), 'kit.save', 'ghost'), Button({ label: 'History', variant: 'ghost', onClick: () => historyDialog(k, kit) }),
-      k.qrLabels ? Button({ label: 'QR label', variant: 'ghost', onClick: () => k.qrLabels([k.find('locations', kit.id) || { id: kit.id, name: kit.name, type: 'kit' }]) }) : null].filter(Boolean))]);
+      k.act('Edit…', () => kitEditor(k, kit), 'kit.save', 'ghost'), Button({ label: 'History', variant: 'ghost', onClick: () => historyDialog(k, kit) }),
+      k.qrLabels ? Button({ label: 'QR label…', variant: 'ghost', onClick: () => k.qrLabels([k.find('locations', kit.id) || { id: kit.id, name: kit.name, type: 'kit' }]) }) : null].filter(Boolean))]);
+  // PVX-N816 (HIG Context menus): the card's own commands
+  return withMenu(card, kit.name, () => [{ label: 'Restock…', icon: 'refresh', onSelect: () => restockDialog(k, kit), hidden: checking || kit.status === 'setup' || !k.can('kit.restock') }, { label: 'Opened…', icon: 'alert', onSelect: () => openedDialog(k, kit), hidden: kit.status === 'opened' || kit.status === 'setup' || !kit.lines.length || !k.can('kit.check') }, null,
+    { label: 'Edit kit…', icon: 'edit', onSelect: () => kitEditor(k, kit), hidden: !k.can('kit.save') }, { label: 'History', icon: 'clock', onSelect: () => historyDialog(k, kit) }, { label: 'QR label…', icon: 'printer', onSelect: () => k.qrLabels([k.find('locations', kit.id) || { id: kit.id, name: kit.name, type: 'kit' }]), hidden: !k.qrLabels }]);
 }
 
 /* A kit by itself — what a scanned QR label on the cart opens: its status and the one thing it needs next. */
@@ -115,11 +118,11 @@ export function kitsPage(k) {
   const ready = kits.filter(x => x.status === 'ready' || x.status === 'expiring').length;
   const soonest = kits.map(x => x.earliest_expiry).filter(Boolean).sort()[0];
   return [PageHeader({ title: 'Kits & carts',
-      actions: [k.qrLabels && kits.length ? Button({ label: 'QR labels', onClick: () => k.qrLabels(kits.map(x => k.find('locations', x.id) || { id: x.id, name: x.name, type: 'kit' })) }) : null, k.act('New kit', () => kitEditor(k), 'kit.save', 'primary', 'plus')].filter(Boolean) }),
+      actions: [k.qrLabels && kits.length ? Button({ label: 'QR labels…', onClick: () => k.qrLabels(kits.map(x => k.find('locations', x.id) || { id: x.id, name: x.name, type: 'kit' })) }) : null, k.act('New kit…', () => kitEditor(k), 'kit.save', 'primary', 'plus')].filter(Boolean) }),
     kits.length ? el('div', { className: 'metrics' }, [Metric({ label: 'Ready', value: `${ready}/${kits.length}`, tone: ready === kits.length ? 'success' : 'neutral', detail: 'Complete, in date, checked' }),
       Metric({ label: 'Need attention', value: String(K.not_ready), tone: K.not_ready ? 'critical' : 'neutral', detail: 'Opened, short, expired or due' }),
       Metric({ label: 'Soonest expiry inside', value: soonest ? day(soonest) : '—', detail: 'Across all kits' }),
       Metric({ label: 'Checks due', value: String(kits.filter(x => x.status === 'check_due').length), detail: 'Seal and contents' })]) : null,
-    kits.length ? el('div', { className: 'kit-grid' }, kits.map(x => kitCard(k, x)))
-      : EmptyState({ title: 'No kits yet', icon: 'clipboard', description: 'Add your crash carts and anesthesia boxes. List what a full kit holds; Kura tells you when one is opened, short, expiring or due for its check.', action: k.act('New kit', () => kitEditor(k), 'kit.save', 'primary') })];
+    kits.length ? el('div', { className: 'kit-grid', role: 'list', 'aria-label': 'Kits & carts' }, kits.map(x => kitCard(k, x)))   // PVX-N813 (HIG Collections): a list to VoiceOver
+      : EmptyState({ title: 'No kits yet', icon: 'clipboard', description: 'Add your crash carts and anesthesia boxes. List what a full kit holds; Kura tells you when one is opened, short, expiring or due for its check.', action: k.act('New kit…', () => kitEditor(k), 'kit.save') })];
 }

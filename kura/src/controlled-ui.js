@@ -2,7 +2,7 @@
    Safes and when each was last counted, open discrepancies, doses missing a patient or witness, the log with
    running balances, counts with a second person, and the initial / biennial inventory and destruction records.
    Every change goes through an engine command; nothing here edits a record after the fact. */
-import { el, Button, Card, Dropdown, EmptyState, Metric, PageHeader, Tabs } from './ui/components.js?v=14284a91d4';
+import { el, Button, Card, Dropdown, EmptyState, Metric, PageHeader, Tabs } from './ui/components.js?v=ac5b75b7b3';
 
 const KIND = { receive: 'Received', use: 'Given', emergency: 'Given (emergency)', waste: 'Wasted', dispose: 'Disposed', adjust: 'Count correction', opening: 'Opening balance',
   return: 'Returned to stock', transfer: 'Moved', reverse: 'Reversal' };
@@ -83,7 +83,7 @@ function printRecord(k, title, intro, sections) {
     ...sections.map(([heading, columns, rows]) => el('section', {}, [el('h3', {}, heading), el('table', { className: 'cs-print-table' }, [
       el('thead', {}, el('tr', {}, columns.map(c => el('th', {}, c)))), el('tbody', {}, rows.length ? rows.map(r => el('tr', {}, r.map(c => el('td', {}, String(c ?? '—'))))) : el('tr', {}, el('td', { colspan: columns.length }, 'None')))])])),
     el('footer', {}, [el('p', {}, 'Signature of registrant: ______________________   Date: ____________'), el('p', {}, 'Witness: ______________________')])]);
-  const dialog = k.makeDialog({ title, children: [body, el('div', { className: 'form-actions' }, [Button({ label: 'Close', onClick: () => dialog.dismiss() }), Button({ label: 'Print', variant: 'primary', icon: 'download', onClick: () => { dialog.classList.add('printing'); window.print(); } })])] });
+  const dialog = k.makeDialog({ title, children: [body, el('div', { className: 'form-actions' }, [Button({ label: 'Close', onClick: () => dialog.dismiss() }), Button({ label: 'Print…', variant: 'primary', icon: 'printer', onClick: () => { dialog.classList.add('printing'); window.print(); } })])] });
   dialog.classList.add('kura-editor');
 }
 
@@ -121,18 +121,18 @@ export function controlledPage(k) {
   const C = cplan(k.state);
   if (!C.enabled) return [PageHeader({ title: 'Controlled drugs' }),
     EmptyState({ title: 'No controlled drugs yet', icon: 'shield', description: 'Give each controlled item its DEA schedule. From then on Kura asks for the patient on every dose, a witness for waste, and keeps the log.',
-      action: k.act('Mark controlled drugs', () => markControlled(k), 'item.save', 'primary') })];
+      action: k.act('Mark controlled drugs…', () => markControlled(k), 'item.save', 'primary') })];
   const reg = C.registrant || {};
   const due = C.safes.filter(s => s.due);
   const alerts = [
     ...C.open.map(c => row('critical', `Discrepancy in ${c.location_id ? k.locationName(c.location_id) : 'the hospital inventory'}`, [when(c.at), `with ${c.witness}`, `${c.lines.filter(l => l.difference).length} drug(s) off`],
-      'Explain it before the next count. Kura only corrects stock if you choose to.', [k.act('Resolve', () => resolveDialog(k, c), 'controlled.resolve', 'primary')], 'Open')),
-    ...due.map(s => row('warning', `Count ${s.location_name}`, [`Last counted ${ago(s.hours_since_count)}`, `${s.drugs.length} drug(s)`], null, [k.act('Count now', () => countDialog(k, s.location_id), 'controlled.count', 'primary')], 'Due')),
+      'Explain it before the next count. Kura only corrects stock if you choose to.', [k.act('Resolve…', () => resolveDialog(k, c), 'controlled.resolve', 'primary')], 'Open')),
+    ...due.map(s => row('warning', `Count ${s.location_name}`, [`Last counted ${ago(s.hours_since_count)}`, `${s.drugs.length} drug(s)`], null, [k.act('Count now…', () => countDialog(k, s.location_id), 'controlled.count', 'primary')], 'Due')),
     ...C.needs.slice(0, 10).map(n => row('warning', n.item_name, [when(n.timestamp), `${k.fmt(n.quantity)}`], n.missing === 'witness' ? 'Wasted without a witness on record.' : 'Given without a patient on record (it came from Treatment Sheets or an older entry).',
-      [k.act(n.missing === 'witness' ? 'Add witness' : 'Add patient', () => attestDialog(k, n), 'controlled.attest')], n.missing === 'witness' ? 'No witness' : 'No patient'))];
+      [k.act(n.missing === 'witness' ? 'Add witness…' : 'Add patient…', () => attestDialog(k, n), 'controlled.attest')], n.missing === 'witness' ? 'No witness' : 'No patient'))];
   const safes = el('div', { className: 'cs-safes' }, C.safes.map(s => el('section', { className: 'cs-safe', 'data-due': String(s.due) }, [
     el('div', { className: 'cs-safe-head' }, [el('div', {}, [el('h3', {}, s.location_name), el('p', { className: 'muted small' }, s.last_count ? `Counted ${ago(s.hours_since_count)} · ${k.userName(s.last_count.by)} with ${s.last_count.witness}` : 'Not counted yet')]),
-      k.act('Count', () => countDialog(k, s.location_id), 'controlled.count', s.due ? 'primary' : 'secondary')]),
+      k.act('Count…', () => countDialog(k, s.location_id), 'controlled.count')]),
     el('ul', { className: 'cs-drugs' }, s.drugs.map(d => el('li', {}, [sched(d.schedule), el('span', {}, d.name), el('b', {}, `${k.fmt(d.on_hand)} ${d.unit}`)])))])));
   chosenDrug = C.items.some(i => i.item_id === chosenDrug) ? chosenDrug : C.items[0]?.item_id;
   const logBox = el('div');
@@ -156,16 +156,16 @@ export function controlledPage(k) {
   const counts = el('div', { className: 'plan-list' }, C.counts.filter(c => c.type === 'count').map(c => row(c.status === 'discrepancy' ? 'critical' : c.status === 'resolved' ? 'warning' : 'success',
     `${c.purpose === 'shift' ? (c.location_id ? k.locationName(c.location_id) : 'Hospital') : c.purpose === 'biennial' ? 'Biennial inventory' : 'Initial inventory'}`,
     [when(c.at), `${k.userName(c.by)} with ${c.witness}`, `${c.lines.length} line(s)`], c.explanation || c.note || null,
-    [c.purpose !== 'shift' ? Button({ label: 'Print', variant: 'secondary', onClick: () => inventoryRecord(k, c.id) }) : null, c.status === 'discrepancy' ? k.act('Resolve', () => resolveDialog(k, c), 'controlled.resolve', 'primary') : null],
+    [c.purpose !== 'shift' ? Button({ label: 'Print…', variant: 'secondary', onClick: () => inventoryRecord(k, c.id) }) : null, c.status === 'discrepancy' ? k.act('Resolve…', () => resolveDialog(k, c), 'controlled.resolve', 'primary') : null],
     { ok: 'Matched', discrepancy: 'Discrepancy', resolved: c.adjusted ? 'Resolved · corrected' : 'Resolved' }[c.status])));
   const reports = el('div', { className: 'stack' }, [
     Card({ title: 'Initial and biennial inventory', description: C.last_inventory ? `Last: ${C.last_inventory.purpose} inventory ${when(C.last_inventory.at)}. Next one due by ${new Date(C.biennial_due + 'T12:00:00').toLocaleDateString([], { dateStyle: 'medium' })} (every two years).` : 'No inventory on record. DEA requires one when you start handling controlled drugs and then at least every two years.',
       children: [el('div', { className: 'inline' }, [k.act(C.last_inventory ? 'Take biennial inventory' : 'Take initial inventory', () => countDialog(k, null, C.last_inventory ? 'biennial' : 'initial'), 'controlled.count', 'primary'),
-        C.last_inventory ? Button({ label: 'Print last inventory', variant: 'secondary', onClick: () => inventoryRecord(k, C.last_inventory.id) }) : null])] }),
-    Card({ title: 'Disposals', description: 'On-site destruction with two witnesses (the DEA Form 41 record) and returns to a reverse distributor.', children: [Button({ label: 'Print disposal record', variant: 'secondary', onClick: () => destructionRecord(k) })] }),
-    Card({ title: 'Which drugs are controlled', description: 'Set or change DEA schedules.', children: [k.act('Mark controlled drugs', () => markControlled(k), 'item.save', 'secondary')] })]);
+        C.last_inventory ? Button({ label: 'Print last inventory…', variant: 'secondary', onClick: () => inventoryRecord(k, C.last_inventory.id) }) : null])] }),
+    Card({ title: 'Disposals', description: 'On-site destruction with two witnesses (the DEA Form 41 record) and returns to a reverse distributor.', children: [Button({ label: 'Print disposal record…', variant: 'secondary', onClick: () => destructionRecord(k) })] }),
+    Card({ title: 'Which drugs are controlled', description: 'Set or change DEA schedules.', children: [k.act('Mark controlled drugs…', () => markControlled(k), 'item.save', 'secondary')] })]);
   return [PageHeader({ title: 'Controlled drugs',
-      actions: [k.act('DEA registration', () => deaSettings(k), 'setting.save', 'secondary', 'shield'), due[0] ? k.act(`Count ${due[0].location_name}`, () => countDialog(k, due[0].location_id), 'controlled.count', 'primary') : null] }),
+      actions: [k.act('DEA registration…', () => deaSettings(k), 'setting.save', 'secondary', 'shield'), due[0] ? k.act(`Count ${due[0].location_name}…`, () => countDialog(k, due[0].location_id), 'controlled.count', 'primary') : null] }),
     el('div', { className: 'cs-registrant', 'data-ok': String(!!reg.dea_number && C.dea_number_valid !== false) }, reg.dea_number
       ? [el('strong', {}, reg.registrant || 'Registrant'), el('span', {}, ` · DEA ${reg.dea_number}`), C.dea_number_valid === false ? el('span', { className: 'cs-missing' }, ' · check digit does not match') : null]
       : [el('span', {}, 'Add your DEA registration so it prints on the records. '), k.act('Add', () => deaSettings(k), 'setting.save', 'ghost')]),
@@ -175,5 +175,5 @@ export function controlledPage(k) {
       Metric({ label: 'Controlled drugs', value: String(C.items.length), detail: `${C.items.filter(i => i.schedule === 'II').length} Schedule II` })]),
     alerts.length ? el('div', { className: 'plan-list' }, alerts) : null,
     safes,
-    Tabs({ items: [{ id: 'log', label: 'Log', content: logBox }, { id: 'counts', label: `Counts (${C.counts.filter(c => c.type === 'count').length})`, content: counts }, { id: 'reports', label: 'Records', content: reports }] })];
+    Tabs({ label: 'Controlled drugs', items: [{ id: 'log', label: 'Log', content: logBox }, { id: 'counts', label: `Counts (${C.counts.filter(c => c.type === 'count').length})`, content: counts }, { id: 'reports', label: 'Records', content: reports }] })];
 }

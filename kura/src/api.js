@@ -30,7 +30,7 @@ async function transaction(store, mode, operation) {
     const tx = connection.transaction(store,mode);
     const request = operation(tx.objectStore(store));
     tx.oncomplete = () => resolve(request?.result);
-    tx.onerror = () => reject(tx.error || new Error('Device storage could not be updated.'));
+    tx.onerror = () => reject(tx.error || new Error('Kura couldn’t update this device’s storage. Try again; if it keeps happening, reload Kura.'));
     tx.onabort = () => reject(tx.error || new Error('Device storage update was cancelled.'));
   });
 }
@@ -47,7 +47,7 @@ async function request(path, payload) {
   } catch(error) { throw offlineError('Kura could not reach the server. Check your connection and review the device queue before repeating a movement.'); }
   let body;
   try {body = await response.json();} catch {throw Object.assign(new Error('The server response was incomplete. Retry the same operation.'),{status:502,code:'response_incomplete'});}
-  if(!response.ok) throw Object.assign(new Error(body.error || 'The request could not be completed.'),{status:response.status,code:body.code,details:body.details});
+  if(!response.ok) throw Object.assign(new Error(body.error || 'Kura couldn’t finish that. Try again.'),{status:response.status,code:body.code,details:body.details});
   return body;
 }
 const queueable = (command,payload) => command==='stock.move' && ['receive','use','waste','dispose','return','transfer','emergency'].includes(payload.kind);
@@ -100,8 +100,8 @@ async function recordIntent(row) {
       store.put(row);
     };
     tx.oncomplete=()=>resolve();
-    tx.onerror=()=>reject(failure||tx.error||new Error('The action could not be recorded on this device.'));
-    tx.onabort=()=>reject(failure||tx.error||new Error('The action could not be recorded on this device.'));
+    tx.onerror=()=>reject(failure||tx.error||new Error('Kura couldn’t save this on the device. Try again; if it keeps happening, reload Kura.'));
+    tx.onabort=()=>reject(failure||tx.error||new Error('Kura couldn’t save this on the device. Try again; if it keeps happening, reload Kura.'));
   });
 }
 async function queue() {
@@ -182,7 +182,7 @@ async function clearOfflineData() {
   if(owner) await transaction('snapshots','readwrite',s=>{s.delete(owner);return s.delete('last');});
   sessionStorage.removeItem(remembered); current=null;
 }
-export const api = {
+export const api = {   // PVX-N804: fallback errors say what to do
   async session() {
     try {return remember(await request('session'));}
     catch(error) {

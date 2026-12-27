@@ -4,7 +4,7 @@
    - pairsField: "Field / Value" rows for free-form details, in place of a JSON box.
    - plainError: the few engine messages that need everyday words.
    The engine's text is unchanged (tests and the API rely on it); only what's drawn on screen changes. */
-import { el, Button, Input, Dropdown } from './ui/components.js?v=14284a91d4';
+import { el, Button, Input, Dropdown } from './ui/components.js?v=ac5b75b7b3';
 
 const num = n => new Intl.NumberFormat(undefined, { maximumFractionDigits: 6 }).format(Number(n) || 0).replace(/^-/, '−');
 const sentence = v => { const t = String(v ?? '').replaceAll('_', ' ').toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1); };
@@ -55,10 +55,10 @@ export function recommendationText(r, { locationName = id => id, vendorName = id
 }
 
 /* "Why?" — the facts, folded away */
-export const whyBox = lines => lines.length ? el('details', { className: 'kura-why' }, [el('summary', {}, 'Why?'), el('ul', {}, lines.map(t => el('li', {}, t)))]) : null;
+export const whyBox = lines => lines.length ? el('details', { className: 'kura-why' }, [el('summary', {}, 'Why Kura suggests this'), el('ul', {}, lines.map(t => el('li', {}, t)))]) : null;
 
 /* ---------- any record, readable ---------- */
-const LABELS = { sku: 'SKU', gtin: 'GTIN', ndc: 'NDC', dea_schedule: 'DEA schedule', base_unit: 'Counted in', purchase_unit: 'Bought in', consume_unit: 'Used in',
+const LABELS = { metadata: 'Details', sku: 'SKU', gtin: 'GTIN', ndc: 'NDC', dea_schedule: 'DEA schedule', base_unit: 'Counted in', purchase_unit: 'Bought in', consume_unit: 'Used in',
   unit_cost: 'Unit cost', vendor_sku: 'Vendor SKU', lot_code: 'Lot', expires: 'Expires', at: 'When', timestamp: 'When', created_at: 'Created', updated_at: 'Changed',
   actor_id: 'By', user_id: 'Person', by: 'By', created_by: 'Created by', item_id: 'Item', location_id: 'Location', source_location_id: 'From', from_location_id: 'From',
   destination_id: 'To', to_location_id: 'To', vendor_id: 'Vendor', lot_id: 'Lot', order_id: 'Order', kit_id: 'Kit', qty: 'Quantity', url: 'Link', csos: 'CSOS number' };
@@ -94,6 +94,7 @@ export function readable(data, ctx = {}, depth = 0) {
   if (typeof data !== 'object') return el('p', { className: 'readable-text' }, valueText('', data, ctx) ?? '');
   const rows = [];
   for (const [k, v] of Object.entries(data)) {
+    if (k.endsWith('_micros') && k.slice(0, -7) in data) continue;                              // PVX-N814: the engine's own scale of the figure beside it
     if (ZERO_MEANS_UNSET.has(k) && Number(v) === 0) continue;
     if (v === false && (/_required$/.test(k) || FLAGS.has(k))) continue;                          // only the flags that are on                                    // a level of 0 means "not set"
     if (k === 'units' && v && typeof v === 'object' && !Array.isArray(v)) {                      // "1 box = 10 ampules"

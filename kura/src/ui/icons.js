@@ -31,6 +31,7 @@ const shapes = {
   trash: [['path', { d: 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7' }]],
   copy: [['rect', { x: 8, y: 8, width: 13, height: 13, rx: 2 }], ['path', { d: 'M16 8V3H3v13h5' }]],
   download: [['path', { d: 'M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5' }]],
+  printer: [['path', { d: 'M7 8V3h10v5M7 17H4.5A1.5 1.5 0 0 1 3 15.5v-6A1.5 1.5 0 0 1 4.5 8h15A1.5 1.5 0 0 1 21 9.5v6a1.5 1.5 0 0 1-1.5 1.5H17' }], ['path', { d: 'M7 13h10v8H7z' }]],   // PVX-N810
   upload: [['path', { d: 'M12 15V3m-5 5 5-5 5 5M4 16v5h16v-5' }]],
   refresh: [['path', { d: 'M20 8A8 8 0 0 0 6 5L3 8m0-5v5h5m-4 8a8 8 0 0 0 14 3l3-3m0 5v-5h-5' }]],
   alert: [['path', { d: 'm12 3 10 18H2L12 3Zm0 6v5m0 3v.5' }]],

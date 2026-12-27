@@ -284,11 +284,12 @@ async function request(path, payload) {
 }
 
 /* ---------- files to save ---------- */
+function day() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }   // PVX-N806: the person's own day
 async function download(kind) {
   if (!(await ensure())) throw fail({ message: 'Sign in to continue.', status: 401, code: 'authentication' });
   let data, type, name;
-  if (kind === 'backup') { data = new Uint8Array(await inLane(() => call('serialize'))); type = 'application/vnd.sqlite3'; name = 'kura-' + new Date().toISOString().slice(0, 19).replace(/[:T]/g, '') + '.sqlite3'; }
-  else { const out = await inLane(() => rpc('export', { email: user.email, kind })); data = out.csv; type = 'text/csv;charset=utf-8'; name = 'kura-' + kind + '.csv'; }
+  if (kind === 'backup') { data = new Uint8Array(await inLane(() => call('serialize'))); type = 'application/vnd.sqlite3'; name = 'kura-backup-' + day() + '-' + String(new Date().getHours()).padStart(2, '0') + String(new Date().getMinutes()).padStart(2, '0') + '.sqlite3'; }
+  else { const out = await inLane(() => rpc('export', { email: user.email, kind })); data = out.csv; type = 'text/csv;charset=utf-8'; name = 'kura-' + kind + '-' + day() + '.csv'; }
   const url = URL.createObjectURL(new Blob([data], { type })), a = document.createElement('a');
   a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
 }

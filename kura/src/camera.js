@@ -95,6 +95,9 @@ async function makeDecoder() {
  * Start the camera inside `host` (the dialog body). Calls onCode(text) once, after the same code is read twice in a row
  * (one-dimensional codes misread more easily) or once for 2D codes. Returns { stop() }.
  */
+/* PVX-N810 (HIG Playing haptics): one short vibration when a code is read, and only while Vibrate is on (this device). */
+export const VIBRATE_KEY = 'kura:v1:vibrate';
+export const vibrateOn = () => { try { return localStorage.getItem(VIBRATE_KEY) !== 'off'; } catch { return true; } };
 export async function startScanner({ video, status, onCode, onTorch, signal }) {
   let stream, stopped = false, timer = 0, last = '', seen = 0, busy = false;
   const canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -139,7 +142,7 @@ export async function startScanner({ video, status, onCode, onTorch, signal }) {
         if (text) {
           const twoD = text.length > 20 || /\u001d/.test(text) || !/^[\x20-\x7e]+$/.test(text);
           seen = text === last ? seen + 1 : 1; last = text;
-          if (seen >= (twoD ? 1 : 2)) { navigator.vibrate?.(40); stop(); onCode(text, decoder.name); return; }
+          if (seen >= (twoD ? 1 : 2)) { if (vibrateOn()) navigator.vibrate?.(40); stop(); onCode(text, decoder.name); return; }
         }
       } finally { busy = false; }
     }
