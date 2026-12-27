@@ -70,9 +70,10 @@
     const css = document.createElement('style'); css.textContent = CSS; document.head.appendChild(css);
     document.body.insertAdjacentHTML('beforeend',
       '<button id="rp-pill" type="button" hidden aria-haspopup="dialog"><i></i><span>Weekly report</span></button>' +
-      '<div id="rp-scrim" hidden></div><aside id="rp" hidden role="dialog" aria-modal="true" aria-labelledby="rp-title"><div id="rp-in"></div></aside>' +
+      '<div id="rp-scrim" hidden></div><aside id="rp" hidden role="dialog" aria-modal="true" aria-labelledby="rp-kick" aria-describedby="rp-title"><div id="rp-in"></div></aside>' +
       '<div id="rp-toast" role="status" aria-live="polite" hidden><span></span><button type="button" class="rp-tx" aria-label="Close message">Close</button></div>' +
       '<p id="rp-printnote" hidden>' + PRINT_NOTE + '</p>');   /* PVX-N610: what a printed sheet says, in place of a blank page */
+    swipe();   /* PVX-N624 */
     /* PVX-N600: messages wait while they're pointed at or focused; an error waits for Close */
     const tEl = $('rp-toast'); tEl.querySelector('.rp-tx').addEventListener('click', () => { tEl.hidden = true; toast.keep = false; tEl.classList.remove('keep'); clearTimeout(toast.t); });
     tEl.addEventListener('pointerenter', () => { tEl.dataset.hold = '1'; clearTimeout(toast.t); });
@@ -87,7 +88,7 @@
   /* PVX-N600: a modal panel keeps the focus inside it; the sheet behind is inert; closing puts the focus back */
   let OPENER = null;
   addEventListener('keydown', e => {
-    const p = $('rp'); if (e.key !== 'Tab' || !p || p.hidden) return;
+    const p = $('rp'); if (e.key !== 'Tab' || !p || p.hidden || document.getElementById('pvx-ask')) return;   /* PVX-N622: an open alert keeps its own Tab */
     const f = [...p.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea,[tabindex]:not([tabindex="-1"])')].filter(x => x.getClientRects().length);
     if (!f.length) return; const a = document.activeElement, i = f.indexOf(a);
     if (e.shiftKey && (i <= 0 || !p.contains(a))) { e.preventDefault(); e.stopImmediatePropagation(); f[f.length - 1].focus(); }
@@ -99,7 +100,172 @@
      BACKTO is the week, service, link and scroll the report had when one of its links was followed; closing forgets it. */
   let BACKTO = null, SEGKEEP = null;   /* PVX-N616: SEGKEEP is the scroll kept across a service switch */
   function scrollers() { const p = $('rp'); return [p.querySelector('.rp-b'), $('rp-in'), p]; }
-  function close() { BACKTO = null; SEGKEEP = null; NEXT_VIEW = null; setView(''); const was = !$('rp').hidden; $('rp').hidden = true; $('rp-scrim').hidden = true; back(false); if (was) { const t = OPENER && OPENER.isConnected && !OPENER.hidden ? OPENER : ($('rp-pill').hidden ? document.getElementById('gridcraft_canvas') : $('rp-pill')); OPENER = null; if (t && t.focus) setTimeout(() => t.focus(), 0); } if (/^#(report|visits|trend)\//.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); }
+  /* PVX-N621 (HIG Search fields): an inline search above a long visits list */
+  let QS = {};
+  const QMIN = 8;
+  const qnorm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const qhay = x => qnorm([x.pet, x.species, x.code, String(x.code || '').replace(/\D/g, ''), x.tri].filter(Boolean).join(' '));
+  function qbar(n) {
+    if (n <= QMIN) return '';
+    return '<div class="rp-qbar" role="search"><label class="rp-q"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>' +
+      '<span class="rp-vh">Search this list</span><input type="search" id="rp-q" placeholder="Pet name or visit ID" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-controls="rp-recs" aria-describedby="rp-qn">' +
+      '<button type="button" class="rp-qx" aria-label="Clear search" title="Clear search (Esc)" hidden><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/></svg></button></label>' +
+      '<span class="rp-vh" id="rp-qn" aria-live="polite"></span></div>';
+  }
+  function qempty(n) { return n > QMIN ? '<p class="rp-qe" hidden><span></span> <button type="button" class="rp-link rp-qc">Clear search</button></p>' : ''; }
+  /* PVX-N624 (HIG Scroll views): bring something into view, scrolling no more than needed; at large text the pinned search
+     covers the top of the drawer's scroll, so "in view" starts below it */
+  function seen(el) {
+    const p = $('rp'), b = p.querySelector('.rp-b');
+    const sc = b && b.scrollHeight > b.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(b).overflowY) ? b : $('rp-in');
+    const s = sc.getBoundingClientRect(), r = el.getBoundingClientRect(), bar = p.querySelector('.rp-qbar');
+    const top = (bar && sc.contains(bar) ? Math.max(s.top, bar.getBoundingClientRect().bottom) : s.top) + 8;
+    if (r.top < top) { const to = sc.scrollTop - (top - r.top); sc.scrollTop = to < 24 ? 0 : to; }
+    else if (r.bottom > s.bottom) sc.scrollTop += Math.min(r.top - top, r.bottom - s.bottom + 8);
+  }
+  /* PVX-N624 (HIG Sheets): on an iPhone the report is a full-screen sheet, and it closes with a swipe down, from its
+     heading or once it's scrolled to the top. It follows the finger; a long or quick swipe closes it, a short one
+     springs back. Nothing typed is lost: the forms keep their drafts (n605). */
+  function swipe() {
+    const p = $('rp'), s = $('rp-scrim'), phone = matchMedia('(max-width:600px)'), still = matchMedia('(prefers-reduced-motion:reduce)');
+    let y0 = 0, x0 = 0, t0 = 0, dy = 0, on = false, ok = false;
+    const sc = () => { const b = p.querySelector('.rp-b'); return b && b.scrollHeight > b.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(b).overflowY) ? b : $('rp-in'); };
+    const set = v => { p.style.transform = v ? 'translateY(' + v + 'px)' : ''; s.style.opacity = v ? String(Math.max(0, 1 - v / (p.offsetHeight || 1))) : ''; };
+    p.addEventListener('touchstart', e => {
+      on = false; ok = false; dy = 0;
+      if (!phone.matches || p.hidden || !e.touches || e.touches.length !== 1 || $('pvx-ask')) return;
+      const tg = e.target && e.target.closest ? e.target : null;
+      if (tg && tg.closest('input,textarea,select,[contenteditable="true"],#rp-dlm,#rp-cbl')) return;
+      ok = !!(tg && tg.closest('.rp-h')) || sc().scrollTop <= 0;
+      y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = Date.now();
+    }, { passive: true });
+    p.addEventListener('touchmove', e => {
+      if (!ok || !e.touches || !e.touches[0]) return;
+      const y = e.touches[0].clientY - y0, x = e.touches[0].clientX - x0;
+      if (!on) {
+        if (Math.abs(y) < 8 && Math.abs(x) < 8) return;
+        if (y > 0 && y > Math.abs(x)) { on = true; p.classList.add('rp-drag'); } else { ok = false; return; }
+      }
+      dy = Math.max(0, y); if (e.cancelable) e.preventDefault(); set(dy);
+    }, { passive: false });
+    const back = () => { p.classList.add('rp-back'); set(0); setTimeout(() => p.classList.remove('rp-back'), 260); };
+    const end = cancel => {
+      const was = on; on = false; ok = false; p.classList.remove('rp-drag'); if (!was) return;
+      const quick = dy > 40 && dy / Math.max(1, Date.now() - t0) > 0.6;
+      if (cancel || !(dy > Math.min(140, p.offsetHeight * 0.25) || quick)) return back();
+      if (still.matches) { set(0); close(); return; }
+      p.classList.add('rp-away');
+      setTimeout(() => { close(); p.classList.remove('rp-away'); set(0); }, 200);
+    };
+    p.addEventListener('touchend', () => end(false));
+    p.addEventListener('touchcancel', () => end(true));
+  }
+  /* PVX-N625 (HIG Combo boxes): the commitments' combo boxes. The likeliest choices come first: for We said, last week's
+     commitments that weren't done, then earlier ones (each with its owner; what another row already says is left out);
+     for Owner, the owners most recently used. Typing filters by the start of each word. The list wraps long entries,
+     opens upward when there's no room below, and its keys are a combo box's: the arrows, Return, Esc (the list, not the
+     report), Tab. Picking an earlier commitment fills its owner when Owner is empty. */
+  let CB = null, CB_PICK = false;
+  function cbChoices(input) {
+    const k = input.dataset.k, wid = CUR && CUR._id, all = Object.keys(COMMIT).sort().reverse(), past = all.filter(x => !wid || x < wid);
+    if (k === 'said') {
+      const here = new Set([...document.querySelectorAll('#rp-commit [data-k=said]')].filter(x => x !== input).map(x => qnorm(x.value.trim())).filter(Boolean));
+      const seen = new Set(), open = [], earlier = [];
+      const add = (arr, said, owner) => { const t = String(said || '').trim(), n = qnorm(t); if (!t || seen.has(n) || here.has(n)) return; seen.add(n); arr.push({ v: t, o: String(owner || '').trim() }); };
+      const done = new Set(((CUR && CUR.acts) || []).filter(a => /done/i.test(a[3] || '')).map(a => qnorm(String(a[0] || '').trim())));   /* this week's report has the last word on what got done */
+      ((CUR && CUR.acts) || []).forEach(a => { if (!/done/i.test(a[3] || '')) add(open, a[0], a[1]); });
+      if (past[0]) (COMMIT[past[0]] || []).forEach(c => { if (c.status !== 'Done' && !done.has(qnorm(String(c.said || '').trim()))) add(open, c.said, c.owner); });
+      past.forEach(x => (COMMIT[x] || []).forEach(c => add(earlier, c.said, c.owner)));
+      ((CUR && CUR.acts) || []).forEach(a => add(earlier, a[0], a[1]));
+      return [['Not done last week', open], ['Earlier', earlier]];
+    }
+    const m = new Map(), put = (o, i) => { o = String(o || '').trim(); if (!o) return; const n = qnorm(o), s = m.get(n) || { v: o, i, c: 0 }; s.c++; m.set(n, s); };
+    [...document.querySelectorAll('#rp-commit [data-k=owner]')].forEach(x => { if (x !== input) put(x.value, -1); });
+    all.forEach((x, i) => (COMMIT[x] || []).forEach(c => put(c.owner, i)));
+    ((CUR && CUR.acts) || []).forEach(a => put(a[1], all.length));
+    return [['Owners so far', [...m.values()].sort((a, b) => a.i - b.i || b.c - a.c || a.v.localeCompare(b.v)).map(s => ({ v: s.v }))]];
+  }
+  function cbClose() {
+    if (!CB) return; const { input, ul } = CB; CB = null;
+    input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); input.removeAttribute('aria-controls');
+    const w = input.closest('.rp-cb'); if (w) w.classList.remove('rp-cb-open'); ul.remove();
+  }
+  function cbOpen(input, all) {
+    const q = all ? [] : qnorm(input.value).split(/\s+/).filter(Boolean);
+    let left = 12;
+    const groups = cbChoices(input).map(([h, xs]) => [h, xs.filter(x => { const ws = qnorm(x.v).split(/[\s·,\-\/()]+/); return q.every(t => ws.some(z => z.startsWith(t))); }).slice(0, Math.max(0, left)).map(x => (left--, x))]).filter(g => g[1].length);
+    const flat = groups.reduce((a, g) => a.concat(g[1]), []);
+    if (!flat.length || (!all && flat.length === 1 && qnorm(flat[0].v) === qnorm(input.value.trim()))) return cbClose();
+    const w = input.closest('.rp-cb'); if (CB && CB.input !== input) cbClose();
+    let ul = CB ? CB.ul : document.createElement('div');
+    ul.id = 'rp-cbl'; ul.setAttribute('role', 'listbox'); ul.setAttribute('aria-label', input.dataset.k === 'said' ? 'Earlier commitments' : 'Owners so far');
+    let n = 0;
+    ul.innerHTML = groups.map((g, gi) => '<div role="group" aria-labelledby="rp-cbh' + gi + '"><div class="rp-cbh" id="rp-cbh' + gi + '" role="presentation">' + esc(g[0]) + '</div>' +
+      g[1].map(x => '<div role="option" id="rp-cbo' + (n++) + '" aria-selected="false" data-v="' + esc(x.v) + '" data-o="' + esc(x.o || '') + '">' + esc(x.v) + (x.o ? '<span class="o">' + esc(x.o) + '</span>' : '') + '</div>').join('') + '</div>').join('');
+    if (!CB) { w.appendChild(ul); w.classList.add('rp-cb-open'); input.setAttribute('aria-expanded', 'true'); input.setAttribute('aria-controls', 'rp-cbl'); }
+    CB = { input, ul, opts: [...ul.querySelectorAll('[role=option]')], i: -1 }; input.removeAttribute('aria-activedescendant');
+    ul.classList.remove('up');
+    const b = ul.closest('.rp-b'), sc = b && b.scrollHeight > b.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(b).overflowY) ? b : $('rp-in');
+    const r = input.getBoundingClientRect(), s = sc.getBoundingClientRect(), below = s.bottom - r.bottom, above = r.top - s.top;
+    if (below < ul.offsetHeight + 8 && above > below) ul.classList.add('up');
+  }
+  function cbMove(d) {
+    if (!CB) return; const o = CB.opts; if (!o.length) return;
+    CB.i = CB.i < 0 ? (d > 0 ? 0 : o.length - 1) : (CB.i + d + o.length) % o.length;
+    o.forEach((x, j) => { x.classList.toggle('on', j === CB.i); x.setAttribute('aria-selected', j === CB.i ? 'true' : 'false'); });
+    CB.input.setAttribute('aria-activedescendant', o[CB.i].id); o[CB.i].scrollIntoView({ block: 'nearest' });
+  }
+  function cbPick(opt) {
+    if (!CB || !opt) return; const input = CB.input, v = opt.dataset.v, o = opt.dataset.o;
+    CB_PICK = true; input.value = v; input.dispatchEvent(new Event('input', { bubbles: true }));
+    if (input.dataset.k === 'said' && o) { const ow = input.closest('.rp-row').querySelector('[data-k=owner]'); if (ow && !ow.value.trim()) { ow.value = o; ow.dispatchEvent(new Event('input', { bubbles: true })); } }
+    CB_PICK = false; cbClose(); input.focus();
+  }
+  document.addEventListener('input', e => { const t = e.target; if (CB_PICK || !t.matches || !t.matches('#rp .rp-cb > input') || document.activeElement !== t) return; cbOpen(t, false); });
+  document.addEventListener('keydown', e => {
+    const t = e.target; if (!t.matches || !t.matches('#rp .rp-cb > input')) return;
+    const open = CB && CB.input === t;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (!open) { cbOpen(t, !t.value.trim() || e.altKey); if (CB && !e.altKey) cbMove(e.key === 'ArrowDown' ? 1 : -1); } else cbMove(e.key === 'ArrowDown' ? 1 : -1); }
+    else if (e.key === 'Enter' && open && CB.i >= 0) { e.preventDefault(); e.stopPropagation(); cbPick(CB.opts[CB.i]); }
+    else if (e.key === 'Escape' && open) { e.preventDefault(); e.stopPropagation(); cbClose(); }
+    else if (e.key === 'Tab' && open) cbClose();
+  });
+  document.addEventListener('focusin', e => { const t = e.target;
+    if (CB && t !== CB.input && !CB.ul.contains(t)) cbClose();
+    if (t.matches && t.matches('#rp .rp-cb > input') && !t.value.trim() && matchMedia('(pointer:coarse)').matches) setTimeout(() => { if (document.activeElement === t && !t.value.trim()) cbOpen(t, true); }, 0);
+  });
+  document.addEventListener('pointerdown', e => {
+    const t = e.target; if (!t.closest) return;
+    const opt = t.closest('#rp-cbl [role=option]'); if (opt || t.closest('#rp-cbl')) { e.preventDefault(); if (opt) cbPick(opt); return; }
+    const x = t.closest('#rp .rp-cbx'); if (x) { e.preventDefault(); const i = x.parentNode.querySelector('input'); if (CB && CB.input === i) cbClose(); else { i.focus(); cbOpen(i, true); } return; }
+    if (CB && t !== CB.input) cbClose();
+  }, true);
+  addEventListener('resize', () => cbClose());
+  function wireQ(key, n) {
+    const p = $('rp'), f = p.querySelector('#rp-q'); if (!f) return;
+    const x = p.querySelector('.rp-qx'), rows = [...p.querySelectorAll('#rp-recs > li')], sub = p.querySelector('.rp-h p'), sub0 = sub ? sub.textContent : '', live = p.querySelector('#rp-qn'), none = p.querySelector('.rp-qe');
+    let t = 0, last = QS[key] || '';
+    const run = (say) => {
+      const v = f.value, toks = qnorm(v).split(/\s+/).filter(Boolean); QS[key] = v; x.hidden = !v;
+      let shown = 0;
+      rows.forEach(li => { const words = li.dataset.q.split(/[\s·,-]+/), ok = toks.every(k => words.some(w => w.startsWith(k)) || (/^\d+$/.test(k) && li.dataset.q.includes(k))); li.hidden = !ok; if (ok) shown++; });
+      if (sub) sub.textContent = toks.length && shown < n ? sub0.replace(/^\d+ shown/, shown + ' of ' + n + ' shown') : sub0;
+      none.hidden = !!shown || !toks.length; if (!none.hidden) none.firstChild.textContent = 'No visits match “' + v.trim() + '”.';
+      if (say && v !== last) { const li = rows.find(r => !r.hidden); if (li) seen(li); } last = v;   /* PVX-N624 */
+      clearTimeout(t); if (say) t = setTimeout(() => { live.textContent = toks.length ? (shown ? (shown < n ? shown + ' of ' + n : 'All ' + n) + ' visits shown.' : 'No visits match.') : ''; }, 500);
+    };
+    const clear = () => { f.value = ''; run(true); f.focus(); };
+    f.addEventListener('input', () => run(true));
+    f.addEventListener('keydown', e => { if (e.key === 'Escape' && f.value) { e.preventDefault(); e.stopPropagation(); clear(); } else if (e.key === 'Enter') e.preventDefault(); });
+    x.addEventListener('click', clear); none.querySelector('.rp-qc').addEventListener('click', clear);
+    if (QS[key]) { f.value = QS[key]; run(false); }
+  }
+  addEventListener('keydown', e => {   /* ⌘F / Ctrl+F finds in the list; a second one, from the field, is the browser's Find */
+    if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey || (e.key !== 'f' && e.key !== 'F')) return;
+    const f = $('rp') && !$('rp').hidden && $('rp').querySelector('#rp-q'); if (!f || document.activeElement === f) return;
+    e.preventDefault(); f.focus(); f.select();
+  }, true);
+  function close() { BACKTO = null; SEGKEEP = null; NEXT_VIEW = null; setView(''); QS = {}; const was = !$('rp').hidden; $('rp').hidden = true; $('rp-scrim').hidden = true; back(false); if (was) { const t = OPENER && OPENER.isConnected && !OPENER.hidden ? OPENER : ($('rp-pill').hidden ? document.getElementById('gridcraft_canvas') : $('rp-pill')); OPENER = null; if (t && t.focus) setTimeout(() => t.focus(), 0); } if (/^#(report|visits|trend)\//.test(location.hash)) history.replaceState(null, '', location.pathname + location.search); }
   /* PVX-N600: a success is a status that stays 4 s; an error ("Not saved", "That didn't work", a file that isn't ready, a missing
      email) is an alert that stays until Close. */
   const ERR = /^(Not saved|That file isn’t ready|Grid can’t|Add at least one|Save who|The (workbook|file|review) )/;
@@ -162,13 +328,16 @@
     if (TABS || typeof BroadcastChannel !== 'function') return;
     const me = Math.random().toString(36).slice(2); let told = false;
     const tell = () => { if (told || !USER || !$('rp-toast')) return; told = true;
-      toast('Grid is open in another tab too. Each workbook keeps one draft on this device, so edit in one tab at a time.', 'ok', true); };
+      { const w = (matchMedia('(display-mode: standalone)').matches || navigator.standalone) ? 'window' : 'tab';   /* PVX-N624 (HIG Windows): an installed Grid has windows */
+      toast('Grid is open in another ' + w + ' too. Each workbook keeps one draft on this device, so edit in one ' + w + ' at a time.', 'ok', true); } };
     try { TABS = new BroadcastChannel('pravix-grid'); } catch (e) { return; }
     TABS.onmessage = e => { const m = e.data || {}; if (!m.id || m.id === me) return;
       if (m.t === 'hello') { TABS.postMessage({ t: 'here', id: me }); tell(); } else if (m.t === 'here') tell(); };
     TABS.postMessage({ t: 'hello', id: me });
   }
-  function head(kicker, title, sub) { return '<div class="rp-h"><div><div class="rp-k">' + esc(kicker) + '</div><h2 id="rp-title">' + esc(title) + '</h2>' + (sub ? '<p>' + esc(sub) + '</p>' : '') + '</div><button type="button" class="rp-x" aria-label="Close" title="Back to the sheet (Esc)" onclick="window.__rpClose()"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>'; }
+  function head(kicker, title, sub) {   /* PVX-N623: the report is named "Weekly report"; a visits list or a trend by its own title */
+    const pp = $('rp'); if (pp) { const r = /^Weekly report/.test(kicker); pp.setAttribute('aria-labelledby', r ? 'rp-kick' : 'rp-title'); pp.setAttribute('aria-describedby', r ? 'rp-title' : 'rp-kick'); }
+    return '<div class="rp-h"><div><div class="rp-k" id="rp-kick">' + esc(kicker) + '</div><h2 id="rp-title">' + esc(title) + '</h2>' + (sub ? '<p>' + esc(sub) + '</p>' : '') + '</div><button type="button" class="rp-x" aria-label="Close" title="Back to the sheet (Esc)" onclick="window.__rpClose()"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div>'; }
   window.__rpClose = close; window.__rpSay = toast;   /* PVX-N605: the page's drop handler says what happened */
   function pill() {
     const w = WEEKS[0], b = $('rp-pill'); if (!w) { b.hidden = true; return; }
@@ -180,12 +349,12 @@
   /* ───────── #report/<week>[/<service>] ───────── */
   async function showReport(id, svc) {
     const w = id ? await week(id) : WEEKS[0];
-    if (!w) return show(head('Weekly leadership', 'No report yet', 'The first one is built on Monday at 5:30 AM from the week before.') + '<div class="rp-b"></div>');
+    if (!w) return show(head('Weekly report', 'No report yet', 'The first one is built on Monday at 5:30 AM from the week before.') + '<div class="rp-b"></div>');
     const bk = BACKTO && BACKTO.id === w._id ? BACKTO : null;   /* PVX-N615: "The whole report" keeps the service you were reading */
     CUR = w; svc = SERVICES.includes(svc) ? svc : (bk ? bk.svc : 'ER'); SVC = svc; watch(w._id);
     const S = (w.services || {})[svc];
     const flag = w.flag_line || ['', ''];
-    const html = head('Weekly leadership · ' + (w.labels ? w.labels.long : w._id), w.verdict || '', '') +
+    const html = head('Weekly report · ' + (w.labels ? w.labels.long : w._id), w.verdict || '', '') +
       '<div class="rp-b">' +
       '<div id="rp-state">' + stateHtml(w) + '</div>' +
       /* PVX-N616 (HIG Tab views): the switch sits on the edge of the card it changes, and a stat opens its own list */
@@ -232,13 +401,39 @@
       }
     }
   }
+  /* PVX-N622 (HIG Alerts): Grid's own alert, in place of the browser's confirm(): a title that says what's happening, a
+     short message, Cancel on the leading side and the action, named for what it does, on the trailing side. */
+  function ask(o) {
+    return new Promise(done => {
+      const was = document.activeElement, prev = [];
+      const sc = document.createElement('div'); sc.id = 'pvx-ask-scrim';
+      const d = document.createElement('div'); d.id = 'pvx-ask'; d.setAttribute('role', 'alertdialog'); d.setAttribute('aria-modal', 'true');
+      d.setAttribute('aria-labelledby', 'pvx-ask-t'); if (o.msg) d.setAttribute('aria-describedby', 'pvx-ask-m'); d.tabIndex = -1;
+      d.innerHTML = '<h2 id="pvx-ask-t">' + esc(o.title) + '</h2>' + (o.msg ? '<div id="pvx-ask-m">' + [].concat(o.msg).map(p => '<p>' + esc(p) + '</p>').join('') + '</div>' : '') +
+        '<div class="pvx-ask-b"><button type="button" data-a="0">' + esc(o.cancel || 'Cancel') + '</button><button type="button" data-a="1"' + (o.danger ? ' class="danger"' : ' class="def"') + '>' + esc(o.ok) + '</button></div>';
+      [document.querySelector('main.stage'), $('rp-pill'), $('rp'), $('rp-scrim'), $('rp-toast'), document.getElementById('gate')].forEach(x => { if (x && !x.inert) { x.inert = true; prev.push(x); } });
+      document.body.append(sc, d);
+      const end = v => { removeEventListener('keydown', key, true); prev.forEach(x => { x.inert = false; }); sc.remove(); d.remove(); if (was && was.isConnected && was.focus) try { was.focus({ preventScroll: true }); } catch (_) {} done(v); };
+      const key = e => {
+        if (e.key === 'Escape' || ((e.metaKey || e.ctrlKey) && e.key === '.')) { e.preventDefault(); e.stopPropagation(); return end(false); }
+        if (e.key === 'Tab') { const b = [...d.querySelectorAll('button')], i = b.indexOf(document.activeElement); e.preventDefault(); b[i < 0 ? (e.shiftKey ? b.length - 1 : 0) : (i + (e.shiftKey ? -1 : 1) + b.length) % b.length].focus(); }
+        else if (e.key === 'Enter' && document.activeElement === d) e.preventDefault();
+        e.stopPropagation();
+      };
+      addEventListener('keydown', key, true);
+      d.addEventListener('click', e => { const b = e.target.closest('button'); if (b) end(b.dataset.a === '1'); });
+      sc.addEventListener('pointerdown', e => e.preventDefault());
+      (o.danger ? d : d.querySelector('.def')).focus({ preventScroll: true });
+    });
+  }
+  window.__pvxAsk = ask;
   /* PVX-N607 (HIG Managing accounts): Grid has no top bar, so the report says who is signed in and logs out. Unsaved work
      is named before it goes. */
-  function logOut() {
+  async function logOut() {
     const left = [];
     if (window.__gridDirty) left.push('the workbook’s changes haven’t been downloaded (Grid keeps a draft on this device)');
     if (DRAFT.recip || Object.keys(DRAFT.commit).length) left.push('what you typed in the report isn’t saved and will be lost');
-    if (left.length && !confirm('Log out of Pravix?\n\n' + left.map(s => s.charAt(0).toUpperCase() + s.slice(1) + '.').join('\n'))) return;
+    if (left.length && !(await ask({ title: 'Log out with unsaved changes?', msg: left.map(s => s.charAt(0).toUpperCase() + s.slice(1) + '.'), ok: 'Log out', danger: true }))) return;   /* PVX-N622 */
     try { firebase.auth().signOut(); } catch (e) { toast('Grid couldn’t log out. Check the connection, then try again.', 'error'); }
   }
   /* PVX-N606 (HIG Feedback): the week's status, its buttons and who it goes to, redrawn when the week changes */
@@ -279,14 +474,19 @@
       const m = root.querySelector('#' + mb.getAttribute('aria-controls')); if (!m) return;
       const items = () => [...m.querySelectorAll('[role=menuitem]')];
       const outside = e => { if (!m.contains(e.target) && !mb.contains(e.target)) shut(false); };
-      function shut(refocus) { if (m.hidden) return; m.hidden = true; mb.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', outside, true); if (refocus) mb.focus(); }
+      /* PVX-N623 (HIG Popovers): a menu that would lose its button closes, and the focus goes back to the button */
+      const away = e => { if (e.type === 'scroll' && e.target && e.target.nodeType === 1 && m.contains(e.target)) return; const inside = m.contains(document.activeElement); shut(false); if (inside) try { mb.focus({ preventScroll: true }); } catch (_) {} };
+      const awayVis = () => { if (document.hidden) away({ type: 'hide' }); };
+      function shut(refocus) { if (m.hidden) return; m.hidden = true; mb.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', outside, true);
+        document.removeEventListener('scroll', away, true); removeEventListener('resize', away); removeEventListener('blur', away); document.removeEventListener('visibilitychange', awayVis); if (refocus) mb.focus(); }
       function open(last) {
         if (mb.getAttribute('aria-busy') === 'true') return;
         m.hidden = false; m.classList.remove('up'); mb.setAttribute('aria-expanded', 'true');
         const r = m.getBoundingClientRect(), box = ($('rp').querySelector('.rp-b') || $('rp')).getBoundingClientRect();
         if (r.bottom > Math.min(innerHeight, box.bottom) - 8 && r.height + 8 < mb.getBoundingClientRect().top - box.top) m.classList.add('up');
-        const it = items(); (last ? it[it.length - 1] : it[0]).focus();
+        const it = items(); (last ? it[it.length - 1] : it[0]).focus({ preventScroll: true });
         document.addEventListener('pointerdown', outside, true);
+        setTimeout(() => { if (m.hidden) return; document.addEventListener('scroll', away, true); addEventListener('resize', away); addEventListener('blur', away); document.addEventListener('visibilitychange', awayVis); }, 0);   /* PVX-N623 */
       }
       mb.addEventListener('click', () => { if (m.hidden) open(false); else shut(true); });
       mb.addEventListener('keydown', e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(e.key === 'ArrowUp'); } });
@@ -327,9 +527,9 @@
     else if (was === 'sending' && w.status === 'reviewed') { toast('The report didn’t go out. Grid tries again at the next send run.', 'error'); away('Not sent'); }
   }
   /* PVX-N606 (HIG Feedback): opening a workbook over one with changes that haven't been downloaded asks first */
-  window.__gridMayReplace = function (what) {
-    if (!window.__gridDirty) return true;
-    return confirm('Open ' + what + ' in place of the workbook you’re editing?\n\nIts changes haven’t been downloaded. Grid keeps a draft of them on this device and offers to restore it the next time Grid opens. To keep a copy now, cancel and download it first.');
+  window.__gridMayReplace = function (what) {   /* PVX-N622: Grid's alert; answers with a promise */
+    if (!window.__gridDirty) return Promise.resolve(true);
+    return ask({ title: 'Replace the workbook you’re editing?', msg: ['Opening ' + what + ' takes its place. Its changes haven’t been downloaded; Grid keeps a draft on this device and offers it the next time Grid opens.', 'To keep a copy now, choose Cancel and download it first.'], ok: 'Open' });
   };
 
   function trendTile(w, k) {
@@ -374,9 +574,15 @@
     const e = RECIP.map(r => r.email);
     return 'Goes to ' + people(e.length) + ': ' + e.slice(0, 3).join(', ') + (e.length > 3 ? ' and ' + (e.length - 3) + ' more' : '') + '.';
   }
+  let CBN = 0;
+  function cbField(k, ph, v, lab, tip) {
+    return '<span class="rp-cb"><input role="combobox" aria-autocomplete="list" aria-expanded="false" aria-labelledby="' + lab + '" autocomplete="off" data-k="' + k + '" placeholder="' + ph + '" enterkeyhint="next" value="' + esc(v || '') + '">' +
+      '<button type="button" class="rp-cbx" tabindex="-1" aria-hidden="true" title="' + tip + '"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></span>';
+  }
   function commitRow(c) {
-    return '<div class="rp-row c"><label class="rp-f"><span>We said</span><input placeholder="What the team will try" data-k="said" enterkeyhint="next" value="' + esc(c.said || '') + '"></label>' +
-      '<label class="rp-f"><span>Owner</span><input placeholder="Who" data-k="owner" list="rp-owners" autocomplete="off" enterkeyhint="next" value="' + esc(c.owner || '') + '"></label>' +
+    const n = ++CBN;   /* PVX-N625 (HIG Combo boxes): We said and Owner suggest what the team has used before */
+    return '<div class="rp-row c"><label class="rp-f"><span id="rp-cbs' + n + '">We said</span>' + cbField('said', 'What the team will try', c.said, 'rp-cbs' + n, 'See earlier commitments') + '</label>' +
+      '<label class="rp-f"><span id="rp-cbw' + n + '">Owner</span>' + cbField('owner', 'Who', c.owner, 'rp-cbw' + n, 'See owners') + '</label>' +
       '<label class="rp-f"><span>This week we saw</span><input placeholder="Optional" data-k="saw" enterkeyhint="done" value="' + esc(c.saw || '') + '"></label>' +
       '<label class="rp-f"><span>Status</span><select data-k="status">' + ['New', 'In progress', 'Done'].map(s => '<option' + ((c.status || 'New') === s ? ' selected' : '') + '>' + s + '</option>').join('') + '</select></label></div>';
   }
@@ -391,9 +597,8 @@
     (undoable && !dirty ? '<span class="rp-saved">Saved</span><button type="button" class="rp-link" data-unsave="' + what + '">Undo save</button>' : '') + '</div>'; }
   function commitmentsForm(w) {
     const d = DRAFT.commit[w._id], rows = (d || COMMIT[w._id] || []).filter(c => c.said || c.owner || c.saw).concat([{}]).slice(0, 4);
-    const owners = [...new Set(Object.keys(COMMIT).reduce((a, k) => a.concat((COMMIT[k] || []).map(c => c.owner)), []).filter(Boolean))].sort();
     return '<h4>This huddle’s commitments</h4><p class="rp-note">What the team agrees to try this week, up to four. Next Monday’s report checks them in “Last week we said”.</p><div class="rp-form" id="rp-commit">' +
-      rows.map(commitRow).join('') + '<datalist id="rp-owners">' + owners.map(o => '<option value="' + esc(o) + '">').join('') + '</datalist>' + saveBar('commit', 'Save commitments', !!d, w._id in PREV.commit) + '</div>';
+      rows.map(commitRow).join('') + '<i class="rp-rowend" hidden></i>' + saveBar('commit', 'Save commitments', !!d, w._id in PREV.commit) + '</div>';
   }
   /* PVX-N614 (HIG Disclosure controls): the recipient list rarely changes, so it's closed with a one-line summary unless
      it needs attention (no list yet, unsaved typing, a save to undo); null means "decide for me", true/false is the person's */
@@ -460,7 +665,7 @@
       const r = e && e.target.closest && e.target.closest('.rp-row'); if (r) rowErr(r, '');
       DRAFT.commit[w._id] = readCommit(p); dirty(cf);
       const rows = cf.querySelectorAll('.rp-row'), last = rows[rows.length - 1];
-      if (rows.length < 4 && last.querySelector('[data-k=said]').value.trim()) cf.querySelector('datalist').insertAdjacentHTML('beforebegin', commitRow({}));
+      if (rows.length < 4 && last.querySelector('[data-k=said]').value.trim()) cf.querySelector('.rp-rowend').insertAdjacentHTML('beforebegin', commitRow({}));
     };
     cf.addEventListener('input', cEdit); cf.addEventListener('change', cEdit);
     cf.querySelector('[data-save="commit"]').addEventListener('click', async () => {
@@ -524,7 +729,7 @@
       if (what === 'print') { window.print(); return; }   /* PVX-N610: the print styles make it the report alone */
       if (what === 'who') { if (!recipOpen()) { RECIP_OPEN = true; redraw(w); } else RECIP_OPEN = true; const f = $('rp').querySelector('#rp-recip [data-k=email]'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } return; }   /* PVX-N605, N614: Change opens the list */
       if (what === 'review' && DRAFT.recip) { toast('Save who gets the report first. The changes to the list aren’t saved yet.'); return; }
-      if (what === 'open' && !window.__gridMayReplace('this week’s report')) return;   /* PVX-N606 */
+      if (what === 'open' && !(await window.__gridMayReplace('this week’s report'))) return;   /* PVX-N606, N622 */
       if (what === 'open') { btn.disabled = true; btn.textContent = 'Opening…'; const f = await file(w._id, 'xlsx'); window.__gridOpen = { name: f.name, base64: b64(f.bytes) }; if (window.__gridStart) window.__gridStart(); close(); toast('Opening ' + f.name + ' in Grid…'); return; }
       /* PVX-N606: a download says so on its button until the file is saved; the button keeps the focus */
       const get = async fid => {
@@ -543,7 +748,7 @@
           w.status = now.status; w.review = now.review || null; w.sent = now.sent || null; refreshState(w); if (WEEKS[0] === w) pill();
           return toast(now.status === 'sending' ? 'The report is going out now, so ' + (what === 'review' ? 'it' : 'the review') + ' can’t be changed.' : now.status === 'sent' ? 'The report has already gone out, so the review can’t be undone.' : what === 'review' ? 'This week is already reviewed.' : 'This week isn’t reviewed, so there’s nothing to undo.', 'error');
         }
-        if (what === 'review' && !confirm('You’ve read this week’s report?\n\n' + (RECIP.length ? 'Grid emails ' + people(RECIP.length) + ' their copy' : 'No recipients are saved yet, so Grid emails every copy to you') + ' within about 15 minutes, signed “Reviewed by ' + nameOf(USER) + '”.')) return;
+        if (what === 'review' && !(await ask({ title: 'Mark this week reviewed?', msg: (RECIP.length ? 'Grid emails ' + people(RECIP.length) + ' their copy' : 'No recipients are saved yet, so Grid emails every copy to you') + ' within about 15 minutes, signed “Reviewed by ' + nameOf(USER) + '”.', ok: 'Mark reviewed' }))) return;   /* PVX-N622 */
         const upd = what === 'review' ? { review: { by: nameOf(USER), email: USER.email, at: new Date().toISOString() }, status: 'reviewed' } : { review: null, status: 'ready' };
         await DB.collection('grid_reports').doc(w._id).update(upd); Object.assign(w, upd); pill(); showReport(w._id, svc);
         toast(what === 'review' ? 'Reviewed. ' + (RECIP.length ? people(RECIP.length) + (RECIP.length === 1 ? ' gets' : ' get') + ' their copy' : 'Your copies arrive') + ' within about 15 minutes.' : 'Review undone. Nothing will be sent.');
@@ -579,16 +784,17 @@
     if (!D[key]) { note = 'The visits behind this number are listed with every visit for the week.'; key = 'patients'; }
     const L = D[key] || [];
     const html = head('Visits · ' + (w.labels ? w.labels.short : w._id), TITLES[slug] || TITLES[key] || cap(slug.replace(/-/g, ' ')), (L.length ? L.length + ' shown' : 'None this week') + (note ? ' · ' + note : '')) +
-      '<div class="rp-b"><ul class="rp-recs" role="list">' + L.map(x => {   /* PVX-N615 (HIG Lists and tables): one item per visit */
+      qbar(L.length) + '<div class="rp-b"><ul class="rp-recs" id="rp-recs" role="list">' + L.map(x => {   /* PVX-N615 (HIG Lists and tables): one item per visit; PVX-N621 search */
         const sid = String(x.id || ''), link = sid ? '/treatment/#sheet=' + encodeURIComponent(/^(v|s)_/.test(sid) ? sid : 'v_' + sid) : null;
-        return '<li class="rp-rec">' + (x.tri ? '<span class="tri ' + esc(x.tri.toLowerCase()) + '">' + esc(x.tri) + '</span>' : '<span class="tri" aria-hidden="true"></span>') +
+        return '<li class="rp-rec" data-q="' + esc(qhay(x)) + '">' + (x.tri ? '<span class="tri ' + esc(x.tri.toLowerCase()) + '">' + esc(x.tri) + '</span>' : '<span class="tri" aria-hidden="true"></span>') +
           '<span class="nm">' + esc(x.pet) + ' <small>' + esc([x.species, x.code, when(x.when)].filter(Boolean).join(' · ')) + '</small></span>' +
           '<span class="vl">' + esc(x.value) + '<small>' + esc(x.sub) + '</small></span>' +
           (link && /Admitted|ICU|Ward|in the ICU/.test((x.value || '') + (x.sub || '')) ? '<a class="go" href="' + link + '" aria-label="Open the treatment sheet" title="Open in Treatment Sheets">Sheet</a>' : '') + '</li>';
-      }).join('') + '</ul><div class="rp-acts"><a class="rp-btn rp-back" href="#report/' + w._id + '"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>The whole report</a></div>' +
+      }).join('') + '</ul>' + qempty(L.length) + '<div class="rp-acts"><a class="rp-btn rp-back" href="#report/' + w._id + '"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg>The whole report</a></div>' +
       '<p class="rp-foot">Pet name and visit ID only. Admitted patients open their treatment sheet.</p></div>';
     NEXT_VIEW = TITLES[slug] || TITLES[key] || cap(slug.replace(/-/g, ' '));   /* PVX-N620 */
     show(html);
+    wireQ(id + '/' + slug, L.length);   /* PVX-N621 */
   }
 
   /* ───────── #trend/<slug>[/<week>] ───────── */
@@ -620,7 +826,7 @@
       if (p[0] === 'report') return await showReport(p[1] || '', p[2]);
       if (p[0] === 'visits') return await showVisits(p[1], p.slice(2).join('/') || 'patients');
       if (p[0] === 'trend') return await showTrend(p[1], p[2]);
-    } catch (e) { console.warn('[reports]', e); show(head('Weekly reports', 'Grid can’t read the reports yet', e.code === 'permission-denied' ? 'The database rules for Grid need publishing (Firebase console).' : 'Check the connection, then try again.') + '<div class="rp-b"><div class="rp-acts"><button type="button" class="rp-btn" id="rp-again" data-focus>Try again</button></div></div>'); const a = $('rp-again'); if (a) a.addEventListener('click', route); }
+    } catch (e) { console.warn('[reports]', e); show(head('Weekly report', 'Grid can’t read the reports yet', e.code === 'permission-denied' ? 'The database rules for Grid need publishing (Firebase console).' : 'Check the connection, then try again.') + '<div class="rp-b"><div class="rp-acts"><button type="button" class="rp-btn" id="rp-again" data-focus>Try again</button></div></div>'); const a = $('rp-again'); if (a) a.addEventListener('click', route); }
   }
   /* routes that don't need the spreadsheet engine (a link from an email or the workbook) open without loading it */
   window.__gridReportsWantsEngine = function () { return !/^#(visits|trend)\//.test(location.hash || ''); };
@@ -628,7 +834,7 @@
     const run = ++RUN; USER = user; DB = firebase.firestore(); mount(); tabs();   /* PVX-N608 */
     /* PVX-N607 (HIG Loading): a link to the report opens the panel at once while the figures load */
     if (/^#(report|visits|trend)\//.test(location.hash || '') && $('rp').hidden)
-      show(head('Weekly leadership', 'Opening the report…', '') + '<div class="rp-b"><p class="rp-wait" role="status"><span class="spin" aria-hidden="true"></span>Getting this week’s figures…</p></div>');
+      show(head('Weekly report', 'Opening the report…', '') + '<div class="rp-b"><p class="rp-wait" role="status"><span class="spin" aria-hidden="true"></span>Getting this week’s figures…</p></div>');
     try { await Promise.all([loadWeeks(), loadConfig()]); } catch (e) { console.warn('[reports] not readable yet', e && e.code); }
     if (run !== RUN) return;   /* signed out while it was loading */
     if (WEEKS[0]) watch(WEEKS[0]._id);   /* PVX-N606 */
@@ -886,5 +1092,79 @@
   @media (prefers-contrast:more){ .rp-menu{border-color:var(--line)} }
   @media (forced-colors:active){ .rp-menu{border:1px solid CanvasText} .rp-mi:focus-visible{outline-color:Highlight} }
   @media print{ #rp #rp-in::before{content:"Grid by Pravix";display:block;margin:0 0 8pt;font:600 9pt/1.2 var(--font);letter-spacing:.02em;color:#5A627A} }
+
+  /* PVX-N621 (HIG Search fields): the inline search above a long visits list */
+  .rp-qbar{flex:none;padding:10px 22px;border-bottom:1px solid var(--hair);background:var(--card)}
+  .rp-q{display:flex;align-items:center;gap:6px;min-height:36px;box-sizing:border-box;padding:0 6px 0 10px;border-radius:10px;background:var(--bg);box-shadow:inset 0 0 0 1px var(--line)}
+  .rp-q>svg{flex:none;width:1em;height:1em;fill:none;stroke:var(--ink2);stroke-width:2;stroke-linecap:round}
+  .rp-q input{flex:1;min-width:0;height:auto;min-height:34px;border:0;outline:0;background:transparent;color:var(--ink);font:400 0.875rem var(--font);padding:0;-webkit-appearance:none;appearance:none}
+  .rp-q input::-webkit-search-cancel-button,.rp-q input::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+  #rp .rp-q input:focus-visible{outline:0} .rp-q:focus-within{outline:3px solid var(--ring);outline-offset:2px}
+  .rp-qx{flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--ink2);cursor:pointer}
+  .rp-qx svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+  .rp-qx[hidden]{display:none} .rp-qx:hover{color:var(--ink)} .rp-qx:active{opacity:.55}
+  .rp-qe{margin:14px 0 0;color:var(--ink2);font-size:0.875rem}
+  .rp-recs>li[hidden]{display:none!important}
+  @media (pointer:coarse){ .rp-q input{font-size:max(16px,1rem);min-height:44px} .rp-qx{width:44px;height:44px} }
+  html.pvx-text-l .rp-qbar{position:sticky;top:0;z-index:1;padding-right:70px}
+  @media print{ .rp-qbar,.rp-qe{display:none!important} }
+
+  /* PVX-N622 (HIG Alerts): Grid's own alert */
+  #pvx-ask-scrim{position:fixed;inset:0;z-index:60;background:rgba(8,14,26,.42)}
+  #pvx-ask{position:fixed;z-index:61;left:50%;top:50%;transform:translate(-50%,-50%);width:min(22rem,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;box-sizing:border-box;
+    padding:20px 20px 16px;border-radius:16px;background:var(--pvx-glass-solid,var(--card));color:var(--ink);box-shadow:0 0 0 1px var(--line),0 18px 50px rgba(10,20,40,.28);font-family:var(--font);outline:0;
+    animation:pvx-ask-in .2s cubic-bezier(.2,.8,.2,1)}
+  #pvx-ask h2{margin:0 0 6px;font:600 1.0625rem/1.3 var(--font);letter-spacing:0}
+  #pvx-ask p{margin:0 0 6px;color:var(--ink2);font-size:0.8125rem;line-height:1.4}
+  .pvx-ask-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .pvx-ask-b button{flex:1 1 7.5rem;min-height:36px;height:auto;box-sizing:border-box;padding:.45em 1em;border-radius:10px;border:0;cursor:pointer;font:500 0.875rem var(--font);
+    background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink)}
+  .pvx-ask-b button.def{font-weight:600}
+  .pvx-ask-b button.danger{color:#B3261E;font-weight:600}
+  :root[data-theme="dark"] .pvx-ask-b button.danger{color:#FF8A80}
+  .pvx-ask-b button:hover{background:color-mix(in srgb,var(--ink) 12%,transparent)} .pvx-ask-b button:active{background:color-mix(in srgb,var(--ink) 18%,transparent)}
+  .pvx-ask-b button:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+  @keyframes pvx-ask-in{from{opacity:0;transform:translate(-50%,-50%) scale(.96)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+  @keyframes pvx-ask-fade{from{opacity:0}to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){ #pvx-ask{animation:pvx-ask-fade .15s} }
+  @media (pointer:coarse){ .pvx-ask-b button{min-height:44px} }
+  html.pvx-text-l .pvx-ask-b button{flex-basis:100%}
+  @media print{ #pvx-ask,#pvx-ask-scrim{display:none!important} }
+  /* PVX-N624 (HIG Scroll views, Sheets): the drawer's scroll stops at its ends instead of moving the page behind; on an
+     iPhone a swipe down takes the sheet with the finger, and it springs back or slides away */
+  #rp .rp-b,#rp-in{overscroll-behavior-y:contain}
+  @media (max-width:600px){
+    #rp.rp-drag{transition:none!important;animation:none!important}
+    #rp.rp-back{transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+    #rp.rp-away{transition:transform .2s ease-in;transform:translateY(100%)!important}
+    #rp-scrim{transition:opacity .2s}
+  }
+  @media (prefers-reduced-motion:reduce){ #rp.rp-back,#rp.rp-away,#rp-scrim{transition:none!important} }
+  /* PVX-N625 (HIG Combo boxes): the commitments' combo boxes, a field with a solid list under it (as n619's menu and
+     Directory's n525); a chevron on a Mac, the list on focus on touch; entries wrap, never cut */
+  .rp-cb{position:relative;display:block;min-width:0}
+  .rp-cb>input{width:100%;box-sizing:border-box}
+  .rp-cbx{display:none}
+  @media (hover:hover) and (pointer:fine){
+    .rp-cb>input{padding-right:32px}
+    .rp-cbx{display:flex;align-items:center;justify-content:center;position:absolute;right:5px;top:50%;width:24px;height:24px;margin-top:-12px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--ink2);cursor:default}
+    .rp-cbx:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+    .rp-cbx svg{width:12px;height:12px;transition:transform .2s ease}
+    .rp-cb-open .rp-cbx svg{transform:rotate(180deg)}
+  }
+  #rp-cbl{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:6;box-sizing:border-box;max-height:240px;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:4px;
+    background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 40px rgba(10,20,40,.18),0 2px 6px rgba(10,20,40,.08);
+    font:inherit;font-size:0.8125rem;line-height:1.35;text-align:left;font-weight:400}
+  #rp-cbl.up{top:auto;bottom:calc(100% + 4px)}
+  #rp-cbl .rp-cbh{padding:8px 10px 4px;font-size:0.6875rem;font-weight:600;color:var(--ink2)}
+  #rp-cbl [role=option]{padding:7px 10px;border-radius:8px;white-space:normal;overflow-wrap:anywhere;cursor:default;-webkit-user-select:none;user-select:none}
+  #rp-cbl [role=option] .o{display:block;color:var(--ink2);font-size:0.75rem}
+  #rp-cbl [role=option].on{background:color-mix(in srgb,var(--accent) 16%,transparent)}
+  @media (hover:hover){ #rp-cbl [role=option]:hover:not(.on){background:color-mix(in srgb,var(--ink) 6%,transparent)} }
+  #rp-cbl [role=group]+[role=group]{border-top:1px solid var(--hair);margin-top:4px;padding-top:2px}
+  @media (pointer:coarse){ #rp-cbl{font-size:0.9375rem} #rp-cbl [role=option]{min-height:44px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;padding:8px 12px} }
+  @media (prefers-contrast:more){ #rp-cbl{border-color:currentColor} #rp-cbl .rp-cbh,#rp-cbl [role=option] .o{color:var(--ink)} }
+  @media (prefers-reduced-motion:reduce){ .rp-cbx svg{transition:none} }
+  @media print{ #rp-cbl,.rp-cbx{display:none!important} }
 `;
 })();
