@@ -1,6 +1,7 @@
 """n605 · Grid against the HIG: Collaboration and sharing, Drag and drop, Entering data (round 6 of Grid's own pass)."""
 from core import *
 from helpers import *
+from grid_ask import ask_on
 from grid_t600 import U600, SEED600
 
 OPEN = "!document.getElementById('rp').hidden && !!document.querySelector('#rp h2')"
@@ -45,7 +46,9 @@ async def s_t605(br):
       return [s?s.textContent:'', !!s && s.getClientRects().length>0 && parseFloat(getComputedStyle(s).fontSize)>=11, i.placeholder||'']; }); })()""")
     ok('n605: each of a commitment\'s fields has its label above it ("We said", "Owner", "This week we saw", "Status"), and the hints are hints (the fields had hints only, so once filled nothing said which was which)',
        [x[0] for x in lab] == ['We said', 'Owner', 'This week we saw', 'Status'] and all(x[1] for x in lab) and lab[0][2] != 'We said…', lab)
-    own = await pg.evaluate("(()=>{ const i=document.querySelector('#rp-commit [data-k=owner]'), d=i.list; return d?[...d.options].map(o=>o.value):null })()")
+    await pg.focus('#rp-commit [data-k=owner]'); await pg.keyboard.press('ArrowDown'); await pg.wait_for_timeout(200)   # n625: Owner is a Pravix combo box
+    own = await pg.evaluate("(()=>{ const l=document.getElementById('rp-cbl'); return l?[...l.querySelectorAll('[role=option]')].map(o=>o.dataset.v).sort():null })()")
+    await pg.keyboard.press('Escape'); await pg.wait_for_timeout(100)
     ok('n605: Owner suggests the owners used in earlier weeks ("Dr. Okafor", "Ops"); it was typed from nothing every time', own == ['Dr. Okafor', 'Ops'], own)
 
     # ── Entering data: rows appear as they are needed ──
@@ -85,9 +88,7 @@ async def s_t605(br):
 
     # ── Collaboration and sharing: who the report goes to, beside the button that sends it ──
     t0 = await pg.evaluate("(document.querySelector('#rp-to span')||{}).textContent||''")
-    dialogs = []
-    async def on_dialog(d): dialogs.append(d.message); await d.accept()
-    pg.on('dialog', on_dialog)
+    dialogs = await ask_on(pg, True)   # n622: Grid's own alert
     await pg.click('#rp [data-act=review]'); await pg.wait_for_timeout(500)
     g = await pg.evaluate(f"[{TOAST}, window.__fs['grid_reports/2026-10-12'].status]")
     ok('n605: under the report\'s buttons it says "No recipients are saved yet, so every copy comes to daniel.giordano@pravix.app." (nothing near Mark reviewed said who the report goes to)', t0 == 'No recipients are saved yet, so every copy comes to daniel.giordano@pravix.app.', t0)

@@ -1,6 +1,7 @@
 """n608 · Grid against the HIG: Managing notifications, Modality, Multitasking (round 9 of Grid's own pass)."""
 from core import *
 from helpers import *
+from grid_ask import ask_on
 from grid_t600 import U600, SEED600
 
 OPEN = "!document.getElementById('rp').hidden && !!document.querySelector('#rp h2')"
@@ -25,8 +26,7 @@ async def s_t608(br):
     ctx, pg, errs = await new_page(br, user=U600, vp=(1440, 900), dark=False, seed=False)
     await ctx.add_init_script(SEED600)
     await pg.goto(f'http://127.0.0.1:{PORT}/grid/#report/2026-10-12'); await until(pg, OPEN, 8000); await pg.wait_for_timeout(400)
-    async def acc(d): await d.accept()
-    pg.on('dialog', acc)
+    await ask_on(pg, True)   # n622: Grid's own alert
     await pg.click('#rp [data-act=review]'); await pg.wait_for_timeout(600)
     await pg.evaluate("document.getElementById('rp-toast').hidden=true")
     t0 = await pg.evaluate("document.title")
