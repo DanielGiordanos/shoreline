@@ -1,6 +1,7 @@
 """n606 · Grid against the HIG: Feedback, File management, Going full screen (round 7 of Grid's own pass)."""
 from core import *
 from helpers import *
+from grid_ask import ask_on
 from grid_t600 import U600, SEED600
 
 OPEN = "!document.getElementById('rp').hidden && !!document.querySelector('#rp h2')"
@@ -31,9 +32,7 @@ async def close_toast(pg):
 async def s_t606(br):
     # ── Feedback: the report follows what the job does ──
     ctx, pg, errs = await g606(br)
-    dialogs = []
-    async def on_dialog(d): dialogs.append(d.message); await d.accept()
-    pg.on('dialog', on_dialog)
+    dialogs = await ask_on(pg, True)   # n622: Grid's own alert
     await pg.click('#rp [data-act=review]'); await pg.wait_for_timeout(600)
     r0 = await pg.evaluate(STATE); t0 = await pg.evaluate(TOAST); await close_toast(pg)
     await pg.evaluate(JOB, [WK, {'status': 'sending'}]); await pg.wait_for_timeout(500)
@@ -57,7 +56,7 @@ async def s_t606(br):
 
     # ── Feedback: a review that the job has overtaken isn't written ──
     ctx, pg, errs = await g606(br)
-    pg.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
+    await ask_on(pg, True)
     await pg.click('#rp [data-act=review]'); await pg.wait_for_timeout(600); await close_toast(pg)
     # the job claims the send while this page isn't told (a sleeping laptop, a dropped connection)
     await pg.evaluate("window.__fs['grid_reports/2026-10-12'].status='sending'")
@@ -82,9 +81,7 @@ async def s_t606(br):
 
     # ── Feedback and File management: opening over an edited workbook asks first ──
     ctx, pg, errs = await g606(br, hash='', engine=True)
-    dialogs = []
-    async def dismiss(dl): dialogs.append(dl.message); await dl.dismiss()
-    pg.on('dialog', dismiss)
+    dialogs = await ask_on(pg, False)
     await pg.evaluate("location.hash='#report/2026-10-12'"); await until(pg, OPEN, 4000); await pg.wait_for_timeout(300)
     await pg.click('#rp [data-act=open]'); await pg.wait_for_timeout(600)
     clean = list(dialogs); await close_toast(pg); await pg.evaluate("window.__rpClose()"); await pg.wait_for_timeout(300)
@@ -95,12 +92,12 @@ async def s_t606(br):
     o = await pg.evaluate("[document.querySelector('#rp [data-act=open]').textContent, document.getElementById('rp').hidden, window.__gridOpen==null]")
     ok('n606: with nothing edited, Open in Grid asks nothing', clean == [], clean)
     ok('n606: with changes that haven\'t been downloaded, Open in Grid asks "Open this week’s report in place of the workbook you’re editing?" and says the draft is kept; Cancel leaves everything as it was (it replaced the workbook without a word)',
-       len(dialogs) == 1 and dialogs[0].startswith('Open this week’s report in place of the workbook you’re editing?') and 'keeps a draft' in dialogs[0] and o == ['Open in Grid', False, True], (dialogs, o))
+       len(dialogs) == 1 and dialogs[0].startswith('Replace the workbook you’re editing?\n\nOpening this week’s report takes its place.') and 'keeps a draft' in dialogs[0] and o == ['Open in Grid', False, True], (dialogs, o))
     dr = await pg.evaluate("""(()=>{ const el=document.querySelector('#rp .rp-h'), dt=new DataTransfer(); dt.items.add(new File(['Name,Count\\nA,1\\n'],'list.csv',{type:'text/csv'}));
       el.dispatchEvent(new DragEvent('dragover',{bubbles:true,cancelable:true,dataTransfer:dt})); const e=new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:dt}); el.dispatchEvent(e); return e.defaultPrevented; })()""")
     await pg.wait_for_timeout(600)
     o2 = await pg.evaluate("[document.getElementById('rp').hidden, window.__gridOpen==null, document.getElementById('rp-toast').hidden]")
-    ok('n606: a workbook dropped on the report asks the same ("Open “list.csv” in place of …"), and Cancel opens nothing', dr is True and len(dialogs) == 2 and dialogs[1].startswith('Open “list.csv” in place of the workbook you’re editing?') and o2 == [False, True, True], (dialogs, o2))
+    ok('n606: a workbook dropped on the report asks the same ("Opening “list.csv” takes its place", n622), and Cancel opens nothing', dr is True and len(dialogs) == 2 and dialogs[1].startswith('Replace the workbook you’re editing?\n\nOpening “list.csv” takes its place.') and o2 == [False, True, True], (dialogs, o2))
 
     # ── Going full screen: the keys are the system's ──
     await pg.evaluate("window.__rpClose()"); await pg.wait_for_timeout(300); await pg.mouse.click(400, 300)

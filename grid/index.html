@@ -224,6 +224,11 @@ body{padding:0}
 <!-- PVX-N618: HIG Edit menus, Home Screen quick actions, Menus (Grid round 19) -->
 <!-- PVX-N619: HIG Ornaments, Pop-up buttons, Pull-down buttons (Grid round 20) -->
 <!-- PVX-N620: HIG The menu bar, Toolbars, Path controls (Grid round 21) -->
+<!-- PVX-N621: HIG Search fields, Sidebars, Tab bars (Grid round 22) -->
+<!-- PVX-N622: HIG Token fields, Action sheets, Alerts (Grid round 23) -->
+<!-- PVX-N623: HIG Page controls, Panels, Popovers (Grid round 24) -->
+<!-- PVX-N624: HIG Scroll views, Sheets, Windows (Grid round 25) -->
+<!-- PVX-N625: HIG Color wells, Combo boxes, Digit entry views (Grid round 26) -->
 <style id="pvx-n607-css">
 /* PVX-N607 - HIG Loading: how far the engine has come down */
 #grid-bar{width:180px;height:4px;border:0;border-radius:2px;overflow:hidden;background:var(--hair);color:var(--accent);-webkit-appearance:none;appearance:none}
@@ -257,12 +262,13 @@ body{padding:0}
     if(!files(e)||onSheet(e)) return; e.preventDefault(); if(!open()) return;
     var all=Array.prototype.slice.call(e.dataTransfer.files||[]), f=all.filter(book)[0];
     if(!f){ window.__rpSay('Grid can’t open that file. Drop an .xlsx or .csv file.','error'); return; }
-    if(window.__gridMayReplace&&!window.__gridMayReplace('“'+f.name+'”')) return;   /* PVX-N606 */
+    Promise.resolve(window.__gridMayReplace?window.__gridMayReplace('“'+f.name+'”'):true).then(function(go){ if(!go) return;   /* PVX-N606, N622 */
     var r=new FileReader();
     r.onload=function(){ var b=new Uint8Array(r.result),s=''; for(var i=0;i<b.length;i+=0x8000) s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));
       window.__gridOpen={name:f.name,base64:btoa(s)}; window.__gridStart(); if(window.__rpClose) window.__rpClose(); window.__rpSay('Opening '+f.name+' in Grid…'); };
     r.onerror=function(){ window.__rpSay('Grid can’t read that file. Drop it again.','error'); };
     r.readAsArrayBuffer(f);
+    });
   });
 })();
 </script>
@@ -375,7 +381,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   <script src="/assets/vendor/firebase-10.12.5/firebase-app-compat.js"></script>
   <script src="/assets/vendor/firebase-10.12.5/firebase-auth-compat.js"></script>
   <script src="/assets/vendor/firebase-10.12.5/firebase-firestore-compat.js"></script>
-  <script src="reports.js?v=7c2b10d996"></script>
+  <script src="reports.js?v=4f62cd0944"></script>
   <script type="module">
     // The same Pravix sign-in (and session) as Flow, Treatment Sheets and Kura. Grid only opens for
     // the accounts below; nothing else (not even the 13 MB engine) loads until then.

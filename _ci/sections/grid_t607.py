@@ -1,6 +1,7 @@
 """n607 · Grid against the HIG: Launching, Loading, Managing accounts (round 8 of Grid's own pass)."""
 from core import *
 from helpers import *
+from grid_ask import ask_on
 from grid_t600 import U600, SEED600
 
 OPEN = "!document.getElementById('rp').hidden && !!document.querySelector('#rp h2')"
@@ -106,14 +107,12 @@ async def s_t607(br):
     acc = await pg.evaluate("[document.querySelector('#rp .rp-acct p').textContent, document.querySelector('#rp [data-logout]').textContent, document.querySelector('#rp .rp-acct .rp-note').textContent]")
     ok('n607: the report ends with "Signed in as Daniel Giordano · daniel.giordano@pravix.app" and Log out, which says it logs out of every Pravix app in this browser (Grid showed nowhere who was signed in, and couldn\'t log out)',
        acc == ['Signed in as Daniel Giordano · daniel.giordano@pravix.app', 'Log out', 'Logging out signs you out of every Pravix app in this browser.'], acc)
-    dialogs = []
-    async def dismiss(d): dialogs.append(d.message); await d.dismiss()
-    pg.on('dialog', dismiss)
+    dialogs = await ask_on(pg, False)   # n622: Grid's own alert
     await pg.fill('#rp-commit [data-k=said]', 'Typed, not saved')
     await pg.click('#rp [data-logout]'); await pg.wait_for_timeout(400)
     still = await pg.evaluate(f"[!{GATE}, !document.getElementById('rp').hidden]")
     ok('n607: with typing not yet saved, Log out names it and asks first; Cancel keeps everything',
-       len(dialogs) == 1 and dialogs[0].startswith('Log out of Pravix?') and 'what you typed in the report isn’t saved' in dialogs[0].lower() and still == [True, True], (dialogs, still))
+       len(dialogs) == 1 and dialogs[0].startswith('Log out with unsaved changes?') and 'what you typed in the report isn’t saved' in dialogs[0].lower() and still == [True, True], (dialogs, still))
     await pg.fill('#rp-commit [data-k=said]', ''); await pg.evaluate("window.__rpClose()"); await pg.wait_for_timeout(200)
     await pg.evaluate("location.hash='#report/2026-10-12'"); await until(pg, OPEN, 4000)
     await pg.evaluate("document.querySelectorAll('#rp .rp-dirty').forEach(d=>d.hidden=true)")
