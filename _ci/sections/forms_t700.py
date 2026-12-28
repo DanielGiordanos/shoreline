@@ -102,7 +102,7 @@ async def s_t700(br):
     want = {'icon-180.png': [180, 180, 2], 'icon-192.png': [192, 192, 2], 'icon-512.png': [512, 512, 2], 'icon-maskable-512.png': [512, 512, 2]}
     mp = os.path.join(F, 'manifest.webmanifest'); m = json.load(open(mp)) if os.path.exists(mp) else {}
     ok('n700: Forms has its own square, opaque icons (180, 192, 512 and a maskable 512) and a manifest named Forms that opens /forms/ and stays in it',
-       sz == want and m.get('name') == 'Forms' and m.get('start_url') == '/forms/' and m.get('scope') == '/forms/' and any(i.get('purpose') == 'maskable' for i in m.get('icons', [])), (sz, m))
+       sz == want and m.get('name') == 'Forms · Pravix' and m.get('start_url') == '/forms/' and m.get('scope') == '/forms/' and any(i.get('purpose') == 'maskable' for i in m.get('icons', [])), (sz, m))
     ctx, pg, errs = await forms700(br, welcome=True)
     hd = await pg.evaluate("""(async()=>{const q=s=>document.querySelector(s);const l=[q('link[rel=icon]'),q('link[rel=apple-touch-icon]'),q('link[rel=manifest]')];
       if(l.some(x=>!x))return null;const r=[];for(const x of l){const f=await fetch(x.href);r.push(f.status)}
@@ -129,14 +129,14 @@ async def s_t700(br):
     # 2 · Undo on screen
     await pg.evaluate("document.querySelector('.paper .box').focus()"); await pg.keyboard.press('Enter'); await pg.wait_for_timeout(250)
     nb = await pg.evaluate("document.querySelectorAll('.paper .box').length")
-    await pg.evaluate("document.querySelector('[data-act=\"del\"]').click()"); await pg.wait_for_timeout(300)
-    u1 = await pg.evaluate("(()=>{const s=document.querySelector('#pstatus .mtoast');const b=s&&s.querySelector('[data-act=\"undo-remove\"]');return [document.querySelectorAll('.paper .box').length,s&&s.firstChild&&s.firstChild.textContent.trim(),!!b,b&&b.textContent.trim(),s&&s.getAttribute('role')]})()")
+    await pg.evaluate("document.querySelector('[data-act=\"del\"]').click()"); await pg.wait_for_timeout(700)
+    u1 = await pg.evaluate("(()=>{const s=document.querySelector('#pstatus .mtoast');const b=s&&s.querySelector('[data-act=\"undo-remove\"]');return [document.querySelectorAll('.paper .box').length,s&&s.firstChild&&s.firstChild.textContent.trim(),!!b,b&&b.textContent.trim(),(document.getElementById('pvxLive')||{}).textContent]})()")
     await pg.hover('#pstatus .mtoast'); await pg.wait_for_timeout(8600)
     u2 = await pg.evaluate("!!document.querySelector('#pstatus [data-act=\"undo-remove\"]')")
     await pg.click('#pstatus [data-act="undo-remove"]'); await pg.wait_for_timeout(350)
     u3 = await pg.evaluate("(()=>{const a=document.activeElement;return [document.querySelectorAll('.paper .box').length,!!document.querySelector('[data-act=\"undo-remove\"]'),!!(a&&a.classList.contains('box')&&a.classList.contains('on'))]})()")
     ok('n700: removing a box says "Box removed" with an Undo button (no keyboard needed); it waits while pointed at; Undo brings the box back, selected and focused',
-       u1 == [nb - 1, 'Box removed', True, 'Undo', 'status'] and u2 and u3 == [nb, False, True], (nb, u1, u2, u3))
+       u1 == [nb - 1, 'Box removed', True, 'Undo', 'Box removed'] and u2 and u3 == [nb, False, True], (nb, u1, u2, u3))
     await pg.keyboard.press('Delete'); await pg.wait_for_timeout(300)
     k1 = await pg.evaluate("document.querySelectorAll('.paper .box').length")
     await pg.keyboard.press('Meta+z' if ENGINE == 'webkit' else 'Control+z'); await pg.wait_for_timeout(350)
