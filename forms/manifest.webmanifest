@@ -1,11 +1,11 @@
 {
-  "name": "Forms",
+  "name": "Forms · Pravix",
   "short_name": "Forms",
   "start_url": "/forms/",
   "scope": "/forms/",
   "display": "standalone",
   "background_color": "#0A1222",
-  "theme_color": "#0A1222",
+  "theme_color": "#0D1730",
   "icons": [
     {
       "src": "/forms/icon-192.png",
@@ -51,5 +51,11 @@
         }
       ]
     }
-  ]
+  ],
+  "launch_handler": {
+    "client_mode": [
+      "navigate-existing",
+      "auto"
+    ]
+  }
 }

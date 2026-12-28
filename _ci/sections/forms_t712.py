@@ -23,7 +23,7 @@ async def s_t712(br):
        'paragraph: Test consent form (synthetic)' in snap and 'paragraph: Owner signature' in snap
        and snap.index('Test consent form') < snap.index('button "Owner'), snap[:600])
     await pg.emulate_media(media='print')
-    pr = await pg.evaluate("getComputedStyle(document.querySelector('.page [data-pgtext]')).display")
+    pr = await pg.evaluate("getComputedStyle(document.querySelector('.page [data-pgtext] p')).display")
     await pg.emulate_media(media='screen')
     ok("n712: the page's words are for VoiceOver only: 1 × 1 on screen and left off the paper", hid and hid[0] <= 1 and hid[1] <= 1 and hid[2] >= 5 and pr == 'none', (hid, pr))
     # 2 · Text views: the keyboard and its Return key fit each field

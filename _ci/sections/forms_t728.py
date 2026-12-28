@@ -42,7 +42,7 @@ async def s_t728(br):
     await pg.evaluate("(()=>{const e=document.querySelector('#bq')||document.body;e.blur&&e.blur()})()"); await pg.evaluate("document.activeElement.blur()"); await pg.keyboard.press('ControlOrMeta+z'); await pg.wait_for_timeout(1100); a2 = await pg.evaluate(ASKED)
     ok('n728: one Undo takes it off both', ['choice', 'CPR if the heart stops', False] in a2, a2)
     await pg.evaluate(PICK, 'No'); await pg.wait_for_timeout(200); await pg.evaluate("document.querySelector('#breq')&&document.querySelector('#breq').click()"); await pg.wait_for_timeout(300)
-    await pg.evaluate(PICK, 'Visit number'); await pg.wait_for_timeout(200); await pg.evaluate("document.querySelector('.insp [data-type=check]').click()"); await pg.wait_for_timeout(300); await pg.evaluate(SRC, 'family.choice'); await pg.wait_for_timeout(300)
+    await pg.evaluate(PICK, 'Visit date'); await pg.wait_for_timeout(200); await pg.evaluate("document.querySelector('.insp [data-type=check]').click()"); await pg.wait_for_timeout(300); await pg.evaluate(SRC, 'family.choice'); await pg.wait_for_timeout(300)
     await pg.fill('#bgroup', 'CPR if the heart stops'); await pg.evaluate("document.activeElement.blur()"); await pg.wait_for_timeout(1000); j = await pg.evaluate(REQ); a3 = await pg.evaluate(ASKED)
     ok('n728: a box that joins a question takes its Required, wherever it sits on the page', j and j['on'] and [x for x in a3 if x[1].startswith('CPR')] == [['choice', 'CPR if the heart stops', True]], (j, a3))
     await pg.evaluate(SRC, 'family.check'); await pg.wait_for_timeout(300); c = await pg.evaluate(REQ)

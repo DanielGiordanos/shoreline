@@ -43,7 +43,7 @@ async def s_t709(br):
         tips[k] = [tip, await pg.evaluate("(document.querySelector('#pstatus')||{}).textContent||''")]
         allerrs += errs; await ctx.close()
     ok('n709: on a touch iPad the tips leave out arrow keys ("Box added."), and a Mac still gets them (an iPad without a keyboard was told to use arrow keys)',
-       tips['ipad'][0].startswith('Drag on the page') and 'Arrow keys' not in tips['ipad'][0] and tips['ipad'][1].strip() == 'Box added.'
+       tips['ipad'][0].startswith('Touch and hold, then drag on the page') and 'Arrow keys' not in tips['ipad'][0] and tips['ipad'][1].strip() == 'Box added.'
        and 'Arrow keys move a box' in tips['mac'][0] and 'Arrow keys move it' in tips['mac'][1], tips)
     # 3 · tooltips say what a control does, and don't just repeat its name
     ctx, pg, errs = await forms700(br); await add700(pg); await pg.wait_for_timeout(400)
