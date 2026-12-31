@@ -27,6 +27,8 @@ if(r.urgentReview && r.urgentReview.flagged) items.push({key:`cq-urgent:${r.id}`
 else if(r.toxinWorkflow) items.push({key:`cq-toxin:${r.id}`,sev:'orange',icon:'flask',t:`${nm} — possible toxin exposure`,s:`${(r.toxinWorkflow.medication||'Substance')} · confirm with CSR`,intakeId:r.id});
 else if(mins>CQ_WAIT_ALERT_MIN) items.push({key:`cq-wait:${r.id}`,sev:'yellow',icon:'clock',t:`${nm} waiting for review`,s:`${Math.round(mins)} min in Client Queue`,intakeId:r.id});
 }); }catch(e){}
+/* cq1: the check-in feed is down, so the queue may be missing new check-ins */
+try{ if(FlowIntakeStore.state && FlowIntakeStore.state().stalled) items.push({key:'cq-stalled',sev:'orange',icon:'clock',t:'Check-in list isn’t updating',s:'New check-ins may be missing · Reload the page'}); }catch(e){}
 const order={red:0,orange:1,yellow:2,blue:3,green:4,warn:5};
 return items.sort((a,b)=>(order[a.sev]-order[b.sev])||((a.p?a.p.prio:9)-(b.p?b.p.prio:9))||((b.p?waitMinutes(b.p):0)-(a.p?waitMinutes(a.p):0)));   /* n332 */
 }
