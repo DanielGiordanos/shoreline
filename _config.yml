@@ -1,0 +1,7 @@
+# GitHub Pages builds this site with Jekyll. This file only tells it what NOT to publish.
+# These stay in the repository; they are no longer served at shoreline.pravix.app.
+# (Jan 1 2027, second-hospital review of Dec 31 2026, problem 1; Dec 7 audit L1.)
+exclude:
+  - firestore.rules
+  - firebase.json
+  - security
