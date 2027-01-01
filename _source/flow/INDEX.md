@@ -15,7 +15,7 @@ Each piece is `feature.piece.js` in this folder. `order.json` lists them in the 
 | `board` | 2 | 11 KB |
 | `care-team` | 3 | 33 KB |
 | `client-display` | 1 | 14 KB |
-| `command` | 5 | 33 KB |
+| `command` | 5 | 34 KB |
 | `core` | 3 | 11 KB |
 | `critical` | 1 | 20 KB |
 | `disposition` | 4 | 54 KB |
@@ -24,7 +24,7 @@ Each piece is `feature.piece.js` in this folder. `order.json` lists them in the 
 | `forms` | 2 | 103 KB |
 | `hig` | 64 | 192 KB |
 | `incoming` | 1 | 43 KB |
-| `intake` | 4 | 29 KB |
+| `intake` | 4 | 32 KB |
 | `lobby` | 1 | 2 KB |
 | `messages` | 1 | 6 KB |
 | `model` | 6 | 25 KB |
@@ -113,7 +113,7 @@ Each piece is `feature.piece.js` in this folder. `order.json` lists them in the 
 | Piece | Built into | Size | What is in it |
 | --- | --- | ---: | --- |
 | `command.kpis.js` | app.js, piece 22 | 9.5 KB | examPickupsToday, avgExamWaitToday, computeKPIs, countUp, ckpiCard, pvxCanShare, pvxCopyTracker … and 9 more |
-| `command.attention.js` | app.js, piece 23 | 8.8 KB | attentionItems, visibleAttentionItems, dismissAlert, clearAllAlerts, setNotificationCount, renderAttention |
+| `command.attention.js` | app.js, piece 23 | 9.1 KB | attentionItems, visibleAttentionItems, dismissAlert, clearAllAlerts, setNotificationCount, renderAttention |
 | `command.operations.js` | app.js, piece 24 | 12.8 KB | renderDist, docShort, execMetrics, pickedUpToday, isDoctorBlocked, isDoctorAvailableForAssignment, wdComputeTrends … and 5 more |
 | `command.ops-menu.js` | app.js, piece 61 | 1.7 KB | opsMenuPlace, opsMenuOpen, opsMenuClose, opsMenuToggle |
 | `command.ops-action.js` | app.js, piece 65 | 0.5 KB | opsAction |
@@ -244,7 +244,7 @@ Each piece is `feature.piece.js` in this folder. `order.json` lists them in the 
 
 | Piece | Built into | Size | What is in it |
 | --- | --- | ---: | --- |
-| `intake.intake-store.js` | app.js, piece 8 | 2.7 KB | _all, _writeMirror, _saveAll, _emit, _attach, _push, warn |
+| `intake.intake-store.js` | app.js, piece 8 | 5.8 KB | _waiting, _copy, _all, _writeMirror, _saveAll, _emit, _signedIn … and 7 more |
 | `intake.triage-intake.js` | app.js, piece 43 | 4.4 KB | openIntake, closeIntake, renderIntakeBody, commitIntake |
 | `intake.translation.js` | app.js, piece 56 | 9.2 KB | langEnglishName, speciesEnglish, normalizeSexValue, getSexDisplayLabel, sexEnglish, endpoint, _fetchT … and 14 more |
 | `intake.client-queue.js` | app.js, piece 57 | 13.1 KB | normalizeResusPref, intakeResus, renderAprResus, intakeChip, intakeReasonSummary, renderClientQueue, calculateAgeFromDOB … and 8 more |
