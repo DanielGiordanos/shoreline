@@ -7,6 +7,35 @@ const paths = ['checkin/index.html', 'flow-client-checkin.html'];
 
 async function verify(path) {
   const html = fs.readFileSync(path, 'utf8');
+  // cq2: the rules accept only these record fields, so the page and the rules must name the same ones
+  {
+    const from = html.indexOf('const payload={', html.indexOf('function submit(){'));
+    const to = html.indexOf('};window.__ciPendingSubmit=true', from);
+    assert.ok(from > 0 && to > from, path + ' payload not found');
+    const literal = html.slice(from + 'const payload='.length, to + 1);
+    let depth = 0, inStr = null, keys = [], tok = '';
+    for (let i = 0; i < literal.length; i++) {
+      const ch = literal[i];
+      if (inStr) { if (ch === '\\') i++; else if (ch === inStr) inStr = null; continue; }
+      if (ch === "'" || ch === '"' || ch === '`') { inStr = ch; tok = ''; continue; }
+      if (ch === '{' || ch === '(' || ch === '[') { depth++; tok = ''; continue; }
+      if (ch === '}' || ch === ')' || ch === ']') { depth--; tok = ''; continue; }
+      if (depth === 1) {
+        if (ch === ':' && /^[A-Za-z_]+$/.test(tok) && /[{,]\s*$/.test(literal.slice(0, i - tok.length))) keys.push(tok);
+        if (/[A-Za-z_]/.test(ch)) tok += ch; else tok = '';
+      }
+    }
+    // …and what the wrapper adds to the record on the same turn, before the deferred save reads it
+    const w0 = html.indexOf('const _submit=submit;submit=function(){'), w1 = html.indexOf('FlowIntakeStore._saveAll(q);', w0);
+    assert.ok(w0 > 0 && w1 > w0, path + ' submit wrapper not found');
+    for (const m of html.slice(w0, w1).matchAll(/\bx\.([A-Za-z_]+)=(?!=)/g)) if (!keys.includes(m[1])) keys.push(m[1]);
+    assert.ok(keys.length >= 30, path + ' record fields not read: ' + keys.length);
+    const rules = fs.readFileSync('firestore.rules', 'utf8');
+    const m = rules.match(/record\.keys\(\)\.hasOnly\(\[([^\]]+)\]\)/);
+    assert.ok(m, 'the rules must limit the check-in record to known fields');
+    const allowed = m[1].split(',').map((k) => k.trim().replace(/'/g, '')).filter(Boolean);
+    assert.deepEqual([...keys].sort(), [...allowed].sort(), path + ' sends fields the rules do not list, or the rules list fields it does not send');
+  }
   assert.ok(html.includes('Submitting to hospital…'), path + ' must show pending state');
   assert.ok(html.includes('__ciSubmitPromise.then('), path + ' must wait for server acknowledgement');
   assert.ok(html.includes('crypto.randomUUID()'), path + ' must use collision-resistant IDs');

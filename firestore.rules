@@ -187,6 +187,19 @@ match /client_intakes/{docId} {
                 && request.resource.data.record.keys().hasAll([
                      'id','submittedAt','status','patient','client','reason',
                      'additionalProblems','priority','doctor','location'])
+                // cq2 (Jan 1 2027): only the fields the check-in page sends; any other field is refused. The list is
+                // the page's own (checkin/index.html and flow-client-checkin.html: what submit() builds, then what
+                // its wrapper adds before the save). security/checkin-source.test.cjs and the c-cq2 browser check
+                // keep the page and this list in step. The 128 KB limit below still applies.
+                && request.resource.data.record.keys().hasOnly([
+                     'id','submittedAt','status','patient','client','reason',
+                     'additionalProblems','priority','doctor','location',
+                     'cpr','stabilization','resuscitation','sourceLanguage',
+                     'clientStatement','structuredProblems','adaptiveAnswers','urgentReview',
+                     'authorizationLedger','consentVersion','language','analytics','timeline',
+                     'negativeFindings','contradictions','interpretationConfidence','fastTrack',
+                     'clinicalStories','changeFromNormal','toxinWorkflow','eventStream',
+                     'csrChanges','queueSort'])
                 && request.resource.data.record.id == docId
                 && request.resource.data.record.submittedAt == request.resource.data.submittedAt
                 && request.resource.data.record.status == 'awaiting_csr_review'
