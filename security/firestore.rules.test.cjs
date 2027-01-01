@@ -344,6 +344,41 @@ async function main() {
     await check('anonymous pending intake with valid patient/client fields remains possible', () =>
       assertSucceeds(setDoc(doc(anon, 'client_intakes', 'INT-synthetic123456'),
         validSyntheticIntake('INT-synthetic123456'))));
+    // cq2: the record holds only what the check-in page sends
+    await check('cq2: a check-in exactly as the page sends it is accepted', () => {
+      const x = validSyntheticIntake('INT-cq2-as-sent-0001');
+      Object.assign(x.record, {
+        patient: {name:'Synthetic Pet', species:'dog', speciesDisplay:'Dog', breed:'Mixed Breed', breedId:'', age:'3 years',
+          birthday:'', birthdayEstimated:true, approximateAge:{value:3, unit:'years'}, sex:'mn', sexDisplay:'Male (Neutered)', weight:''},
+        cpr:'CPR', stabilization:'AUTHORIZED',
+        resuscitation:{preference:'CPR', source:'client_checkin', selectedAt:x.submittedAt, authorizedByClient:true},
+        sourceLanguage:'es',
+        clientStatement:'Synthetic staging reason', structuredProblems:[], adaptiveAnswers:{},
+        urgentReview:{flagged:false, reasons:[], note:'', acknowledgedByClient:false},
+        authorizationLedger:[{type:'cpr', value:'CPR', signed:true, recordedAt:x.submittedAt}],
+        consentVersion:'synthetic', language:'Español',
+        analytics:{completionMs:1000, adaptiveQuestionCount:0, returningClient:false, returnVisitMode:null},
+        timeline:[], negativeFindings:[], contradictions:[], interpretationConfidence:[],
+        fastTrack:{candidate:false, note:''}, clinicalStories:[], changeFromNormal:[], toxinWorkflow:null,
+        eventStream:[], csrChanges:[], queueSort:{urgent:false, submittedAt:x.submittedAt},
+      });
+      return assertSucceeds(setDoc(doc(anon, 'client_intakes', x.id), x));
+    });
+    await check('cq2: a check-in with a field the page never sends is refused', () => {
+      const x = validSyntheticIntake('INT-cq2-extra-00001');
+      x.record.note = 'x'.repeat(1000);
+      return assertFails(setDoc(doc(anon, 'client_intakes', x.id), x));
+    });
+    await check('cq2: a check-in cannot arrive with the fields only staff set (translation, staff notes)', () => {
+      const x = validSyntheticIntake('INT-cq2-staffset-01');
+      x.record.t9n = {status:'translated'};
+      return assertFails(setDoc(doc(anon, 'client_intakes', x.id), x));
+    });
+    await check('cq2: staff can still add their own fields to a check-in afterwards', async () => {
+      const x = validSyntheticIntake('INT-cq2-staff-00001');
+      await setDoc(doc(anon, 'client_intakes', x.id), x);
+      return assertSucceeds(setDoc(doc(staff, 'client_intakes', x.id), {tenant_id:'shoreline', id:x.id, record:{t9n:{status:'not_needed'}, status:'completed'}}, {merge:true}));
+    });
     await check('client cannot claim accepted intake on submission', () => {
       const x = validSyntheticIntake('INT-status999999');
       x.record.status='completed';
